@@ -8,7 +8,7 @@ import { HomePage } from './pages/HomePage.js';
 import { LivePage } from './pages/LivePage.js';
 import { SearchPage } from './pages/SearchPage.js';
 import { SettingsPage } from './pages/SettingsPage.js';
-import { defaultDeviceProfile, parseVodList } from './types.js';
+import { DEFAULT_LIVE_URL, defaultDeviceProfile, parseVodList } from './types.js';
 import type { AppConfig, DeviceProfile, MediaItem, SiteInfo } from './types.js';
 
 type Tab = 'home' | 'live' | 'search' | 'settings';
@@ -29,6 +29,25 @@ export function App() {
   const [currentSite, setCurrentSite] = useState<string>('');
   const [profile, setProfile] = useState<DeviceProfile>(defaultDeviceProfile());
 
+  // 首页数据按旧工程“首页推荐”设置切换:站点推荐 / 观看历史 / 演示内容。
+  const applyHome = (cfg: AppConfig, siteKey: string) => {
+    if (cfg.homeRec === 'history') {
+      setItems(nativeCore.getHistory());
+      return;
+    }
+    if (cfg.homeRec === 'demo') {
+      const recommend = nativeCore.getRecommend();
+      setItems(recommend.demo ? (recommend.content as MediaItem[]) : []);
+      return;
+    }
+    if (siteKey) {
+      setItems(parseVodList(nativeCore.homeContent(siteKey, false)));
+      return;
+    }
+    const recommend = nativeCore.getRecommend();
+    setItems(recommend.demo ? (recommend.content as MediaItem[]) : parseVodList(JSON.stringify(recommend.content)));
+  };
+
   useEffect(() => {
     // 同一 APK 运行时判断形态:TV 保留遥控器焦点布局,手机切换紧凑触控布局。
     setProfile(nativeCore.getDeviceProfile());
@@ -43,49 +62,46 @@ export function App() {
       loaded = nativeCore.getSites();
     }
     setSites(loaded);
-    if (loaded.length > 0) setCurrentSite(loaded[0].key);
-
-    // 首屏推荐:demo 时 content 为数组;真实时为 spider 首页 JSON。
-    const recommend = nativeCore.getRecommend();
-    if (recommend.demo) {
-      setItems(recommend.content as MediaItem[]);
-    } else {
-      setItems(parseVodList(JSON.stringify(recommend.content)));
-    }
+    const firstKey = loaded[0]?.key ?? '';
+    setCurrentSite(firstKey);
+    applyHome(cfg, firstKey);
   }, []);
 
-  // 切换站点:重新拉取该站首页数据。
+  // 切换站点:首页推荐按设置决定是否跟随站点。
   const switchSite = (key: string) => {
     setCurrentSite(key);
-    if (key) setItems(parseVodList(nativeCore.homeContent(key, false)));
+    if (config.homeRec !== 'history') applyHome(config, key);
   };
 
-  // 设置页保存后,按新 apiUrl 重新加载站点。
+  // 设置页每次修改都会落盘并回调这里;apiUrl 变更时重新加载站点。
   const onConfigSaved = (next: AppConfig) => {
     setConfig(next);
-    if (!next.apiUrl) return;
-    nativeCore.loadSites(next.apiUrl, null);
-    const fresh = nativeCore.getSites();
-    setSites(fresh);
-    if (fresh.length > 0) {
-      setCurrentSite(fresh[0].key);
-      setItems(parseVodList(nativeCore.homeContent(fresh[0].key, false)));
+    let loaded = nativeCore.getSites();
+    // 只有配置地址变化才重新拉站点,改主题/缩放等设置不应触发网络重载。
+    if (next.apiUrl && next.apiUrl !== config.apiUrl) {
+      nativeCore.loadSites(next.apiUrl, null);
+      loaded = nativeCore.getSites();
     }
+    setSites(loaded);
+    const firstKey = loaded[0]?.key ?? currentSite;
+    if (firstKey) setCurrentSite(firstKey);
+    applyHome(next, firstKey);
   };
 
-  // 打开详情:有站点上下文时拉取真实详情补齐播放链接。
+  // 打开详情:聚合搜索结果用 item.siteKey,普通情况用当前站点。
   const openDetail = (item: MediaItem) => {
-    if (currentSite && item.id) {
-      const raw = nativeCore.detailContent(currentSite, [item.id]);
-      const arr = parseVodList(raw);
-      setDetail(arr[0] ?? item);
-    } else {
-      setDetail(item);
+    const siteKey = item.siteKey || currentSite;
+    let resolved = item;
+    if (siteKey && item.id) {
+      const raw = nativeCore.detailContent(siteKey, [item.id]);
+      resolved = parseVodList(raw)[0] ?? item;
     }
+    nativeCore.addHistory(resolved);
+    setDetail({ ...resolved, siteKey });
   };
 
   return (
-    <page className={`app-root form-${profile.form}`}>
+    <page className={`app-root form-${profile.form} theme-${config.theme ?? 'system'}`}>
       <view className="shell">
         <view className="nav-rail">
           <text className="brand">NEW TV</text>
@@ -96,6 +112,10 @@ export function App() {
               onTap={() => {
                 setDetail(null);
                 setTab(t.key);
+                // 观看历史作为首页数据源时,返回首页要刷新最新记录。
+                if (t.key === 'home' && config.homeRec === 'history') {
+                  setItems(nativeCore.getHistory());
+                }
               }}
             >
               <text className="nav-item__text">{t.label}</text>
@@ -106,7 +126,7 @@ export function App() {
 
         <view className="content">
           {detail ? (
-            <DetailPage item={detail} siteKey={currentSite} onBack={() => setDetail(null)} />
+            <DetailPage item={detail} siteKey={detail.siteKey ?? currentSite} onBack={() => setDetail(null)} />
           ) : tab === 'home' ? (
             <HomePage
               items={items}
@@ -116,16 +136,23 @@ export function App() {
               onOpenDetail={openDetail}
             />
           ) : tab === 'live' ? (
-            <LivePage />
+            <LivePage sourceUrl={config.liveUrl || DEFAULT_LIVE_URL} />
           ) : tab === 'search' ? (
             <SearchPage
               sites={sites}
               currentSite={currentSite}
+              fastSearch={config.fastSearch ?? false}
               onSwitchSite={switchSite}
               onOpenDetail={openDetail}
             />
           ) : (
-            <SettingsPage config={config} onSaved={onConfigSaved} />
+            <SettingsPage
+              config={config}
+              sites={sites}
+              currentSite={currentSite}
+              onSwitchSite={switchSite}
+              onSaved={onConfigSaved}
+            />
           )}
         </view>
       </view>

@@ -40,8 +40,24 @@ declare global {
       playerContent(key: string, flag: string, id: string, vipFlags: string): string;
       /** 打开原生播放器(复用 player 模块) */
       openPlayer(url: string, title: string): void;
-      /** 打开原生播放器(带请求头与 parse 标记) */
-      openPlayerEx(url: string, title: string, headers: string, parse: string): void;
+      /** 打开原生播放器(带请求头、parse 标记、直播全屏与多线路) */
+      openPlayerEx(
+        url: string,
+        title: string,
+        headers: string,
+        parse: string,
+        isLive: boolean,
+        urlsJson: string
+      ): void;
+      /** 观看历史(JSON 数组字符串) */
+      getHistory(): string | null;
+      addHistory(itemJson: string): boolean;
+      clearHistory(): boolean;
+      /** 轻量工具 */
+      showToast(message: string): void;
+      getAppVersion(): string | null;
+      openExternalUrl(url: string): void;
+      clearAppCache(): boolean;
       /** 退出应用/返回桌面,供 TV 遥控器返回键使用 */
       exitApp(): void;
     };

@@ -8,6 +8,8 @@ import type { MediaItem, SiteInfo } from '../types.js';
 interface SearchPageProps {
   sites: SiteInfo[];
   currentSite: string;
+  /** 聚合搜索:遍历所有可搜索站点,而不是只搜当前站。 */
+  fastSearch: boolean;
   onSwitchSite: (key: string) => void;
   onOpenDetail: (item: MediaItem) => void;
 }
@@ -21,9 +23,19 @@ export function SearchPage(props: SearchPageProps) {
   const site = props.sites.find((s) => s.key === siteKey);
 
   const doSearch = () => {
-    if (!siteKey || keyword.trim() === '') return;
-    const raw = nativeCore.searchContent(siteKey, keyword.trim(), false, '1');
-    setResults(parseVodList(raw));
+    const word = keyword.trim();
+    if (!siteKey || word === '') return;
+    const targets: SiteInfo[] = props.fastSearch
+      ? props.sites.filter((s) => s.searchable !== 0)
+      : site ? [site] : [];
+    const merged: MediaItem[] = [];
+    for (const target of targets) {
+      const raw = nativeCore.searchContent(target.key, word, false, '1');
+      for (const item of parseVodList(raw)) {
+        merged.push({ ...item, siteKey: target.key });
+      }
+    }
+    setResults(merged);
     setSearched(true);
   };
 
@@ -69,15 +81,21 @@ export function SearchPage(props: SearchPageProps) {
 
       <view className="search-results">
         {results.map((item) => (
-          <MediaCard key={item.id} item={item} onTap={props.onOpenDetail} />
+          <MediaCard key={`${item.siteKey}:${item.id}`} item={item} onTap={props.onOpenDetail} />
         ))}
       </view>
       {searched && results.length === 0 ? (
         <text className="empty-hint">没有找到相关内容</text>
       ) : null}
-      {site ? (
+      {props.fastSearch ? (
+        <text className="search-hint">{`聚合搜索：${targetsCount(props.sites)} 个站点`}</text>
+      ) : site ? (
         <text className="search-hint">当前搜索源：{site.name}</text>
       ) : null}
     </view>
   );
+}
+
+function targetsCount(sites: SiteInfo[]): number {
+  return sites.filter((s) => s.searchable !== 0).length;
 }

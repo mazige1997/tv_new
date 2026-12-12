@@ -116,8 +116,10 @@ ReactLynx 组件
 - spider 站点数据:`loadSites / loadConfigText / hasSites / getSites /
   homeContent / homeVideoContent / categoryContent / detailContent / searchContent /
   playerContent / getRecommendList`
-- 播放器:`openPlayer / openPlayerEx`
+- 播放器:`openPlayer / openPlayerEx`(直播全屏与多线路参数)
 - 直播:`fetchLive(url)`(原生 OkHttp 拉取 + Rust/Kotlin 解析,前端不能跨域直拉)
+- 历史与工具:`getHistory / addHistory / clearHistory / showToast / getAppVersion /
+  openExternalUrl / clearAppCache`
 
 Rust 不可用或 panic 时,JNI 层返回 null,由 Kotlin 侧兜底(明文 JSON/MD5/URL 拼接)。
 
@@ -144,6 +146,19 @@ Rust 不可用或 panic 时,JNI 层返回 null,由 Kotlin 侧兜底(明文 JSON/
 首行 `更新时间:...,http://127.0.0.1/` 伪频道在原生解析前过滤。实测解析结果:
 1 分组 / 313 频道 / 789 线路,CCTV1 合并 5 条线路。Rust 不可用时 Kotlin 兜底解析同结构。
 Rust 与 Android 编译仍交 CI(本机无 MSVC link.exe / Android SDK)。
+
+### 设置与播放行为
+
+设置页按旧工程 `SettingScreen.kt` 的高频项重做,点击即保存并生效:
+
+- 配置:配置地址、配置历史、首页站源、直播源(直播页会立即重载)
+- 播放:EXO/IJK 播放器、自动换线、画面缩放
+- 界面与搜索:主题模式、首页推荐(站点/历史/演示)、聚合搜索
+- 工具:调试模式、清空应用内缓存、清空观看历史、检查更新、关于
+
+`PlayActivity` 对齐旧工程 `LivePlayActivity.init()`:触屏设备播放直播时锁定
+`SCREEN_ORIENTATION_SENSOR_LANDSCAPE` 并隐藏系统栏;直播失败按设置自动切换线路。
+旧工程依赖播放器控制面板的弹幕、壁纸、日志落盘、数据备份和配置定时刷新暂未迁移。
 
 ## 关键约束(实测/源码依据)
 

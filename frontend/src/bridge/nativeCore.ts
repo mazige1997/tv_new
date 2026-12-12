@@ -135,8 +135,56 @@ export const nativeCore = {
     return callString('playerContent', key, flag, id, JSON.stringify(vipFlags)) ?? '';
   },
 
-  openPlayer(url: string, title: string, headers = '', parse = '0'): void {
-    callVoid('openPlayerEx', url, title, headers, parse);
+  openPlayer(
+    url: string,
+    title: string,
+    headers = '',
+    parse = '0',
+    isLive = false,
+    urls: string[] = []
+  ): void {
+    callVoid('openPlayerEx', url, title, headers, parse, isLive, JSON.stringify(urls));
+  },
+
+  // ---- 设置页工具与历史 ----
+  getHistory(): MediaItem[] {
+    return parseJson<MediaItem[]>(callString('getHistory'), []);
+  },
+
+  addHistory(item: MediaItem): boolean {
+    try {
+      return NativeModules.TvCoreModule.addHistory(JSON.stringify(item));
+    } catch {
+      return false;
+    }
+  },
+
+  clearHistory(): boolean {
+    try {
+      return NativeModules.TvCoreModule.clearHistory();
+    } catch {
+      return false;
+    }
+  },
+
+  showToast(message: string): void {
+    callVoid('showToast', message);
+  },
+
+  getAppVersion(): string {
+    return callString('getAppVersion') ?? '';
+  },
+
+  openExternalUrl(url: string): void {
+    callVoid('openExternalUrl', url);
+  },
+
+  clearAppCache(): boolean {
+    try {
+      return NativeModules.TvCoreModule.clearAppCache();
+    } catch {
+      return false;
+    }
   },
 
   exitApp(): void {

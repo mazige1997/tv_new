@@ -1,3 +1,6 @@
+/** 实测可用的 migu 直播源,设置页未配置时的默认值。 */
+export const DEFAULT_LIVE_URL = 'http://migu.myiptv.us.ci/txt';
+
 export interface MediaItem {
   id: string;
   title: string;
@@ -9,6 +12,8 @@ export interface MediaItem {
   playUrl?: string;
   /** catvod 播放标识(vod_play_from 的第一段),供 detail/player 使用 */
   playFrom?: string;
+  /** 聚合搜索时记住来源站点,详情播放要回该站点解析 */
+  siteKey?: string;
 }
 
 export interface LiveChannel {
@@ -109,11 +114,31 @@ function extractFirstPlayUrl(playUrl: string): string | undefined {
   return url.startsWith('http') || url.startsWith('//') ? url : undefined;
 }
 
+/**
+ * 设置项。键名尽量沿用旧工程 HawkConfig 语义(api_url / live_api_url /
+ * play_type / play_scale / auto_switch_line / home_rec / fast_search_mode)。
+ */
 export interface AppConfig {
+  /** 配置订阅地址 */
   apiUrl?: string;
+  /** 直播源地址 */
   liveUrl?: string;
+  /** 主题模式:跟随系统 / 浅色 / 深色 */
   theme?: 'system' | 'light' | 'dark';
-  player?: string;
+  /** 播放器:1=IJK,2=EXO */
+  player?: 1 | 2;
+  /** DKPlayer 画面缩放:0默认 1=16:9 2=4:3 3=填充 4=原始 5=裁剪 */
+  scale?: number;
+  /** 直播播放失败时自动切换线路 */
+  autoSwitch?: boolean;
+  /** 首页数据:站点推荐 / 观看历史 / 演示内容 */
+  homeRec?: 'site' | 'history' | 'demo';
+  /** 聚合搜索:遍历所有可搜索站点 */
+  fastSearch?: boolean;
+  /** 配置地址历史 */
+  apiHistory?: string[];
+  /** 调试模式:显示更多设置页诊断信息 */
+  debug?: boolean;
 }
 
 /** 原生上报的运行时设备形态,用于单 APK 的 mobile/TV 自适应。 */

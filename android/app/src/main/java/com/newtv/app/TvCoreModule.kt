@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.net.Uri
 import android.util.Log
 import com.lynx.jsbridge.LynxMethod
 import com.lynx.jsbridge.LynxModule
@@ -183,21 +184,89 @@ class TvCoreModule(context: Context) : LynxModule(context) {
     }
 
     @LynxMethod
-    fun getAppConfig(): String {
-        val prefs = mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_CONFIG, "{}") ?: "{}"
-    }
+    fun getAppConfig(): String = AppPrefs.read(mContext).toString()
 
     @LynxMethod
     fun saveAppConfig(json: String): Boolean = try {
-        JSONObject(json) // 提前校验,避免写入非法 JSON
-        mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putString(KEY_CONFIG, json).apply()
+        val obj = JSONObject(json) // 提前校验,避免写入非法 JSON
+        AppPrefs.write(mContext, obj)
         true
     } catch (t: Throwable) {
         Log.w(TAG, "saveAppConfig failed", t)
         false
     }
+
+    @LynxMethod
+    fun showToast(message: String) {
+        try {
+            android.widget.Toast.makeText(mContext, message, android.widget.Toast.LENGTH_SHORT).show()
+        } catch (_: Throwable) {
+        }
+    }
+
+    @LynxMethod
+    fun getAppVersion(): String = try {
+        mContext.packageManager.getPackageInfo(mContext.packageName, 0).versionName ?: ""
+    } catch (_: Throwable) {
+        ""
+    }
+
+    @LynxMethod
+    fun openExternalUrl(url: String) {
+        if (url.isBlank()) return
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            mContext.startActivity(intent)
+        } catch (t: Throwable) {
+            Log.w(TAG, "openExternalUrl failed: $url", t)
+        }
+    }
+
+    /** 只清理应用内部缓存与 spider 缓存目录,不触碰外部存储。 */
+    @LynxMethod
+    fun clearAppCache(): Boolean = try {
+        listOf(mContext.cacheDir, java.io.File(mContext.filesDir, "spider_cache")).forEach { dir ->
+            if (dir.exists()) dir.deleteRecursively()
+            dir.mkdirs()
+        }
+        true
+    } catch (t: Throwable) {
+        Log.w(TAG, "clearAppCache failed", t)
+        false
+    }
+
+    /** 观看历史(JSON 数组),同一 id 只保留最新一条。 */
+    @LynxMethod
+    fun getHistory(): String = prefs().getString(KEY_HISTORY, "[]") ?: "[]"
+
+    @LynxMethod
+    fun addHistory(json: String): Boolean = try {
+        val item = JSONObject(json)
+        val id = item.optString("id")
+        val arr = JSONArray(getHistory())
+        for (i in arr.length() - 1 downTo 0) {
+            if (arr.optJSONObject(i)?.optString("id") == id) arr.remove(i)
+        }
+        arr.put(item)
+        while (arr.length() > MAX_HISTORY) arr.remove(0)
+        prefs().edit().putString(KEY_HISTORY, arr.toString()).apply()
+        true
+    } catch (t: Throwable) {
+        Log.w(TAG, "addHistory failed", t)
+        false
+    }
+
+    @LynxMethod
+    fun clearHistory(): Boolean = try {
+        prefs().edit().putString(KEY_HISTORY, "[]").apply()
+        true
+    } catch (_: Throwable) {
+        false
+    }
+
+    private fun prefs() = mContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     // ------------------------------------------------------------------
     // spider 站点数据(配置 -> 爬虫引擎 -> JSON)
@@ -295,10 +364,22 @@ class TvCoreModule(context: Context) : LynxModule(context) {
      * headers 为 JSON 对象字符串(可选);parse 保留 "0"/"1" 语义供后续第三方解析扩展。
      */
     @LynxMethod
-    fun openPlayer(url: String, title: String) = openPlayerEx(url, title, "", "0")
+    fun openPlayer(url: String, title: String) =
+        openPlayerEx(url, title, "", "0", false, "[]")
 
+    /**
+     * isLive=true 时 PlayActivity 在触屏设备进入传感器横屏 + 沉浸式全屏;
+     * urlsJson 为该频道的全部线路,配合设置里的自动换线使用。
+     */
     @LynxMethod
-    fun openPlayerEx(url: String, title: String, headers: String, parse: String) {
+    fun openPlayerEx(
+        url: String,
+        title: String,
+        headers: String,
+        parse: String,
+        isLive: Boolean,
+        urlsJson: String
+    ) {
         if (url.isBlank()) return
         try {
             val intent = Intent(mContext, PlayActivity::class.java).apply {
@@ -307,6 +388,8 @@ class TvCoreModule(context: Context) : LynxModule(context) {
                 putExtra(PlayActivity.EXTRA_TITLE, title)
                 putExtra(PlayActivity.EXTRA_HEADERS, headers)
                 putExtra(PlayActivity.EXTRA_PARSE, parse)
+                putExtra(PlayActivity.EXTRA_IS_LIVE, isLive)
+                putExtra(PlayActivity.EXTRA_URLS, urlsJson)
             }
             mContext.startActivity(intent)
         } catch (t: Throwable) {
@@ -323,6 +406,8 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         private const val TAG = "TvCoreModule"
         private const val PREFS = "newtv_config"
         private const val KEY_CONFIG = "app_config"
+        private const val KEY_HISTORY = "watch_history"
+        private const val MAX_HISTORY = 50
         private val DEMO_TITLES = listOf("星际穿越", "千与千寻", "长安三万里", "沙丘", "流浪地球")
     }
 }

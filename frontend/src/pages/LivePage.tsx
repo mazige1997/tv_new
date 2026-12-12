@@ -1,21 +1,24 @@
 import { useEffect, useState } from '@lynx-js/react';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
-import { parseLiveGroups } from '../types.js';
+import { DEFAULT_LIVE_URL, parseLiveGroups } from '../types.js';
 import type { LiveChannel } from '../types.js';
 
-/** 默认直播源(真实,migu)。Rust 解析:解析失败时原生侧有 Kotlin 兜底。 */
-const DEFAULT_LIVE_URL = 'http://migu.myiptv.us.ci/txt';
+interface LivePageProps {
+  /** 来自设置项“直播源”;未配置时用 migu 实测源。 */
+  sourceUrl?: string;
+}
 
-export function LivePage() {
+export function LivePage(props: LivePageProps) {
   const [channels, setChannels] = useState<LiveChannel[]>([]);
   const [group, setGroup] = useState<string>('');
   const [active, setActive] = useState<LiveChannel | null>(null);
-  const [sourceUrl, setSourceUrl] = useState<string>(DEFAULT_LIVE_URL);
+  const [sourceUrl, setSourceUrl] = useState<string>(props.sourceUrl || DEFAULT_LIVE_URL);
   const [loading, setLoading] = useState(false);
 
   const loadSource = (url: string) => {
     if (!url.trim()) return;
+    setSourceUrl(url);
     setLoading(true);
     const raw = nativeCore.fetchLive(url);
     const list = parseLiveGroups(raw);
@@ -25,10 +28,11 @@ export function LivePage() {
     setLoading(false);
   };
 
-  // 进入页面自动加载真实源。
+  // 设置页改动直播源后立即重新加载;未配置时用 migu 实测源。
   useEffect(() => {
-    loadSource(DEFAULT_LIVE_URL);
-  }, []);
+    const url = props.sourceUrl || DEFAULT_LIVE_URL;
+    loadSource(url);
+  }, [props.sourceUrl]);
 
   const groups = Array.from(new Set(channels.map((c) => c.group || '直播')));
   const visible = group ? channels.filter((c) => (c.group || '直播') === group) : channels;
@@ -57,7 +61,11 @@ export function LivePage() {
           <text className="live-lines__title">{`${active.name} · 选择线路`}</text>
           <view className="live-lines__list">
             {active.urls.map((u, i) => (
-              <TvFocusable key={u} className="line-chip" onTap={() => nativeCore.openPlayer(u, active.name)}>
+              <TvFocusable
+                key={u}
+                className="line-chip"
+                onTap={() => nativeCore.openPlayer(u, active.name, '', '0', true, active.urls)}
+              >
                 <text className="line-chip__text">{`线路 ${i + 1}`}</text>
               </TvFocusable>
             ))}
