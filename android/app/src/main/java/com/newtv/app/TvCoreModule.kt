@@ -250,7 +250,14 @@ class TvCoreModule(context: Context) : LynxModule(context) {
             if (arr.optJSONObject(i)?.optString("id") == id) arr.remove(i)
         }
         arr.put(item)
-        while (arr.length() > MAX_HISTORY) arr.remove(0)
+        // 对齐旧 HISTORY_NUM:0 不限制,1=100,2=300;默认 50。
+        val limit = when (AppPrefs.optInt(AppPrefs.read(mContext), "historyNum", -1)) {
+            0 -> Int.MAX_VALUE
+            1 -> 100
+            2 -> 300
+            else -> MAX_HISTORY
+        }
+        while (arr.length() > limit) arr.remove(0)
         prefs().edit().putString(KEY_HISTORY, arr.toString()).apply()
         true
     } catch (t: Throwable) {
@@ -321,8 +328,9 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         SiteRepository.get().player(key, flag, id, vipFlags)
 
     /**
-     * 首屏推荐:优先取首个站点首页数据,失败回退演示数据。
-     * 返回 {content, demo} 结构,便于前端判断。
+     * 首屏推荐:取首个站点首页数据。
+     * 不再返回星际穿越等演示数据——未配置订阅时首页显示空态引导去设置。
+     * 返回 {content, demo:false} 结构,content 为站点首页 JSON 或空对象。
      */
     @LynxMethod
     fun getRecommendList(): String {
@@ -341,21 +349,10 @@ class TvCoreModule(context: Context) : LynxModule(context) {
                 }
             }
         }
+        // 无站点/无内容:返回空,由前端展示"去设置配置订阅地址"引导。
         return JSONObject()
-            .put("demo", true)
-            .put("content", JSONArray().apply {
-                DEMO_TITLES.forEachIndexed { index, title ->
-                    put(
-                        JSONObject()
-                            .put("id", "demo-$index")
-                            .put("title", title)
-                            .put("poster", "https://picsum.photos/seed/newtv$index/190/270")
-                            .put("desc", "Lynx + Rust 架构演示数据")
-                            .put("year", "2026")
-                            .put("score", "8.${index + 1}")
-                    )
-                }
-            })
+            .put("demo", false)
+            .put("content", JSONObject())
             .toString()
     }
 
@@ -579,6 +576,5 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         private const val KEY_SEARCH_WORDS = "search_words"
         private const val MAX_HISTORY = 50
         private const val MAX_SEARCH_WORDS = 30
-        private val DEMO_TITLES = listOf("星际穿越", "千与千寻", "长安三万里", "沙丘", "流浪地球")
     }
 }

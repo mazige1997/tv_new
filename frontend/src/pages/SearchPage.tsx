@@ -10,6 +10,8 @@ interface SearchPageProps {
   currentSite: string;
   /** 聚合搜索:遍历所有可搜索站点 */
   fastSearch: boolean;
+  /** 搜索展示:true 缩略图网格 / false 文字列表(对齐旧 SEARCH_VIEW) */
+  searchThumb?: boolean;
   onSwitchSite: (key: string) => void;
   onOpenDetail: (item: MediaItem) => void;
 }
@@ -140,14 +142,25 @@ export function SearchPage(props: SearchPageProps) {
 
       {searched ? <text className="search-hint">{status}</text> : null}
 
-      <view className="search-results">
+      <view className={props.searchThumb ? 'search-results' : 'search-results search-results--list'}>
         {results.map((item) => (
-          <MediaCard
-            key={`${item.siteKey}:${item.id}`}
-            item={item}
-            badge={item.siteName}
-            onTap={props.onOpenDetail}
-          />
+          props.searchThumb ? (
+            <MediaCard
+              key={`${item.siteKey}:${item.id}`}
+              item={item}
+              badge={item.siteName}
+              onTap={props.onOpenDetail}
+            />
+          ) : (
+            <TvFocusable
+              key={`${item.siteKey}:${item.id}`}
+              className="search-list-row"
+              onTap={() => props.onOpenDetail(item)}
+            >
+              <text className="search-list-row__title">{item.title}</text>
+              <text className="search-list-row__sub">{item.remarks || item.year || item.siteName || ''}</text>
+            </TvFocusable>
+          )
         ))}
       </view>
       {searched && results.length === 0 ? (

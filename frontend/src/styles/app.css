@@ -153,24 +153,41 @@ page {
   margin-bottom: 28px;
 }
 
+/* 首页多行(旧 HOME_REC_STYLE):卡片更窄,一行放更多。 */
+.media-row--multi .media-card {
+  flex-basis: 10vw;
+  min-width: 90px;
+}
+
+.app-root.form-mobile .media-row--multi .media-card {
+  flex-basis: 20vw;
+  min-width: 80px;
+}
+
 .media-row__list {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
+  width: 100%;
+  align-items: flex-start;
+  gap: 16px;
 }
 
+/* 卡片流式自适应:flex:1 1 基准宽 + wrap,任意屏宽自动铺满,不再右侧大片留白;
+   海报用 aspect-ratio 锁定比例,不同屏宽不变形。 */
 .media-card {
-  width: 190px;
-  margin-right: 16px;
-  margin-bottom: 16px;
+  flex: 1 1 15vw;
+  max-width: 20vw;
+  min-width: 120px;
   border-radius: 12px;
   background-color: #161e2b;
   overflow: hidden;
 }
 
 .media-card__poster {
-  width: 190px;
-  height: 270px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 0.704;
 }
 
 .media-card__meta {
@@ -289,6 +306,14 @@ page {
   margin-top: 16px;
 }
 
+.home-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+}
+
 /* ---------- 搜索 ---------- */
 .search-bar {
   display: flex;
@@ -322,6 +347,34 @@ page {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+}
+
+.search-results--list {
+  flex-direction: column;
+  gap: 0;
+}
+
+.search-list-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 12px;
+  border-bottom-width: 1px;
+  border-bottom-color: #1f2937;
+  width: 100%;
+}
+
+.search-list-row__title {
+  font-size: 17px;
+  color: #e8eef7;
+}
+
+.search-list-row__sub {
+  font-size: 13px;
+  color: #94a3b8;
 }
 
 /* ---------- 设置 ---------- */
@@ -787,13 +840,16 @@ page {
 }
 
 .app-root.form-mobile .media-card {
-  width: 124px;
-  margin-right: 10px;
+  flex: 1 1 28vw;
+  max-width: 46vw;
+  min-width: 100px;
+  gap: 12px;
 }
 
 .app-root.form-mobile .media-card__poster {
-  width: 124px;
-  height: 176px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 0.704;
 }
 
 .app-root.form-mobile .media-card__meta {
@@ -887,24 +943,14 @@ page {
   border-width: 1px;
 }
 
-/* 视口级补充:竖屏或窄屏进一步压缩,横屏手机保留上面的触控布局。 */
-@media (orientation: portrait) {
-  .app-root.form-mobile .hero {
-    height: 150px;
-  }
+/* 注意:Lynx 不支持 @media 查询,窄屏适配改由 App 依据 getDeviceProfile()
+   动态加 screen-narrow class(见 App.tsx) + 下方 vw 流式宽度实现。 */
+.app-root.screen-narrow .hero {
+  height: 150px;
+}
 
-  .app-root.form-mobile .media-card {
-    width: 108px;
-  }
-
-  .app-root.form-mobile .media-card__poster {
-    width: 108px;
-    height: 154px;
-  }
-
-  .app-root.form-mobile .page-title {
-    font-size: 20px;
-  }
+.app-root.screen-narrow .page-title {
+  font-size: 20px;
 }
 
 /* ---------- 设置页 ---------- */

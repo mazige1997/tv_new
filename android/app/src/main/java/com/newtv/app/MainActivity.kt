@@ -8,6 +8,7 @@ import com.lynx.tasm.LynxLoadMeta
 import com.lynx.tasm.LynxView
 import com.lynx.tasm.LynxViewBuilder
 import com.lynx.tasm.LynxViewClient
+import com.lynx.xelement.XElementBehaviors
 
 class MainActivity : AppCompatActivity() {
 
@@ -18,6 +19,8 @@ class MainActivity : AppCompatActivity() {
 
         val view = LynxViewBuilder()
             .setTemplateProvider(AssetsTemplateProvider(this))
+            // 注册 input/textarea 等内置元素,否则设置页输入框无法创建、点击无反应。
+            .addBehaviors(XElementBehaviors().create())
             .build(this)
             .also { lynxView = it }
 

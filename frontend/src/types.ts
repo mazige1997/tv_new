@@ -283,14 +283,30 @@ export interface AppConfig {
   scale?: number;
   /** 直播播放失败时自动切换线路 */
   autoSwitch?: boolean;
-  /** 首页数据:站点推荐 / 观看历史 / 演示内容 */
-  homeRec?: 'site' | 'history' | 'demo';
+  /** 首页数据:站点推荐 / 观看历史(对齐旧工程 HOME_REC 的站点/历史) */
+  homeRec?: 'site' | 'history';
   /** 聚合搜索:遍历所有可搜索站点 */
   fastSearch?: boolean;
   /** 配置地址历史 */
   apiHistory?: string[];
   /** 调试模式:显示更多设置页诊断信息 */
   debug?: boolean;
+  /** 配置刷新策略:0 仅手动 1 每次打开 2 定时(对齐旧 CONFIG_REFRESH_MODE) */
+  configRefreshMode?: number;
+  /** 定时刷新间隔小时:6/12/24 */
+  configRefreshHours?: number;
+  /** 下次进入默认页:点播首页 / 直播(对齐旧 DEFAULT_LOAD_LIVE) */
+  defaultLive?: boolean;
+  /** 首页多行布局(对齐旧 HOME_REC_STYLE) */
+  homeMultiRow?: boolean;
+  /** 搜索展示:false 文字列表 / true 缩略图(对齐旧 SEARCH_VIEW) */
+  searchThumb?: boolean;
+  /** 观看历史上限:0 不限 1=100 2=300(对齐旧 HISTORY_NUM) */
+  historyNum?: number;
+  /** 历史合并:按剧集名合并(对齐旧 HISTORY_MERGE) */
+  historyMerge?: boolean;
+  /** 去广告:m3u8 广告过滤(对齐旧 M3U8_PURIFY) */
+  purify?: boolean;
 }
 
 /** 原生上报的运行时设备形态,用于单 APK 的 mobile/TV 自适应。 */

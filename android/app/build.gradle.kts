@@ -245,6 +245,14 @@ dependencies {
     implementation("org.lynxsdk.lynx:lynx-service-log:4.2.0")
     implementation("org.lynxsdk.lynx:lynx-service-http:4.2.0")
 
+    // 内置元素(input/textarea/image 等)的 Behavior:
+    // 不引入会导致 <input> 报 "No BehaviorController defined for class input",
+    // 弹出配置地址面板时 UI 树插入失败、点击看起来"没反应"。
+    // XElementBehaviors 由 xelement 提供,组件实现由 xelement-input 提供,
+    // 再在 MainActivity 的 LynxViewBuilder 上 addBehaviors(XElementBehaviors().create())。
+    implementation("org.lynxsdk.lynx:xelement:4.2.0")
+    implementation("org.lynxsdk.lynx:xelement-input:4.2.0")
+
     implementation("com.facebook.fresco:fresco:2.3.0")
     implementation("com.facebook.fresco:animated-gif:2.3.0")
     implementation("com.facebook.fresco:animated-webp:2.3.0")

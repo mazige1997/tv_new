@@ -17,6 +17,8 @@ interface HomePageProps {
   currentSite: string;
   /** 当前站点的原始 homeContent(供解析分类) */
   homeRaw: string;
+  /** 首页多行紧凑布局(对齐旧 HOME_REC_STYLE) */
+  multiRow?: boolean;
   onSwitchSite: (key: string) => void;
   onOpenDetail: (item: MediaItem) => void;
   onNavigate: (tab: 'live' | 'search' | 'history' | 'favorites' | 'push' | 'transfer' | 'settings') => void;
@@ -153,10 +155,10 @@ export function HomePage(props: HomePageProps) {
         </view>
       ) : null}
 
-      <view className="media-row">
+      <view className={props.multiRow ? 'media-row media-row--multi' : 'media-row'}>
         <text className="section-title">
           {isRecommend
-            ? props.sites.length > 0 ? '为你推荐' : '演示内容 · 请在设置中配置订阅地址'
+            ? props.sites.length > 0 ? '为你推荐' : '暂无内容'
             : categories.find((c) => c.id === activeCat)?.name ?? '分类'}
         </text>
         <view className="media-row__list">
@@ -169,6 +171,14 @@ export function HomePage(props: HomePageProps) {
             />
           ))}
         </view>
+        {isRecommend && gridItems.length === 0 ? (
+          <view className="home-empty">
+            <text className="empty-hint">还没有影视数据,请先在设置中配置订阅地址</text>
+            <TvFocusable className="pill" onTap={() => props.onNavigate('settings')}>
+              <text className="pill__text">去设置配置</text>
+            </TvFocusable>
+          </view>
+        ) : null}
         {!isRecommend && gridItems.length > 0 && page < maxPage ? (
           <TvFocusable className="load-more" onTap={() => loadCategory(activeCat, page + 1, true)}>
             <text className="load-more__text">{loading ? '加载中…' : '加载更多'}</text>

@@ -40,16 +40,11 @@ export function App() {
   const [currentSite, setCurrentSite] = useState<string>('');
   const [profile, setProfile] = useState<DeviceProfile>(defaultDeviceProfile());
 
-  // 首页数据按旧工程"首页推荐"设置切换:站点推荐 / 观看历史 / 演示内容。
+  // 首页数据按旧工程"首页推荐"设置切换:站点推荐 / 观看历史。
+  // 不再有演示数据:无站点/无内容时留空,由 HomePage 显示"去设置配置订阅"引导。
   const applyHome = (cfg: AppConfig, siteKey: string) => {
     if (cfg.homeRec === 'history') {
       setItems(nativeCore.getHistory());
-      setHomeRaw('');
-      return;
-    }
-    if (cfg.homeRec === 'demo') {
-      const recommend = nativeCore.getRecommend();
-      setItems(recommend.demo ? (recommend.content as MediaItem[]) : []);
       setHomeRaw('');
       return;
     }
@@ -59,9 +54,9 @@ export function App() {
       setItems(parseVodList(raw));
       return;
     }
-    const recommend = nativeCore.getRecommend();
+    // 无站点:不返回演示数据,显示空态。
     setHomeRaw('');
-    setItems(recommend.demo ? (recommend.content as MediaItem[]) : parseVodList(JSON.stringify(recommend.content)));
+    setItems([]);
   };
 
   useEffect(() => {
@@ -70,6 +65,8 @@ export function App() {
 
     const cfg = nativeCore.getConfig();
     setConfig(cfg);
+    // 对齐旧工程 DEFAULT_LOAD_LIVE:"下次进入直播"开启时默认进直播页。
+    if (cfg.defaultLive === true) setTab('live');
 
     // 已加载站点则直接用;否则按配置里的 apiUrl 拉取。
     let loaded = nativeCore.getSites();
@@ -121,8 +118,13 @@ export function App() {
     setDetail({ ...resolved, siteKey, siteName: item.siteName });
   };
 
+  // Lynx 不支持 @media,窄屏(手机竖屏等)由 JS 依据视口宽度动态加 class。
+  // widthDp 来自原生 getDeviceProfile(),比 CSS 媒体查询可靠。
+  const isNarrow = profile.widthDp > 0 && profile.widthDp < 768;
+  const screenClass = isNarrow ? 'screen-narrow' : 'screen-wide';
+
   return (
-    <page className={`app-root form-${profile.form} theme-${config.theme ?? 'system'}`}>
+    <page className={`app-root form-${profile.form} ${screenClass} theme-${config.theme ?? 'system'}`}>
       <view className="shell">
         <view className="nav-rail">
           <text className="brand">NEW TV</text>
@@ -161,6 +163,7 @@ export function App() {
               sites={sites}
               currentSite={currentSite}
               homeRaw={homeRaw}
+              multiRow={config.homeMultiRow === true}
               onSwitchSite={(key) => {
                 setCurrentSite(key);
                 if (config.homeRec !== 'history') applyHome(config, key);
@@ -175,6 +178,7 @@ export function App() {
               sites={sites}
               currentSite={currentSite}
               fastSearch={config.fastSearch ?? false}
+              searchThumb={config.searchThumb ?? true}
               onSwitchSite={setCurrentSite}
               onOpenDetail={openDetail}
             />
