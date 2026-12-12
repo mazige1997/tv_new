@@ -486,21 +486,37 @@ page {
 /* ---- 站点切换 ---- */
 .site-bar {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  margin-bottom: 18px;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 14px;
 }
 
-.site-bar__label {
+/* 当前站点名:只占一行,点击展开站点列表(对齐旧项目顶部状态栏) */
+.site-bar__current {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 18px;
+  background-color: #1e293b;
+}
+.site-bar__current:focus { background-color: #3b82f6; }
+.site-bar__current-name {
+  color: #f8fafc;
+  font-size: 16px;
+  font-weight: bold;
+}
+.site-bar__current-arrow {
   color: #94a3b8;
-  font-size: 15px;
-  margin-right: 14px;
+  font-size: 14px;
+  margin-left: 8px;
 }
 
 .site-bar__list {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
+  margin-top: 10px;
 }
 
 .site-chip {
@@ -612,7 +628,8 @@ page {
 .category-bar {
   display: flex;
   flex-direction: row;
-  flex-wrap: wrap;
+  /* 不换行:分类数 4-7 个时用 flex:1 均分铺满整行,
+     消除最后一项与右边的空白(借鉴设置页导航栏 flex:1 解法)。 */
   margin-bottom: 18px;
   padding-bottom: 10px;
   border-bottom-width: 1px;
@@ -621,11 +638,17 @@ page {
 }
 
 .category-chip {
-  padding: 8px 18px;
-  margin-right: 10px;
-  margin-bottom: 8px;
+  flex: 1 1 0;
+  padding: 8px 6px;
+  margin-right: 8px;
   border-radius: 18px;
   background-color: #16202e;
+  align-items: center;
+  justify-content: center;
+}
+/* 最后一个分类不留右边距 */
+.category-chip:last-child {
+  margin-right: 0;
 }
 
 .category-chip--active {
@@ -635,6 +658,7 @@ page {
 .category-chip__text {
   color: #cbd5e1;
   font-size: 15px;
+  text-align: center;
 }
 
 .category-chip--active .category-chip__text {

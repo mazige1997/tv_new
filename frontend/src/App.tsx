@@ -41,6 +41,8 @@ export function App() {
   const [profile, setProfile] = useState<DeviceProfile>(defaultDeviceProfile());
 
   // 首页数据按旧工程"首页推荐"设置切换:站点推荐 / 观看历史。
+  // 关键:spider 是懒加载(每个约 1s),首次同步调 homeContent 时 JS 引擎尚未
+  // 装载该站点,会返回空。这里带重试拉取,直到拿到含 class/list 的有效数据。
   // 不再有演示数据:无站点/无内容时留空,由 HomePage 显示"去设置配置订阅"引导。
   const applyHome = (cfg: AppConfig, siteKey: string) => {
     if (cfg.homeRec === 'history') {
@@ -48,15 +50,31 @@ export function App() {
       setHomeRaw('');
       return;
     }
-    if (siteKey) {
-      const raw = nativeCore.homeContent(siteKey, false);
-      setHomeRaw(raw);
-      setItems(parseVodList(raw));
+    if (!siteKey) {
+      setHomeRaw('');
+      setItems([]);
       return;
     }
-    // 无站点:不返回演示数据,显示空态。
-    setHomeRaw('');
-    setItems([]);
+    // 首次立即尝试;若为空,延迟重试(spider 懒加载窗口),最多 8 次约 8s。
+    const fetch = (attempt: number) => {
+      const raw = nativeCore.homeContent(siteKey, false);
+      const parsed = parseVodList(raw);
+      const hasClass = /"class"\s*:/.test(raw) && !/"class"\s*:\s*\[\s*\]/.test(raw);
+      if ((hasClass || parsed.length > 0) && attempt > 0) {
+        setHomeRaw(raw);
+        setItems(parsed);
+        return;
+      }
+      // attempt 0 总是先渲染一次(避免长时间空白),随后用有效数据覆盖。
+      if (attempt === 0) {
+        setHomeRaw(raw);
+        setItems(parsed);
+      }
+      if (attempt < 8) {
+        setTimeout(() => fetch(attempt + 1), 700);
+      }
+    };
+    fetch(0);
   };
 
   useEffect(() => {
