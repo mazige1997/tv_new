@@ -131,7 +131,7 @@ android {
 
     defaultConfig {
         applicationId = "com.newtv.app"
-        minSdk = 21
+        minSdk = 24                                   // :player AAR(media3 1.11.1) 要求 minSdk>=24,与旧工程一致
         targetSdk = 28
         versionCode = 1
         versionName = "0.1.0-lynx"
