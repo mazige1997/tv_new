@@ -29,6 +29,10 @@ import java.net.URLDecoder
 object ServerBridge {
 
     private const val TAG = "ServerBridge"
+    // 远程全局事件名。注意:ServerBridge 本身是 object(单例),不能再嵌套 companion object,
+    // 否则 Kotlin 编译报 "companion object is not allowed in object",故常量直接置于此顶层。
+    const val EVENT_REMOTE_SEARCH = "remoteSearch"
+    const val EVENT_REMOTE_CONFIG = "remoteConfigChanged"
 
     /** Rust 工作线程回调入口。任何异常都吞掉并返回 null,避免跨 JNI 崩溃。 */
     @JvmStatic
@@ -267,11 +271,6 @@ object ServerBridge {
         AppPrefs.write(ctx, cfg)
         // 通知前端:某个配置项被远程改动,请重新 getConfig 并按需重载数据。
         LynxEventBus.emit(EVENT_REMOTE_CONFIG, key, value)
-    }
-
-    companion object {
-        const val EVENT_REMOTE_SEARCH = "remoteSearch"
-        const val EVENT_REMOTE_CONFIG = "remoteConfigChanged"
     }
 
     private fun mediaInfo(): String = try {
