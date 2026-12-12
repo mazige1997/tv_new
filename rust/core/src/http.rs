@@ -176,7 +176,12 @@ pub enum ParseError {
 
 /// 从字节缓冲解析一个请求。返回 `Ok(None)` 表示尚未收到完整请求(需继续读)。
 pub fn parse_request(buf: &[u8], remote_addr: &str, max_body: usize) -> Result<Option<Request>, ParseError> {
-    let header_end = find_subslice(buf, b"\r\n\r\n").ok_or(ParseError::Incomplete)?;
+    // header 尚未读完时与 body 分支保持一致返回 Ok(None),交给 serve_one 继续读。
+    // 不能返回 Err(Incomplete):那会被 serve_one 当作 400 并关闭连接。
+    let header_end = match find_subslice(buf, b"\r\n\r\n") {
+        Some(p) => p,
+        None => return Ok(None),
+    };
     let head = std::str::from_utf8(&buf[..header_end]).map_err(|_| ParseError::Malformed)?;
     let mut lines = head.split("\r\n");
     let request_line = lines.next().ok_or(ParseError::Malformed)?;
@@ -374,23 +379,18 @@ pub fn parse_multipart(body: &[u8], boundary: &str) -> Vec<MultipartField> {
             }
             // 读取 header 区直到空行
             let header_start = pos;
-            let header_end = match find_subslice(&body[pos..], b"\r\n\r\n") {
-                Some(p) => pos + p,
-                None => {
-                    if let Some(p) = find_subslice(&body[pos..], b"\n\n") {
-                        pos + p
-                    } else {
-                        break;
-                    }
-                }
+            // header_end 指向空行分隔符起点;分隔类型在查找时一并记住。
+            // 旧写法在 [header_start..header_end] 里找 "\r\n\r\n"(该区间不含它),
+            // 导致误判为 "\n",只跳过 2 字节,正文残留 "\r\n"。
+            let (header_end, sep) = match find_subslice(&body[pos..], b"\r\n\r\n") {
+                Some(p) => (pos + p, "\r\n"),
+                None => match find_subslice(&body[pos..], b"\n\n") {
+                    Some(p) => (pos + p, "\n"),
+                    None => break,
+                },
             };
             let header_text = String::from_utf8_lossy(&body[header_start..header_end]);
-            let sep = if find_subslice(&body[header_start..header_end], b"\r\n\r\n").is_some() {
-                "\r\n"
-            } else {
-                "\n"
-            };
-            // 数据起点(跳过空行分隔符)
+            // 数据起点(跳过完整空行分隔符)
             pos = header_end + sep.len() * 2;
 
             // 找下一个 boundary 作为数据终点
