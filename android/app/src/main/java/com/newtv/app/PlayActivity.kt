@@ -191,7 +191,7 @@ class PlayActivity : AppCompatActivity() {
             layoutParams = btnParams
         }
         infoView = TextView(this).apply {
-            textColor = Color.WHITE
+            setTextColor(Color.WHITE)
             textSize = 16f
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 .apply { leftMargin = (resources.displayMetrics.density * 8).toInt() }
