@@ -73,9 +73,36 @@ class PlayActivity : AppCompatActivity() {
     /** 轻量原生控制栏:手机点击 + TV 遥控器共用,对应旧工程 VodController 的上/下集、上/下台 */
     private var controller: LinearLayout? = null
     private var infoView: TextView? = null
+    private var statusView: TextView? = null
     private var prevBtn: Button? = null
     private var nextBtn: Button? = null
+    private var speedBtn: Button? = null
+    private var lockBtn: Button? = null
     private val hideControllerRunnable = Runnable { controller?.visibility = View.GONE }
+
+    // ---- 播放进阶:倍速 / 屏显(网速/分辨率/时间) / 锁屏 / 片头片尾跳过 ----
+    private var speed = 1.0f
+    private var screenDisplay = false
+    private var locked = false
+    private var introSkipSeconds = 0
+    private var outroSkipSeconds = 0
+    private var introSkipped = false
+    /** 去广告开启时,m3u8 走本地代理,由 Rust m3u8 引擎过滤广告分片。 */
+    private var purifyEnabled = false
+
+    private val speeds = floatArrayOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f)
+
+    /** 每秒刷新屏显与片头片尾跳过判断,替代旧 VodController 的定时 Handler。 */
+    private val statusRunnable = object : Runnable {
+        override fun run() {
+            try {
+                updateStatus()
+                handleIntroOutro()
+            } catch (_: Throwable) {
+            }
+            handler.postDelayed(this, 1000L)
+        }
+    }
 
     private val retryRunnable = Runnable {
         if (!autoSwitch || isFinishing) return@Runnable
@@ -132,6 +159,13 @@ class PlayActivity : AppCompatActivity() {
             if (playerType == 1) IjkPlayerFactory.create() else ExoMediaPlayerFactory.create()
         val scale = readInt(cfg, "scale", "play_scale", 0).coerceIn(0, 5)
 
+        // 播放进阶设置:倍速/屏显/片头片尾,键名对齐新增的 AppConfig。
+        speed = readFloat(cfg, "speed", "play_speed", 1.0f).coerceIn(0.25f, 4.0f)
+        screenDisplay = readBool(cfg, "screenDisplay", "screen_display", false)
+        introSkipSeconds = readInt(cfg, "introSkip", "intro_skip", 0).coerceIn(0, 3600)
+        outroSkipSeconds = readInt(cfg, "outroSkip", "outro_skip", 0).coerceIn(0, 3600)
+        purifyEnabled = readBool(cfg, "purify", "m3u8_purify", false)
+
         @Suppress("UNCHECKED_CAST")
         val view = VideoView<AbstractPlayer>(this).apply {
             setPlayerFactory(factory as PlayerFactory<AbstractPlayer>)
@@ -140,6 +174,11 @@ class PlayActivity : AppCompatActivity() {
             addOnStateChangeListener(object : VideoView.SimpleOnStateChangeListener() {
                 override fun onPlayStateChanged(playState: Int) {
                     when (playState) {
+                        VideoView.STATE_PREPARED -> {
+                            // 每次起播(含切集/切台)后重新应用倍速,避免被 setUrl 复位。
+                            if (speed != 1.0f) videoView?.setSpeed(speed)
+                            introSkipped = false
+                        }
                         VideoView.STATE_PLAYBACK_COMPLETED -> {
                             if (isLive) scheduleRetry() else playNext(true)
                         }
@@ -165,6 +204,7 @@ class PlayActivity : AppCompatActivity() {
 
         playCurrent()
         showController()
+        handler.postDelayed(statusRunnable, 1000L)
     }
 
     /** 代码构建底部控制栏(避免新增 XML 布局):上一项/下一项 + 当前项信息 + 返回。 */
@@ -190,17 +230,36 @@ class PlayActivity : AppCompatActivity() {
             text = if (isLive) "下一台" else "下一集"
             layoutParams = btnParams
         }
+        speedBtn = Button(this).apply {
+            text = "倍速 ${formatSpeed(speed)}"
+            layoutParams = btnParams
+        }
+        lockBtn = Button(this).apply {
+            text = "锁定"
+            layoutParams = btnParams
+        }
         infoView = TextView(this).apply {
             setTextColor(Color.WHITE)
             textSize = 16f
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 .apply { leftMargin = (resources.displayMetrics.density * 8).toInt() }
         }
+        statusView = TextView(this).apply {
+            setTextColor(Color.parseColor("#FFD54F"))
+            textSize = 13f
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
 
         bar.addView(back)
         bar.addView(prevBtn)
         bar.addView(nextBtn)
+        bar.addView(speedBtn)
+        bar.addView(lockBtn)
         bar.addView(infoView)
+        bar.addView(statusView)
 
         back.setOnClickListener { finish() }
         prevBtn?.setOnClickListener {
@@ -211,6 +270,14 @@ class PlayActivity : AppCompatActivity() {
             if (isLive) switchChannel(1) else playNext(false)
             showController()
         }
+        speedBtn?.setOnClickListener {
+            val idx = speeds.indexOf(speed).let { if (it < 0) 2 else it }
+            speed = speeds[(idx + 1) % speeds.size]
+            videoView?.setSpeed(speed)
+            speedBtn?.text = "倍速 ${formatSpeed(speed)}"
+            showController()
+        }
+        lockBtn?.setOnClickListener { toggleLock() }
 
         root.addView(
             bar,
@@ -249,6 +316,73 @@ class PlayActivity : AppCompatActivity() {
             "${items.getOrNull(currentIndex)?.name.orEmpty()} ($idx/$total)"
         }
         infoView?.text = info
+    }
+
+    /** 屏显:实时网速 / 分辨率 / 时间,对齐旧 VodController.myRunnable2。 */
+    private fun updateStatus() {
+        if (!screenDisplay) {
+            statusView?.visibility = View.GONE
+            return
+        }
+        statusView?.visibility = View.VISIBLE
+        val size = videoView?.videoSize
+        val resolution = if (size != null && size.size >= 2) "${size[0]}x${size[1]}" else "----"
+        val bps = videoView?.tcpSpeed ?: 0L
+        val netSpeed = formatSpeed(bps)
+        val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+            .format(java.util.Date())
+        statusView?.text = "$time · $resolution · $netSpeed"
+    }
+
+    /** 播放速度展示:IJK/EXO 返回的 getSpeed 单位与设置一致,统一格式化为 x 倍。 */
+    private fun formatSpeed(value: Float): String =
+        if (value == 1.0f) "1.0x" else String.format(java.util.Locale.US, "%.2fx", value)
+
+    /** 网速字节/秒 -> 可读文本。 */
+    private fun formatSpeed(bytesPerSec: Long): String {
+        if (bytesPerSec <= 0) return "0 KB/s"
+        return when {
+            bytesPerSec >= 1024 * 1024 -> String.format(
+                java.util.Locale.US, "%.1f MB/s", bytesPerSec / (1024 * 1024f)
+            )
+            else -> String.format(java.util.Locale.US, "%.0f KB/s", bytesPerSec / 1024f)
+        }
+    }
+
+    /** 锁屏:锁定后隐藏控制栏,上下左右键不再切集/seek,避免误触;方向键确认键解锁。 */
+    private fun toggleLock() {
+        locked = !locked
+        lockBtn?.text = if (locked) "解锁" else "锁定"
+        if (locked) {
+            controller?.visibility = View.GONE
+            Toast.makeText(this, "已锁定,按菜单键或点解锁按钮解除", Toast.LENGTH_SHORT).show()
+        } else {
+            showController()
+        }
+    }
+
+    /**
+     * 片头片尾:播放到片头秒数内提供"跳过片头"按钮;
+     * 片尾倒计时进入后自动下一集,对齐旧 VodController 的 mPlayerTimeSkipBtn。
+     */
+    private fun handleIntroOutro() {
+        if (isLive) return
+        val duration = videoView?.duration ?: 0L
+        val pos = videoView?.currentPosition ?: 0L
+        if (introSkipSeconds > 0 && !introSkipped && pos in 1L until (introSkipSeconds * 1000L)) {
+            introSkipped = true
+            speedBtn?.post {
+                Toast.makeText(this, "片头跳过已启用", Toast.LENGTH_SHORT).show()
+            }
+            videoView?.seekTo((introSkipSeconds * 1000L).coerceAtMost(duration))
+        }
+        if (outroSkipSeconds > 0 && duration > 0) {
+            val tailStart = duration - outroSkipSeconds * 1000L
+            if (pos >= tailStart && pos < duration) {
+                handler.removeCallbacks(retryRunnable)
+                playNext(false)
+            }
+        }
     }
 
     /** 播放当前列表项。点播需走 spider.playerContent 解析原始 epUrl。 */
@@ -293,9 +427,37 @@ class PlayActivity : AppCompatActivity() {
 
     private fun playUrl(url: String, hdr: HashMap<String, String>?) {
         if (url.isBlank()) return
+        val finalUrl = if (purifyEnabled && url.contains(".m3u8", ignoreCase = true)) {
+            toPurifyProxy(url, hdr)
+        } else {
+            url
+        }
         // DKPlayer setUrl 内部会释放旧播放器;与旧工程切集行为一致,不要先 release。
-        videoView?.setUrl(url, hdr)
+        videoView?.setUrl(finalUrl, hdr)
         videoView?.start()
+    }
+
+    /**
+     * 去广告代理:把 m3u8 首播地址改写到本地 server 的 /proxy?go=live&type=m3u8,
+     * ServerBridge 会用 Rust m3u8 引擎过滤广告分片,并把分片地址也重写为本地代理。
+     * 本地 server 未就绪时回退原地址,避免黑屏。
+     */
+    private fun toPurifyProxy(url: String, hdr: HashMap<String, String>?): String {
+        if (!com.newtv.core.NativeCore.available) return url
+        return try {
+            val port = com.github.tvbox.kt.server.RemoteServer.serverPort
+            val sb = StringBuilder("http://127.0.0.1:$port/proxy?go=live&type=m3u8&url=")
+            sb.append(java.net.URLEncoder.encode(url, "UTF-8"))
+            hdr?.get("User-Agent")?.let {
+                sb.append("&ua=").append(java.net.URLEncoder.encode(it, "UTF-8"))
+            }
+            hdr?.get("Referer")?.let {
+                sb.append("&referer=").append(java.net.URLEncoder.encode(it, "UTF-8"))
+            }
+            sb.toString()
+        } catch (_: Throwable) {
+            url
+        }
     }
 
     /** 点播:下一集。manual=false 表示播完自动续播,到末尾结束。 */
@@ -440,6 +602,12 @@ class PlayActivity : AppCompatActivity() {
         return fallback
     }
 
+    private fun readFloat(cfg: JSONObject, newKey: String, oldKey: String, fallback: Float): Float {
+        if (cfg.has(newKey)) return try { cfg.getDouble(newKey).toFloat() } catch (_: Throwable) { fallback }
+        if (cfg.has(oldKey)) return try { cfg.getDouble(oldKey).toFloat() } catch (_: Throwable) { fallback }
+        return fallback
+    }
+
     private fun readBool(cfg: JSONObject, newKey: String, oldKey: String, fallback: Boolean): Boolean {
         if (cfg.has(newKey)) return try { cfg.getBoolean(newKey) } catch (_: Throwable) { fallback }
         if (cfg.has(oldKey)) return try { cfg.getBoolean(oldKey) } catch (_: Throwable) { fallback }
@@ -447,6 +615,16 @@ class PlayActivity : AppCompatActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        // 锁定态:屏蔽切集/seek/返回,仅菜单键(或方向确认键)解锁,避免遥控器误触。
+        if (locked) {
+            if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                keyCode == KeyEvent.KEYCODE_ENTER
+            ) {
+                toggleLock()
+                return true
+            }
+            return true
+        }
         when (keyCode) {
             KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_MEDIA_STOP -> {
                 finish()
@@ -475,6 +653,7 @@ class PlayActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        handler.removeCallbacks(statusRunnable)
         videoView?.pause()
     }
 
@@ -486,6 +665,7 @@ class PlayActivity : AppCompatActivity() {
     override fun onDestroy() {
         handler.removeCallbacks(retryRunnable)
         handler.removeCallbacks(hideControllerRunnable)
+        handler.removeCallbacks(statusRunnable)
         videoView?.release()
         videoView = null
         super.onDestroy()

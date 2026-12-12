@@ -37,6 +37,9 @@ export function SearchPage(props: SearchPageProps) {
     setHistory(nativeCore.getSearchWords());
   }, []);
 
+  // 猜你想搜:历史词派生(如"流浪地球"->"流浪地球2")+ 内置热词,去重取前 10。
+  const guessWords = buildGuessWords(history);
+
   const searchWord = (word: string) => {
     const w = word.trim();
     if (!w) return;
@@ -129,6 +132,17 @@ export function SearchPage(props: SearchPageProps) {
         </view>
       ) : null}
 
+      {guessWords.length > 0 ? (
+        <view className="word-cloud">
+          <text className="word-cloud__label">猜你想搜</text>
+          {guessWords.map((g, i) => (
+            <TvFocusable key={`guess-${g}-${i}`} className="word-chip word-chip--guess" onTap={() => searchWord(g)}>
+              <text className="word-chip__text">{g}</text>
+            </TvFocusable>
+          ))}
+        </view>
+      ) : null}
+
       {words.length > 0 ? (
         <view className="word-cloud">
           <text className="word-cloud__label">分词</text>
@@ -168,4 +182,20 @@ export function SearchPage(props: SearchPageProps) {
       ) : null}
     </view>
   );
+}
+
+/** 猜你想搜:由历史词派生续集/全集候选,叠加内置热词,去重后取前 10。 */
+function buildGuessWords(history: string[]): string[] {
+  const HOT = ['热门电影', '最新电视剧', '动漫', '综艺'];
+  const out: string[] = [];
+  const push = (w: string) => {
+    const t = w.trim();
+    if (t && t.length <= 20 && !out.includes(t) && !history.includes(t)) out.push(t);
+  };
+  for (const h of history.slice(0, 6)) {
+    push(`${h}2`);
+    push(`${h} 全集`);
+  }
+  HOT.forEach(push);
+  return out.slice(0, 10);
 }

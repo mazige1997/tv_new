@@ -211,17 +211,37 @@ export function DetailPage(props: DetailPageProps) {
       {episodes.length > 0 ? (
         <view className="detail-episodes">
           <text className="detail-section-title">选集（{episodes.length}）</text>
-          <view className="episode-grid">
-            {episodes.map((ep, index) => (
-              <TvFocusable
-                key={`${ep.name}-${index}`}
-                className="episode-chip"
-                onTap={() => playEpisode(ep.url, ep.name)}
-              >
-                <text className="episode-chip__text">{ep.name}</text>
-              </TvFocusable>
-            ))}
-          </view>
+          {episodes.length > 60 ? (
+            // 长剧集按每 50 集分组展示,对齐旧工程剧集分组(EpisodePickerDialog)。
+            groupEpisodes(episodes, 50).map((group) => (
+              <view className="episode-group" key={`group-${group.start}`}>
+                <text className="episode-group__title">{group.label}</text>
+                <view className="episode-grid">
+                  {group.items.map((ep, index) => (
+                    <TvFocusable
+                      key={`${ep.name}-${group.start + index}`}
+                      className="episode-chip"
+                      onTap={() => playEpisode(ep.url, ep.name)}
+                    >
+                      <text className="episode-chip__text">{ep.name}</text>
+                    </TvFocusable>
+                  ))}
+                </view>
+              </view>
+            ))
+          ) : (
+            <view className="episode-grid">
+              {episodes.map((ep, index) => (
+                <TvFocusable
+                  key={`${ep.name}-${index}`}
+                  className="episode-chip"
+                  onTap={() => playEpisode(ep.url, ep.name)}
+                >
+                  <text className="episode-chip__text">{ep.name}</text>
+                </TvFocusable>
+              ))}
+            </view>
+          )}
         </view>
       ) : (
         <text className="empty-hint">暂无可播放线路,试试"换源"</text>
@@ -255,6 +275,23 @@ export function DetailPage(props: DetailPageProps) {
       {hint ? <text className="save-hint">{hint}</text> : null}
     </view>
   );
+}
+
+/** 剧集分组:每 size 集一组,组标题取首末集名(对齐旧 EpisodePickerDialog 分组)。 */
+function groupEpisodes(
+  episodes: Array<{ name: string; url: string }>,
+  size: number
+): Array<{ start: number; label: string; items: Array<{ name: string; url: string }> }> {
+  const groups: Array<{ start: number; label: string; items: Array<{ name: string; url: string }> }> = [];
+  for (let i = 0; i < episodes.length; i += size) {
+    const items = episodes.slice(i, i + size);
+    groups.push({
+      start: i,
+      label: `${items[0]?.name ?? ''} - ${items[items.length - 1]?.name ?? ''}`,
+      items,
+    });
+  }
+  return groups;
 }
 
 /** 搜索结果是 {list:[...]},只需标题/图片/id,复用 parseVodList。 */

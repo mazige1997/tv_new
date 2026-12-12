@@ -93,6 +93,15 @@ declare global {
       getSearchWords(): string | null;
       addSearchWord(word: string): void;
       clearSearchWords(): void;
+      /** 日志落盘开关与查看(对齐旧 LOG_DISK) */
+      setLogDisk(enabled: boolean): void;
+      getLogPath(): string | null;
+      getLogContent(): string | null;
+      /** 数据备份/恢复:导出全部配置为 JSON,导入并合并 */
+      exportData(): string | null;
+      importData(json: string): boolean;
+      /** 配置本地导入:读取本地配置文件文本并加载站点 */
+      importConfigFile(path: string): number;
     };
   }
 

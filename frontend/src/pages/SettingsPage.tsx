@@ -19,6 +19,12 @@ type Sheet =
   | 'refreshHours'
   | 'historyNum'
   | 'searchView'
+  | 'speed'
+  | 'introSkip'
+  | 'outroSkip'
+  | 'wallpaper'
+  | 'logView'
+  | 'backup'
   | 'about'
   | 'unmigrated'
   | null;
@@ -101,6 +107,8 @@ export function SettingsPage(props: SettingsPageProps) {
   const [savedHint, setSavedHint] = useState('');
   const [advanced, setAdvanced] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [sheetText, setSheetText] = useState('');
+  const [importDraft, setImportDraft] = useState('');
 
   const persist = (next: AppConfig) => {
     const ok = nativeCore.saveConfig(next);
@@ -162,13 +170,20 @@ export function SettingsPage(props: SettingsPageProps) {
         label="去广告"
         on={draft.purify === true}
         onTap={() => patch('purify', draft.purify !== true)}
-        disabled
       />
       <SwitchRow
         label="自动换线"
         on={draft.autoSwitch !== false}
         onTap={() => persist({ ...draft, autoSwitch: draft.autoSwitch === false })}
       />
+      <SettingRow label="播放倍速" value={`${(draft.speed ?? 1).toFixed(2)}x`} onTap={() => setSheet('speed')} />
+      <SwitchRow
+        label="屏显(网速/分辨率/时间)"
+        on={draft.screenDisplay === true}
+        onTap={() => patch('screenDisplay', draft.screenDisplay !== true)}
+      />
+      <SettingRow label="片头跳过" value={draft.introSkip ? `${draft.introSkip} 秒` : '关闭'} onTap={() => setSheet('introSkip')} />
+      <SettingRow label="片尾跳过" value={draft.outroSkip ? `${draft.outroSkip} 秒` : '关闭'} onTap={() => setSheet('outroSkip')} />
 
       <text className="settings-group-title">界面与弹幕</text>
       <SettingRow label="主题模式" value={themeLabel} onTap={() => setSheet('theme')} />
@@ -178,10 +193,11 @@ export function SettingsPage(props: SettingsPageProps) {
         on={draft.homeMultiRow === true}
         onTap={() => patch('homeMultiRow', draft.homeMultiRow !== true)}
       />
+      <SettingRow label="壁纸" value={`方案${(draft.wallpaper ?? 0) % 6}`} onTap={() => setSheet('wallpaper')} />
       <SwitchRow
         label="弹幕"
-        on={false}
-        onTap={() => {}}
+        on={draft.danmuOpen === true}
+        onTap={() => patch('danmuOpen', draft.danmuOpen !== true)}
         disabled
       />
 
@@ -221,17 +237,28 @@ export function SettingsPage(props: SettingsPageProps) {
             label="历史合并"
             on={draft.historyMerge === true}
             onTap={() => patch('historyMerge', draft.historyMerge !== true)}
-            disabled
           />
           <SettingRow label="历史记录" value={historyNumLabel} onTap={() => setSheet('historyNum')} />
-          <SettingRow label="换张壁纸" value="未迁移" onTap={() => {}} disabled />
+          <SettingRow label="换张壁纸" value={`方案${(draft.wallpaper ?? 0) % 6}`} onTap={() => setSheet('wallpaper')} />
 
           <text className="settings-group-title">弹幕设置</text>
           <SettingRow label="弹幕地址" value="未迁移" onTap={() => {}} disabled />
 
           <text className="settings-group-title">缓存与工具</text>
           <SwitchRow label="边下边播" on={false} onTap={() => {}} disabled />
-          <SwitchRow label="日志落盘" on={false} onTap={() => {}} disabled />
+          <SwitchRow
+            label="日志落盘"
+            on={draft.logDisk !== false}
+            onTap={() => {
+              const next = draft.logDisk === false;
+              nativeCore.setLogDisk(next);
+              patch('logDisk', next);
+            }}
+          />
+          <SettingRow label="查看诊断日志" value={nativeCore.getLogPath() || '未生成'} onTap={() => {
+            setSheetText(nativeCore.getLogContent() || '（暂无日志内容）');
+            setSheet('logView');
+          }} />
           <SettingRow label="清空缓存" value="应用内缓存" onTap={() => {
             nativeCore.clearAppCache();
             nativeCore.showToast('缓存已清空');
@@ -240,7 +267,10 @@ export function SettingsPage(props: SettingsPageProps) {
             nativeCore.clearHistory();
             nativeCore.showToast('观看历史已清空');
           }} />
-          <SettingRow label="数据备份" value="未迁移" onTap={() => {}} disabled />
+          <SettingRow label="数据备份/恢复" value="导出 / 导入配置" onTap={() => {
+            setSheetText(nativeCore.exportData());
+            setSheet('backup');
+          }} />
           <SettingRow label="检查更新" value="GitHub Releases" onTap={() => {
             nativeCore.openExternalUrl('https://github.com/mazige1997/tv_new/releases');
           }} />
@@ -428,6 +458,71 @@ export function SettingsPage(props: SettingsPageProps) {
         </view>
       ) : null}
 
+      {sheet === 'speed' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">播放倍速</text>
+          {[0.5, 0.75, 1, 1.25, 1.5, 2, 3].map((s) => (
+            <SettingRow key={s} label={`${s.toFixed(2)}x`} value={(draft.speed ?? 1) === s ? '当前' : ''}
+              onTap={() => { patch('speed', s); setSheet(null); }} />
+          ))}
+          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
+      {sheet === 'introSkip' || sheet === 'outroSkip' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">{sheet === 'introSkip' ? '片头跳过秒数' : '片尾跳过秒数'}</text>
+          {[0, 10, 30, 60, 90].map((sec) => (
+            <SettingRow key={sec} label={sec === 0 ? '关闭' : `${sec} 秒`}
+              value={(sheet === 'introSkip' ? (draft.introSkip ?? 0) : (draft.outroSkip ?? 0)) === sec ? '当前' : ''}
+              onTap={() => { patch(sheet === 'introSkip' ? 'introSkip' : 'outroSkip', sec); setSheet(null); }} />
+          ))}
+          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
+      {sheet === 'wallpaper' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">首页壁纸</text>
+          {[0, 1, 2, 3, 4, 5].map((w) => (
+            <SettingRow key={w} label={`方案 ${w}`} value={(draft.wallpaper ?? 0) % 6 === w ? '当前' : ''}
+              onTap={() => { patch('wallpaper', w); setSheet(null); }} />
+          ))}
+          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
+      {sheet === 'logView' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">诊断日志(末 16KB)</text>
+          <text className="settings-sheet__log">{sheetText}</text>
+          <SettingRow label="复制日志" value="" onTap={() => nativeCore.copyText(sheetText)} />
+          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
+      {sheet === 'backup' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">数据备份 / 恢复</text>
+          <text className="settings-sheet__text">备份文本(可复制保存):</text>
+          <text className="settings-sheet__log">{sheetText}</text>
+          <SettingRow label="复制备份" value="" onTap={() => nativeCore.copyText(sheetText)} />
+          <text className="settings-sheet__text">粘贴备份文本后点"恢复":</text>
+          <input
+            className="setting-input"
+            placeholder="在此粘贴备份 JSON"
+            default-value={importDraft}
+            bindinput={(e: any) => setImportDraft(e.detail?.value ?? '')}
+          />
+          <SettingRow label="恢复数据" value="" onTap={() => {
+            const ok = nativeCore.importData(importDraft);
+            nativeCore.showToast(ok ? '恢复成功' : '恢复失败');
+            if (ok) setSheet(null);
+          }} />
+          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
       {sheet === 'about' ? (
         <view className="settings-sheet">
           <text className="settings-sheet__title">关于 New TV</text>
@@ -442,15 +537,13 @@ export function SettingsPage(props: SettingsPageProps) {
       {sheet === 'unmigrated' ? (
         <view className="settings-sheet">
           <text className="settings-sheet__title">旧项目未迁移功能</text>
-          <text className="settings-sheet__text">以下功能新架构暂无底层实现,未放置假开关,避免点击无效:</text>
-          <text className="settings-sheet__text">· 弹幕(服务/渲染)、弹幕地址</text>
-          <text className="settings-sheet__text">· IJK 解码选择、渲染方式、安全 DNS(DoH)</text>
-          <text className="settings-sheet__text">· 线路选择(多线路配置)、配置本地导入</text>
-          <text className="settings-sheet__text">· 换张壁纸、重置壁纸</text>
-          <text className="settings-sheet__text">· 边下边播(IJK/EXO 缓存)、嗅探 Webview</text>
-          <text className="settings-sheet__text">· 日志落盘、数据备份/恢复</text>
-          <text className="settings-sheet__text">· 直播 EPG、频道密码、网速/分辨率/时间显示</text>
-          <text className="settings-sheet__text">· 字幕、倍速、锁屏、片头片尾、剧集分组</text>
+          <text className="settings-sheet__text">以下功能需新增原生依赖或改 player 内核,当前未放置假开关:</text>
+          <text className="settings-sheet__text">· 弹幕渲染(需 DanmakuFlameMaster)与弹幕搜索</text>
+          <text className="settings-sheet__text">· IJK 解码方式选择(需改 player 模块 setOptions)</text>
+          <text className="settings-sheet__text">· 渲染方式(Surface/Texture,DKPlayer 无此 API)、安全 DNS(DoH)</text>
+          <text className="settings-sheet__text">· 边下边播(IJK/EXO 缓存)、嗅探 Webview(XWalk)</text>
+          <text className="settings-sheet__text">· 直播 EPG、频道密码、外挂字幕</text>
+          <text className="settings-sheet__text">· 线路选择(多订阅线路配置)、重置壁纸</text>
           <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
         </view>
       ) : null}

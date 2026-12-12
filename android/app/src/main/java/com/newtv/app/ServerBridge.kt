@@ -124,6 +124,17 @@ object ServerBridge {
             if (content.startsWith("\uFEFF")) content = content.substring(1)
             val finalUrl = resp.request.url.toString()
 
+            // 去广告(对齐旧 M3U8_PURIFY):开启时用 Rust m3u8 引擎剔除广告分片。
+            val purify = try {
+                AppPrefs.optBoolean(AppPrefs.read(com.github.tvbox.kt.KtApp.instance()), "purify", "m3u8_purify", false)
+            } catch (_: Throwable) {
+                false
+            }
+            if (purify && NativeCore.available && content.contains("#EXTM3U")) {
+                val purified = NativeCore.purifyM3u8(finalUrl, content, "")
+                if (!purified.isNullOrBlank()) content = purified
+            }
+
             var rewritten: String? = null
             if (NativeCore.available) {
                 val prefix = "http://127.0.0.1:${RemoteServer.serverPort}/proxy?go=live&type="

@@ -36,6 +36,12 @@ object AppPrefs {
         fallback
     }
 
+    /** 兼容新旧两个键名:优先新键,缺失再读旧键,都没有用 fallback。 */
+    fun optBoolean(json: JSONObject, newKey: String, oldKey: String, fallback: Boolean): Boolean =
+        if (json.has(newKey)) optBoolean(json, newKey, fallback)
+        else if (json.has(oldKey)) optBoolean(json, oldKey, fallback)
+        else fallback
+
     fun optString(json: JSONObject, key: String, fallback: String = ""): String = try {
         if (json.has(key)) json.getString(key) else fallback
     } catch (_: Throwable) {

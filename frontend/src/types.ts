@@ -307,6 +307,22 @@ export interface AppConfig {
   historyMerge?: boolean;
   /** 去广告:m3u8 广告过滤(对齐旧 M3U8_PURIFY) */
   purify?: boolean;
+  /** 播放倍速:0.5/0.75/1.0/1.25/1.5/2.0/3.0(旧 VodController 倍速) */
+  speed?: number;
+  /** 屏显:播放时显示网速/分辨率/时间(对齐旧 SCREEN_DISPLAY) */
+  screenDisplay?: boolean;
+  /** 片头跳过秒数:0 不跳过(旧 mPlayerTimeStartEndText) */
+  introSkip?: number;
+  /** 片尾跳过秒数:0 不跳过(旧 mPlayerTimeSkipBtn) */
+  outroSkip?: number;
+  /** 诊断日志落盘:默认开(对齐旧 LOG_DISK) */
+  logDisk?: boolean;
+  /** 首页壁纸索引:-1 默认,>=0 使用内置壁纸(对齐旧"换张壁纸") */
+  wallpaper?: number;
+  /** 直播显示:网速 位标志 1=网速 2=分辨率 4=时间(对齐旧 LIVE_SHOW_*) */
+  liveShowFlags?: number;
+  /** 弹幕开关:仅记录配置(旧 DANMU_OPEN,渲染需额外依赖,见未迁移说明) */
+  danmuOpen?: boolean;
 }
 
 /** 原生上报的运行时设备形态,用于单 APK 的 mobile/TV 自适应。 */

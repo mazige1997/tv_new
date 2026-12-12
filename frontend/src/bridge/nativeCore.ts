@@ -290,6 +290,39 @@ export const nativeCore = {
   clearSearchWords(): void {
     callVoid('clearSearchWords');
   },
+
+  // ---- 设置工具:日志 / 备份 / 配置导入 ----
+  setLogDisk(enabled: boolean): void {
+    callVoid('setLogDisk', enabled);
+  },
+
+  getLogPath(): string {
+    return callString('getLogPath') ?? '';
+  },
+
+  getLogContent(): string {
+    return callString('getLogContent') ?? '';
+  },
+
+  exportData(): string {
+    return callString('exportData') ?? '';
+  },
+
+  importData(json: string): boolean {
+    try {
+      return NativeModules.TvCoreModule.importData(json);
+    } catch {
+      return false;
+    }
+  },
+
+  importConfigFile(path: string): number {
+    try {
+      return NativeModules.TvCoreModule.importConfigFile(path);
+    } catch {
+      return 0;
+    }
+  },
 };
 
 function callString(method: keyof NativeModulesMap['TvCoreModule'], ...args: unknown[]): string | null {

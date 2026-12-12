@@ -65,6 +65,8 @@ export function App() {
 
     const cfg = nativeCore.getConfig();
     setConfig(cfg);
+    // 应用日志落盘开关(默认开),与旧 LOG_DISK 一致。
+    nativeCore.setLogDisk(cfg.logDisk !== false);
     // 对齐旧工程 DEFAULT_LOAD_LIVE:"下次进入直播"开启时默认进直播页。
     if (cfg.defaultLive === true) setTab('live');
 
@@ -123,8 +125,11 @@ export function App() {
   const isNarrow = profile.widthDp > 0 && profile.widthDp < 768;
   const screenClass = isNarrow ? 'screen-narrow' : 'screen-wide';
 
+  // 壁纸:内置几套渐变背景,索引来自设置(对齐旧"换张壁纸"),0/未设置为默认。
+  const wallpaperClass = `wallpaper-${((config.wallpaper ?? 0) % 6 + 6) % 6}`;
+
   return (
-    <page className={`app-root form-${profile.form} ${screenClass} theme-${config.theme ?? 'system'}`}>
+    <page className={`app-root form-${profile.form} ${screenClass} theme-${config.theme ?? 'system'} ${wallpaperClass}`}>
       <view className="shell">
         <view className="nav-rail">
           <text className="brand">NEW TV</text>

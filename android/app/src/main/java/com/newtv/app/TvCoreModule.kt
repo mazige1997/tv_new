@@ -224,6 +224,103 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         }
     }
 
+    // ------------------------------------------------------------------
+    // 设置工具:日志落盘 / 数据备份恢复 / 配置导入(对齐旧项目"缓存与工具")
+    // ------------------------------------------------------------------
+
+    /** 设置日志落盘开关并立即生效(旧 LOG_DISK)。 */
+    @LynxMethod
+    fun setLogDisk(enabled: Boolean) {
+        com.github.tvbox.kt.util.LOG.diskEnabled = enabled
+    }
+
+    /** 诊断日志文件路径,供设置页展示/复制。 */
+    @LynxMethod
+    fun getLogPath(): String = try {
+        com.github.tvbox.kt.util.LOG.diagPath()
+    } catch (_: Throwable) {
+        ""
+    }
+
+    /** 读取诊断日志末尾若干字符(最多 16KB),供设置页查看。 */
+    @LynxMethod
+    fun getLogContent(): String = try {
+        val path = com.github.tvbox.kt.util.LOG.diagPath()
+        if (path.startsWith("(")) {
+            path
+        } else {
+            val f = java.io.File(path)
+            if (!f.exists()) "(暂无日志)" else {
+                val all = f.readText(Charsets.UTF_8)
+                if (all.length > 16384) all.takeLast(16384) else all
+            }
+        }
+    } catch (t: Throwable) {
+        "(读取失败:${t.message})"
+    }
+
+    /**
+     * 数据备份:把 SharedPreferences 全部配置序列化为 JSON 字符串返回,
+     * 前端写文件(通过 /transfer 或直接展示复制)。对齐旧"数据备份"。
+     */
+    @LynxMethod
+    fun exportData(): String = try {
+        val root = JSONObject()
+        val all = prefs().all
+        for ((k, v) in all) root.put(k, v)
+        val config = AppPrefs.read(mContext)
+        val cfgObj = JSONObject()
+        config.keys().forEach { cfgObj.put(it, config.get(it)) }
+        root.put("app_config", cfgObj)
+        root.toString()
+    } catch (t: Throwable) {
+        Log.w(TAG, "exportData failed", t)
+        "{}"
+    }
+
+    /** 数据恢复:合并备份 JSON 到 SharedPreferences(对齐旧"数据恢复")。 */
+    @LynxMethod
+    fun importData(json: String): Boolean = try {
+        val root = JSONObject(json)
+        val editor = prefs().edit()
+        root.keys().forEach { key ->
+            val v = root.get(key)
+            when (v) {
+                is String -> editor.putString(key, v)
+                is Boolean -> editor.putBoolean(key, v)
+                is Int -> editor.putInt(key, v)
+                is Long -> editor.putLong(key, v)
+                else -> editor.putString(key, v.toString())
+            }
+        }
+        editor.apply()
+        true
+    } catch (t: Throwable) {
+        Log.w(TAG, "importData failed", t)
+        false
+    }
+
+    /**
+     * 配置本地导入:直接读本地文件文本并交给 SiteRepository 解析。
+     * path 为文件路径(clan:// 由前端转换,这里接受普通文件路径或 file:// 前缀)。
+     */
+    @LynxMethod
+    fun importConfigFile(path: String): Int {
+        if (path.isBlank()) return 0
+        val file = try {
+            java.io.File(path.removePrefix("file://"))
+        } catch (_: Throwable) {
+            return 0
+        }
+        if (!file.exists()) return 0
+        val text = try {
+            file.readText(Charsets.UTF_8)
+        } catch (_: Throwable) {
+            return 0
+        }
+        return loadConfigText(text, null)
+    }
+
     /** 只清理应用内部缓存与 spider 缓存目录,不触碰外部存储。 */
     @LynxMethod
     fun clearAppCache(): Boolean = try {
@@ -245,9 +342,16 @@ class TvCoreModule(context: Context) : LynxModule(context) {
     fun addHistory(json: String): Boolean = try {
         val item = JSONObject(json)
         val id = item.optString("id")
+        val title = item.optString("title")
+        val cfg = AppPrefs.read(mContext)
+        // 历史合并(旧 HISTORY_MERGE):同一片名只保留最新一条,其余按剧集名归并。
+        val merge = AppPrefs.optBoolean(cfg, "historyMerge", "history_merge", false)
         val arr = JSONArray(getHistory())
         for (i in arr.length() - 1 downTo 0) {
-            if (arr.optJSONObject(i)?.optString("id") == id) arr.remove(i)
+            val old = arr.optJSONObject(i) ?: continue
+            val sameId = old.optString("id") == id
+            val sameTitle = merge && title.isNotBlank() && old.optString("title") == title
+            if (sameId || sameTitle) arr.remove(i)
         }
         arr.put(item)
         // 对齐旧 HISTORY_NUM:0 不限制,1=100,2=300;默认 50。
