@@ -144,7 +144,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }
 
     sourceSets {
         getByName("main") {
@@ -156,6 +155,14 @@ android {
         jniLibs {
             pickFirsts += listOf("lib/*/libc++_shared.so")
         }
+    }
+}
+
+// KGP 2.5 / AGP 9:kotlinOptions DSL 已废弃并提升为 error,改用顶层 compilerOptions DSL。
+// jvmTarget 需与上方 compileOptions 的 Java 17 对齐。
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
