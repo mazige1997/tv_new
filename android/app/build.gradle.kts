@@ -146,6 +146,13 @@ android {
         }
     }
 
+    // 禁用 release lint:避免 lintVital 任务读取 prepareLynxBundle 写入的 assets 时
+    // Gradle 9 隐式依赖校验报 error(与旧工程一致)。
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
