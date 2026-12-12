@@ -69,14 +69,15 @@ export function DetailPage(props: DetailPageProps) {
     setLineIndex(index);
   };
 
-  // 播放一集:playerContent -> openPlayer,带上 VIP 标记线路供第三方解析。
+  // 播放一集:playerContent -> openPlayer,带上整条线路的剧集供播放器内上/下集切换。
   const playEpisode = (epUrl: string, epName: string) => {
     let url = epUrl;
     let headers = '';
     let parse = '0';
+    const vipFlags = detail?.vipFlags ?? [];
+    const playFlag = line?.flag ?? item.playFrom ?? '';
     if (sourceKey) {
-      const vipFlags = detail?.vipFlags ?? [];
-      const raw = nativeCore.playerContent(sourceKey, line?.flag ?? item.playFrom ?? '', epUrl, vipFlags);
+      const raw = nativeCore.playerContent(sourceKey, playFlag, epUrl, vipFlags);
       const result = parseJson<PlayerResult>(raw, {});
       const parsedUrl = result.playUrl || result.url || '';
       if (parsedUrl) url = parsedUrl;
@@ -86,7 +87,22 @@ export function DetailPage(props: DetailPageProps) {
     }
     if (url) {
       nativeCore.addHistory({ ...item, siteKey: sourceKey, playUrl: url, playFrom: line?.flag });
-      nativeCore.openPlayer(url, `${item.title} ${epName}`, headers, parse);
+      // 列表用当前(可能已倒序)的剧集顺序;播放器内上/下集按此顺序切换。
+      const items = episodes.map((ep) => ({ name: ep.name, url: ep.url }));
+      const index = Math.max(0, episodes.findIndex((ep) => ep.url === epUrl));
+      nativeCore.openPlayer(
+        url,
+        `${item.title} ${epName}`,
+        headers,
+        parse,
+        false,
+        [],
+        items,
+        index,
+        sourceKey,
+        playFlag,
+        vipFlags
+      );
     } else {
       setHint('无法解析该集播放地址');
     }

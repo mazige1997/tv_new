@@ -2,12 +2,18 @@ package com.newtv.app
 
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Gravity
 import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -22,47 +28,71 @@ import xyz.doikki.videoplayer.player.PlayerFactory
 import xyz.doikki.videoplayer.player.VideoView
 
 /**
- * 全屏播放页。ReactLynx 只负责 UI 导航;真正的视频解码交给 player 模块的
+ * 全屏播放页。ReactLynx 只负责 UI 导航;真正的视频解码交给 player 模块
  * DKPlayer VideoView(EXO / IJK 由设置页决定),与旧工程播放内核一致。
  *
- * 入口参数(见 TvCoreModule.openPlayerEx):
- *  - url      : 播放地址(可含 parse:0 直链标记)
- *  - title    : 标题,仅用于错误提示
- *  - headers  : JSON 对象字符串,播放请求头
- *  - parse    : "0" 表示直链
- *  - isLive   : 直播源,触屏设备强制横屏 + 沉浸式全屏
- *  - urls     : 直播频道多线路 JSON 数组,配合自动换线使用
+ * 遥控器/键盘语义(对齐旧工程 VodController + LivePlayActivity):
+ * - 点播:上/下键 = 上一集/下一集;播完自动下一集;左右键 = seek。
+ * - 直播:上对下键 = 上/下一台(跳过同名台的多线路);左右键 = 同台上/下一线路。
+ * - 返回/媒体停止键退出。
+ *
+ * 入口参数(见 TvCoreModule.openPlayerWithList):
+ *  - url / title / headers / parse : 当前播放地址及元信息
+ *  - isLive : 直播源(触屏设备强制横屏 + 沉浸式全屏)
+ *  - urls   : 直播当前频道的全部线路(JSON 数组)
+ *  - itemsJson : 播放列表 JSON 数组。
+ *      点播:[{name,url}]  每项一集的"原始 epUrl",切集时走 spider.playerContent 解析
+ *      直播:[{name,urls:[...]}] 每项一台,urls 为该台多线路
+ *  - index : 当前在 itemsJson 中的位置
+ *  - siteKey/flag/vipFlags : 点播切集时重新解析所需上下文
  */
 class PlayActivity : AppCompatActivity() {
 
+    /** 播放列表条目。live 时 urls 为该台线路;vod 时 url 为该集原始 epUrl。 */
+    private data class Item(val name: String, val url: String, val urls: List<String>)
+
     private var videoView: VideoView<AbstractPlayer>? = null
     private val handler = Handler(Looper.getMainLooper())
-    private val urls = mutableListOf<String>()
+    private val items = mutableListOf<Item>()
     private var currentIndex = 0
+    private var lineIndex = 0
     private var headers: HashMap<String, String>? = null
     private var title: String = ""
     private var isLive = false
     private var autoSwitch = false
+    private var siteKey = ""
+    private var flag = ""
+    private var vipFlags = "[]"
+
+    /** 已由前端解析好的首播地址(index -> url),避免首集重复解析。 */
+    private val resolvedMap = HashMap<Int, String>()
+
+    /** 当前是否正在切集/切台,避免重复解析 */
+    private var switching = false
+
+    /** 轻量原生控制栏:手机点击 + TV 遥控器共用,对应旧工程 VodController 的上/下集、上/下台 */
+    private var controller: LinearLayout? = null
+    private var infoView: TextView? = null
+    private var prevBtn: Button? = null
+    private var nextBtn: Button? = null
+    private val hideControllerRunnable = Runnable { controller?.visibility = View.GONE }
 
     private val retryRunnable = Runnable {
-        if (!autoSwitch || urls.size < 2 || isFinishing) return@Runnable
-        currentIndex = (currentIndex + 1) % urls.size
-        playAt(currentIndex)
-        Toast.makeText(this, "自动换线 ${currentIndex + 1}/${urls.size}", Toast.LENGTH_SHORT).show()
+        if (!autoSwitch || isFinishing) return@Runnable
+        if (isLive) switchLine(1, wrap = true) else playNext(true)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val url = intent.getStringExtra(EXTRA_URL).orEmpty()
         title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
-        if (url.isEmpty()) {
+        val url = intent.getStringExtra(EXTRA_URL).orEmpty()
+        if (url.isEmpty() && intent.getStringExtra(EXTRA_ITEMS).isNullOrBlank()) {
             Toast.makeText(this, "播放地址为空", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
-        // 旧工程 LivePlayActivity.init():触屏设备直播锁定传感器横屏并隐藏系统栏。
         isLive = intent.getBooleanExtra(EXTRA_IS_LIVE, false)
         if (isTouchDevice()) {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -70,62 +100,269 @@ class PlayActivity : AppCompatActivity() {
         }
 
         headers = parseHeaders(intent.getStringExtra(EXTRA_HEADERS))
-        val playUrl = stripParsePrefix(url)
-        urls.clear()
-        urls.addAll(parseUrls(intent.getStringExtra(EXTRA_URLS)).ifEmpty { listOf(playUrl) })
-        currentIndex = urls.indexOf(playUrl).takeIf { it >= 0 } ?: 0
+        siteKey = intent.getStringExtra(EXTRA_SITE_KEY).orEmpty()
+        flag = intent.getStringExtra(EXTRA_FLAG).orEmpty()
+        vipFlags = intent.getStringExtra(EXTRA_VIP_FLAGS).orEmpty().ifBlank { "[]" }
+
+        parseItems(intent.getStringExtra(EXTRA_ITEMS))
+        val requestedIndex = intent.getIntExtra(EXTRA_INDEX, -1)
+        currentIndex = if (requestedIndex in items.indices) requestedIndex else 0
+
+        // 没有列表时退化为单 URL 播放(items 里放一条),保证旧调用仍可用。
+        if (items.isEmpty()) {
+            val urlsFromExtra = parseUrls(intent.getStringExtra(EXTRA_URLS))
+            items.add(Item(title, "", urlsFromExtra.ifEmpty { listOf(url) }))
+            currentIndex = 0
+        }
+
+        // 直播:定位当前线路,使首播地址与传入 url 一致。
+        if (isLive) {
+            val urls = items.getOrNull(currentIndex)?.urls.orEmpty()
+            lineIndex = urls.indexOf(stripParsePrefix(url)).takeIf { it >= 0 } ?: 0
+        } else if (url.isNotBlank()) {
+            // 点播首集:前端已 playerContent 解析过,直接复用,避免重复网络请求。
+            resolvedMap[currentIndex] = stripParsePrefix(url)
+        }
 
         val cfg = AppPrefs.read(this)
-        autoSwitch = AppPrefs.optBoolean(cfg, "auto_switch_line", true)
-        val playerType = AppPrefs.optInt(cfg, "play_type", 2)
+        // 字段名与设置页 AppConfig 对齐;兼容旧键 play_type/play_scale/auto_switch_line。
+        autoSwitch = readBool(cfg, "autoSwitch", "auto_switch_line", true)
+        val playerType = readInt(cfg, "player", "play_type", 2)
         val factory: PlayerFactory<*> =
             if (playerType == 1) IjkPlayerFactory.create() else ExoMediaPlayerFactory.create()
-        val scale = AppPrefs.optInt(cfg, "play_scale", 0).coerceIn(0, 5)
+        val scale = readInt(cfg, "scale", "play_scale", 0).coerceIn(0, 5)
 
         @Suppress("UNCHECKED_CAST")
         val view = VideoView<AbstractPlayer>(this).apply {
             setPlayerFactory(factory as PlayerFactory<AbstractPlayer>)
             setScreenScaleType(scale)
+            // 关键:真正注册状态监听,旧版定义了 retryRunnable 却从未注册,换线/播完下一集都是死的。
             addOnStateChangeListener(object : VideoView.SimpleOnStateChangeListener() {
                 override fun onPlayStateChanged(playState: Int) {
                     when (playState) {
                         VideoView.STATE_PLAYBACK_COMPLETED -> {
-                            if (isLive) scheduleRetry() else finish()
+                            if (isLive) scheduleRetry() else playNext(true)
                         }
-                        VideoView.STATE_ERROR -> {
-                            if (isLive) {
-                                scheduleRetry()
-                            } else {
-                                Toast.makeText(
-                                    this@PlayActivity, "播放失败:$title", Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        }
+                        VideoView.STATE_ERROR -> scheduleRetry()
                     }
                 }
             })
         }.also { videoView = it }
 
-        setContentView(
+        val root = FrameLayout(this)
+        root.addView(
             view,
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+        buildController(root)
+        setContentView(root)
 
-        playAt(currentIndex)
+        // 点击画面切换控制栏显隐,与旧工程点击唤醒底部控制条一致。
+        view.setOnClickListener { toggleController() }
+
+        playCurrent()
+        showController()
     }
 
-    private fun playAt(index: Int) {
-        val target = urls.getOrNull(index) ?: return
-        videoView?.setUrl(stripParsePrefix(target), headers)
+    /** 代码构建底部控制栏(避免新增 XML 布局):上一项/下一项 + 当前项信息 + 返回。 */
+    private fun buildController(root: FrameLayout) {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundColor(Color.parseColor("#B3000000"))
+            val pad = (resources.displayMetrics.density * 12).toInt()
+            setPadding(pad, pad, pad, pad)
+        }
+        val btnParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ).apply { rightMargin = (resources.displayMetrics.density * 12).toInt() }
+
+        val back = Button(this).apply { text = "返回" }
+        prevBtn = Button(this).apply {
+            text = if (isLive) "上一台" else "上一集"
+            layoutParams = btnParams
+        }
+        nextBtn = Button(this).apply {
+            text = if (isLive) "下一台" else "下一集"
+            layoutParams = btnParams
+        }
+        infoView = TextView(this).apply {
+            textColor = Color.WHITE
+            textSize = 16f
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { leftMargin = (resources.displayMetrics.density * 8).toInt() }
+        }
+
+        bar.addView(back)
+        bar.addView(prevBtn)
+        bar.addView(nextBtn)
+        bar.addView(infoView)
+
+        back.setOnClickListener { finish() }
+        prevBtn?.setOnClickListener {
+            if (isLive) switchChannel(-1) else playPrevious()
+            showController()
+        }
+        nextBtn?.setOnClickListener {
+            if (isLive) switchChannel(1) else playNext(false)
+            showController()
+        }
+
+        root.addView(
+            bar,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM
+            )
+        )
+        controller = bar
+    }
+
+    private fun showController() {
+        controller?.visibility = View.VISIBLE
+        updateControllerInfo()
+        handler.removeCallbacks(hideControllerRunnable)
+        handler.postDelayed(hideControllerRunnable, 5000L)
+    }
+
+    private fun toggleController() {
+        if (controller?.visibility == View.VISIBLE) {
+            controller?.visibility = View.GONE
+            handler.removeCallbacks(hideControllerRunnable)
+        } else {
+            showController()
+        }
+    }
+
+    private fun updateControllerInfo() {
+        val idx = currentIndex + 1
+        val total = items.size
+        val info = if (isLive) {
+            val lineInfo = items.getOrNull(currentIndex)?.urls?.size?.let { " · 线路${lineIndex + 1}/$it" } ?: ""
+            "${items.getOrNull(currentIndex)?.name.orEmpty()} ($idx/$total)$lineInfo"
+        } else {
+            "${items.getOrNull(currentIndex)?.name.orEmpty()} ($idx/$total)"
+        }
+        infoView?.text = info
+    }
+
+    /** 播放当前列表项。点播需走 spider.playerContent 解析原始 epUrl。 */
+    private fun playCurrent() {
+        val item = items.getOrNull(currentIndex) ?: return
+        if (switching) return
+        switching = true
+        handler.removeCallbacks(retryRunnable)
+        try {
+            if (isLive) {
+                val target = item.urls.getOrNull(lineIndex) ?: item.urls.firstOrNull().orEmpty()
+                playUrl(stripParsePrefix(target), headers)
+            } else {
+                // 点播:优先用前端已解析的首播地址;切集时才走 spider.playerContent 解析原始 epUrl。
+                val cached = resolvedMap[currentIndex]
+                if (!cached.isNullOrBlank()) {
+                    playUrl(cached, headers)
+                } else {
+                    val raw = item.url.ifBlank { item.urls.firstOrNull().orEmpty() }
+                    if (siteKey.isNotBlank() && raw.isNotBlank()) {
+                        val result = try {
+                            SiteRepository.get().player(siteKey, flag, raw, vipFlags)
+                        } catch (_: Throwable) {
+                            ""
+                        }
+                        val obj = try { JSONObject(result) } catch (_: Throwable) { JSONObject() }
+                        val parsed = obj.optString("url").ifBlank { obj.optString("playUrl") }
+                        val hdr = obj.optJSONObject("header") ?: obj.optJSONObject("headers")
+                        val finalUrl = if (parsed.isNotBlank()) parsed else stripParsePrefix(raw)
+                        val finalHeaders = hdr?.let { parseHeaders(it.toString()) } ?: headers
+                        resolvedMap[currentIndex] = stripParsePrefix(finalUrl)
+                        playUrl(stripParsePrefix(finalUrl), finalHeaders)
+                    } else {
+                        playUrl(stripParsePrefix(raw), headers)
+                    }
+                }
+            }
+        } finally {
+            switching = false
+        }
+    }
+
+    private fun playUrl(url: String, hdr: HashMap<String, String>?) {
+        if (url.isBlank()) return
+        // DKPlayer setUrl 内部会释放旧播放器;与旧工程切集行为一致,不要先 release。
+        videoView?.setUrl(url, hdr)
         videoView?.start()
+    }
+
+    /** 点播:下一集。manual=false 表示播完自动续播,到末尾结束。 */
+    private fun playNext(manual: Boolean) {
+        val next = currentIndex + 1
+        if (next >= items.size) {
+            if (manual) Toast.makeText(this, "已经是最后一集了", Toast.LENGTH_SHORT).show()
+            else finish()
+            return
+        }
+        currentIndex = next
+        playCurrent()
+    }
+
+    private fun playPrevious() {
+        val prev = currentIndex - 1
+        if (prev < 0) {
+            Toast.makeText(this, "已经是第一集了", Toast.LENGTH_SHORT).show()
+            return
+        }
+        currentIndex = prev
+        playCurrent()
+    }
+
+    /**
+     * 直播:切台。上下键切到"下一台/上一台",跳过同名台的多线路条目。
+ * items 每项已经是"一台"(urls 为该台多线路),因此 index±1 天然就是下一台,
+     * 不会停在同台的另一个线路。仅当数据源把同一台拆成多条 item 时才需跳过同名。
+     */
+    private fun switchChannel(direction: Int) {
+        if (items.size < 2) {
+            Toast.makeText(this, "没有其他频道", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val currentName = items.getOrNull(currentIndex)?.name.orEmpty()
+        var idx = currentIndex
+        val guard = items.size
+        for (step in 0 until guard) {
+            idx = (idx + direction + items.size) % items.size
+            val name = items.getOrNull(idx)?.name.orEmpty()
+            if (name != currentName || currentName.isEmpty()) break
+        }
+        currentIndex = idx
+        lineIndex = 0
+        playCurrent()
+        showController()
+    }
+
+    /** 直播:切同台线路(左右键)。 */
+    private fun switchLine(direction: Int, wrap: Boolean) {
+        val urls = items.getOrNull(currentIndex)?.urls.orEmpty()
+        if (urls.size < 2) return
+        val next = lineIndex + direction
+        if (next in urls.indices) {
+            lineIndex = next
+        } else if (wrap) {
+            lineIndex = (next + urls.size) % urls.size
+        } else {
+            return
+        }
+        playCurrent()
+        showController()
     }
 
     private fun scheduleRetry() {
         handler.removeCallbacks(retryRunnable)
-        if (autoSwitch && urls.size > 1) handler.postDelayed(retryRunnable, 800L)
+        if (autoSwitch) handler.postDelayed(retryRunnable, 800L)
     }
 
     private fun isTouchDevice(): Boolean =
@@ -142,7 +379,6 @@ class PlayActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        // 从后台回来/旋转后系统栏可能重新出现,再次收起。
         if (hasFocus && isTouchDevice() && isLive) enterImmersive()
     }
 
@@ -171,6 +407,72 @@ class PlayActivity : AppCompatActivity() {
         }
     }
 
+    /** 解析播放列表:点播 [{name,url}],直播 [{name,urls:[...]}]。 */
+    private fun parseItems(json: String?) {
+        items.clear()
+        if (json.isNullOrBlank()) return
+        try {
+            val arr = JSONArray(json)
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val name = obj.optString("name").ifBlank { title }
+                if (isLive) {
+                    val lineArr = obj.optJSONArray("urls")
+                    val urls = if (lineArr != null) {
+                        (0 until lineArr.length()).mapNotNull { lineArr.optString(it).takeIf { s -> s.isNotBlank() } }
+                    } else {
+                        obj.optString("url").takeIf { it.isNotBlank() }?.let { listOf(it) } ?: emptyList()
+                    }
+                    items.add(Item(name, "", urls))
+                } else {
+                    val epUrl = obj.optString("url").ifBlank { obj.optString("id") }
+                    items.add(Item(name, epUrl, emptyList()))
+                }
+            }
+        } catch (t: Throwable) {
+            android.util.Log.w(TAG, "parseItems failed", t)
+        }
+    }
+
+    private fun readInt(cfg: JSONObject, newKey: String, oldKey: String, fallback: Int): Int {
+        if (cfg.has(newKey)) return try { cfg.getInt(newKey) } catch (_: Throwable) { fallback }
+        if (cfg.has(oldKey)) return try { cfg.getInt(oldKey) } catch (_: Throwable) { fallback }
+        return fallback
+    }
+
+    private fun readBool(cfg: JSONObject, newKey: String, oldKey: String, fallback: Boolean): Boolean {
+        if (cfg.has(newKey)) return try { cfg.getBoolean(newKey) } catch (_: Throwable) { fallback }
+        if (cfg.has(oldKey)) return try { cfg.getBoolean(oldKey) } catch (_: Throwable) { fallback }
+        return fallback
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        when (keyCode) {
+            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_MEDIA_STOP -> {
+                finish()
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+                val dir = if (keyCode == KeyEvent.KEYCODE_DPAD_UP) -1 else 1
+                if (isLive) switchChannel(dir) else if (dir > 0) playNext(true) else playPrevious()
+                showController()
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (isLive) {
+                    switchLine(if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, wrap = false)
+                } else {
+                    val delta = if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -10_000L else 10_000L
+                    val target = (videoView?.currentPosition ?: 0L) + delta
+                    videoView?.seekTo(target.coerceAtLeast(0L))
+                    showController()
+                }
+                return true
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
     override fun onPause() {
         super.onPause()
         videoView?.pause()
@@ -183,26 +485,24 @@ class PlayActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         handler.removeCallbacks(retryRunnable)
+        handler.removeCallbacks(hideControllerRunnable)
         videoView?.release()
         videoView = null
         super.onDestroy()
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        // TV 遥控器:返回/媒体返回键退出播放
-        if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_MEDIA_STOP) {
-            finish()
-            return true
-        }
-        return super.onKeyDown(keyCode, event)
-    }
-
     companion object {
+        private const val TAG = "PlayActivity"
         const val EXTRA_URL = "url"
         const val EXTRA_TITLE = "title"
         const val EXTRA_HEADERS = "headers"
         const val EXTRA_PARSE = "parse"
         const val EXTRA_IS_LIVE = "is_live"
         const val EXTRA_URLS = "urls"
+        const val EXTRA_ITEMS = "items"
+        const val EXTRA_INDEX = "index"
+        const val EXTRA_SITE_KEY = "site_key"
+        const val EXTRA_FLAG = "flag"
+        const val EXTRA_VIP_FLAGS = "vip_flags"
     }
 }

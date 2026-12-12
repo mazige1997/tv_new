@@ -49,6 +49,20 @@ declare global {
         isLive: boolean,
         urlsJson: string
       ): void;
+      /** 带播放列表的播放器:点播上/下集、直播上/下台与左右切线路 */
+      openPlayerWithList(
+        url: string,
+        title: string,
+        headers: string,
+        parse: string,
+        isLive: boolean,
+        urlsJson: string,
+        itemsJson: string,
+        index: number,
+        siteKey: string,
+        flag: string,
+        vipFlagsJson: string
+      ): void;
       /** 观看历史(JSON 数组字符串) */
       getHistory(): string | null;
       addHistory(itemJson: string): boolean;

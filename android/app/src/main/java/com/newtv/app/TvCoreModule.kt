@@ -380,7 +380,31 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         isLive: Boolean,
         urlsJson: String
     ) {
-        if (url.isBlank()) return
+        openPlayerWithList(url, title, headers, parse, isLive, urlsJson, "[]", 0, "", "", "[]")
+    }
+
+    /**
+     * 带播放列表的播放入口(对齐旧工程上/下集、直播切台)。
+     * itemsJson:
+     *  - 点播 [{name,url}]  url 为原始 epUrl,切集时由 PlayActivity 走 spider.playerContent 解析
+     *  - 直播 [{name,urls:[...]}] 每项一台,urls 为该台多线路
+     * index 为当前项;siteKey/flag/vipFlagsJson 供点播切集解析。
+     */
+    @LynxMethod
+    fun openPlayerWithList(
+        url: String,
+        title: String,
+        headers: String,
+        parse: String,
+        isLive: Boolean,
+        urlsJson: String,
+        itemsJson: String,
+        index: Int,
+        siteKey: String,
+        flag: String,
+        vipFlagsJson: String
+    ) {
+        if (url.isBlank() && itemsJson.isBlank()) return
         try {
             val intent = Intent(mContext, PlayActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -390,6 +414,11 @@ class TvCoreModule(context: Context) : LynxModule(context) {
                 putExtra(PlayActivity.EXTRA_PARSE, parse)
                 putExtra(PlayActivity.EXTRA_IS_LIVE, isLive)
                 putExtra(PlayActivity.EXTRA_URLS, urlsJson)
+                putExtra(PlayActivity.EXTRA_ITEMS, itemsJson)
+                putExtra(PlayActivity.EXTRA_INDEX, index)
+                putExtra(PlayActivity.EXTRA_SITE_KEY, siteKey)
+                putExtra(PlayActivity.EXTRA_FLAG, flag)
+                putExtra(PlayActivity.EXTRA_VIP_FLAGS, vipFlagsJson)
             }
             mContext.startActivity(intent)
         } catch (t: Throwable) {

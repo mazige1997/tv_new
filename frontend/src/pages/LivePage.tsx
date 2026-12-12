@@ -37,6 +37,27 @@ export function LivePage(props: LivePageProps) {
   const groups = Array.from(new Set(channels.map((c) => c.group || '直播')));
   const visible = group ? channels.filter((c) => (c.group || '直播') === group) : channels;
 
+  /**
+   * 打开直播播放器:传入完整频道列表,播放器内
+   * 上/下键切到下一台(不同名),左/右键切同台线路。
+   */
+  const playChannel = (ch: LiveChannel, lineIndex = 0) => {
+    const url = ch.urls[lineIndex] ?? ch.urls[0];
+    if (!url) return;
+    const items = channels.map((c) => ({ name: c.name, urls: c.urls }));
+    const index = Math.max(0, channels.findIndex((c) => c.name === ch.name && c.group === ch.group));
+    nativeCore.openPlayer(
+      url,
+      ch.name,
+      '',
+      '0',
+      true,
+      ch.urls,
+      items,
+      index
+    );
+  };
+
   return (
     <view className="page live-page">
       <text className="page-title">直播</text>
@@ -55,6 +76,7 @@ export function LivePage(props: LivePageProps) {
       </view>
 
       <text className="live-source">{`源:${sourceUrl} · ${channels.length} 频道`}</text>
+      <text className="search-hint">点击频道直接播放；播放中遥控上/下键切台、左/右键切线路。</text>
 
       {active ? (
         <view className="live-lines">
@@ -64,7 +86,7 @@ export function LivePage(props: LivePageProps) {
               <TvFocusable
                 key={u}
                 className="line-chip"
-                onTap={() => nativeCore.openPlayer(u, active.name, '', '0', true, active.urls)}
+                onTap={() => playChannel(active, i)}
               >
                 <text className="line-chip__text">{`线路 ${i + 1}`}</text>
               </TvFocusable>
@@ -81,7 +103,7 @@ export function LivePage(props: LivePageProps) {
           <TvFocusable
             key={`${ch.group}-${ch.name}`}
             className={`channel-card ${active?.name === ch.name ? 'is-active' : ''}`}
-            onTap={() => setActive(ch)}
+            onTap={() => playChannel(ch)}
             onFocus={() => setActive(ch)}
           >
             <text className="channel-card__name">{ch.name}</text>

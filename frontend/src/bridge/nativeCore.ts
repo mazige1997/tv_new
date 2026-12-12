@@ -1,4 +1,4 @@
-import type { AppConfig, DeviceProfile, LiveChannel, MediaItem, SiteInfo } from '../types.js';
+import type { AppConfig, DeviceProfile, LiveChannel, MediaItem, PlayItem, SiteInfo } from '../types.js';
 import { defaultDeviceProfile, parseJson } from '../types.js';
 
 /**
@@ -141,9 +141,27 @@ export const nativeCore = {
     headers = '',
     parse = '0',
     isLive = false,
-    urls: string[] = []
+    urls: string[] = [],
+    items: PlayItem[] = [],
+    index = 0,
+    siteKey = '',
+    flag = '',
+    vipFlags: string[] = []
   ): void {
-    callVoid('openPlayerEx', url, title, headers, parse, isLive, JSON.stringify(urls));
+    callVoid(
+      'openPlayerWithList',
+      url,
+      title,
+      headers,
+      parse,
+      isLive,
+      JSON.stringify(urls),
+      JSON.stringify(items),
+      index,
+      siteKey,
+      flag,
+      JSON.stringify(vipFlags)
+    );
   },
 
   // ---- 设置页工具与历史 ----

@@ -32,6 +32,13 @@ export interface PlayLine {
   episodes: Array<{ name: string; url: string }>;
 }
 
+/** 传给原生播放器的播放列表项:点播 url=原始 epUrl;直播 urls=该台多线路。 */
+export interface PlayItem {
+  name: string;
+  url?: string;
+  urls?: string[];
+}
+
 /** 详情页解析结果,对齐旧工程 VodInfo(seriesFlags + seriesMap)。 */
 export interface VodDetail {
   item: MediaItem;
