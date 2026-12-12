@@ -1,4 +1,4 @@
-import { useEffect, useState } from '@lynx-js/react';
+import { useEffect, useRef, useState } from '@lynx-js/react';
 import { MediaCard } from '../components/MediaCard.js';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
@@ -40,32 +40,58 @@ export function HomePage(props: HomePageProps) {
   const [maxPage, setMaxPage] = useState(1);
   const [loading, setLoading] = useState(false);
 
-  // 站点或配置变化:重建分类 tab。解析 homeRaw 的 class,空则只有"推荐"。
-  // App.applyHome 已带重试,homeRaw 从空变为有效时会再次触发本 effect。
+  // 站点切换:才重置选中分类与内容(这是用户主动切换,应回到推荐)。
+  // 注意不要把 homeRaw 放进依赖:App.applyHome 的重试会多次写 homeRaw,
+  // 若每次都重置,用户刚点开的分类会被弹回推荐并清空 → 表现为"分类加载不出来"。
+  const prevSiteRef = useRef<string>('');
   useEffect(() => {
-    const cats = parseVodClasses(props.homeRaw);
-    setCategories(cats);
+    if (prevSiteRef.current === props.currentSite) return;
+    prevSiteRef.current = props.currentSite;
     setActiveCat('__rec__');
     setCatItems([]);
+    setFocused(null);
     setPage(1);
     setMaxPage(1);
-  }, [props.currentSite, props.homeRaw]);
+  }, [props.currentSite]);
+
+  // homeRaw 变化:只更新分类 tab 列表,不动选中状态。
+  // 分类签名相同则跳过,避免重试期间反复 setCategories 触发下方填充 effect。
+  const catSigRef = useRef<string>('');
+  useEffect(() => {
+    const cats = parseVodClasses(props.homeRaw);
+    const sig = cats.map((c) => `${c.id}:${c.name}`).join('|');
+    if (sig === catSigRef.current) return;
+    catSigRef.current = sig;
+    setCategories(cats);
+  }, [props.homeRaw]);
 
   const isRecommend = activeCat === '__rec__';
   // 推荐区优先用 props.items;薄壳站无 home list 时回退到首个分类内容(catItems)。
   const recItems = props.items.length > 0 ? props.items : catItems;
   const hero = isRecommend ? (focused ?? recItems[0]) : (focused ?? catItems[0]);
 
+  // 分类加载:与 App.applyHome 一致带懒加载重试。切换站点后 spider 可能尚未就绪,
+  // 首次 categoryContent 返回空,这里延迟重试直到拿到数据(最多 6 次约 4.2s)。
   const loadCategory = (tid: string, targetPage: number, append: boolean) => {
     if (!props.currentSite || !tid) return;
+    const siteAtCall = props.currentSite;
     setLoading(true);
-    const raw = nativeCore.categoryContent(props.currentSite, tid, String(targetPage), false, '{}');
-    const parsed = parseVodList(raw);
-    const count = readPageCount(raw);
-    setCatItems((prev) => (append ? prev.concat(parsed) : parsed));
-    setPage(targetPage);
-    setMaxPage(count > 0 ? count : targetPage);
-    setLoading(false);
+    const fetch = (attempt: number) => {
+      // 期间用户又切了站点/分类:放弃本次重试,避免旧结果覆盖新视图。
+      if (props.currentSite !== siteAtCall) return;
+      const raw = nativeCore.categoryContent(siteAtCall, tid, String(targetPage), false, '{}');
+      const parsed = parseVodList(raw);
+      const count = readPageCount(raw);
+      if (parsed.length > 0 || attempt >= 6) {
+        setCatItems((prev) => (append ? prev.concat(parsed) : parsed));
+        setPage(targetPage);
+        setMaxPage(count > 0 ? count : targetPage);
+        setLoading(false);
+        return;
+      }
+      setTimeout(() => fetch(attempt + 1), 700);
+    };
+    fetch(0);
   };
 
   // 薄壳 spider 的 home 常不返回 list(服务端只有 class),推荐区会空。
@@ -110,7 +136,7 @@ export function HomePage(props: HomePageProps) {
               setFocused(null);
             }}
           >
-            <text className="category-chip__text">推荐</text>
+            <text className="category-chip__text">精选</text>
           </TvFocusable>
           {categories.map((cat) => (
             <TvFocusable

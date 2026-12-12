@@ -158,9 +158,8 @@ export function LivePage(props: LivePageProps) {
 
   return (
     <view className="page live-page">
-      <text className="page-title">直播</text>
-      {/* 不再显示"重新加载/全部/直播"三个固定入口;保留真实分组筛选,
-          点已选分组可取消筛选回到全部视图。 */}
+      {/* 不显示"直播"标题:顶部常驻导航已标明当前页;
+          分组筛选点已选分组可取消回到全部视图。 */}
       {groups.length > 0 ? (
         <view className="live-actions">
           {groups.map((g) => (
@@ -175,8 +174,6 @@ export function LivePage(props: LivePageProps) {
         </view>
       ) : null}
 
-      <text className="live-source">{`源:${sourceUrl} · ${channels.length} 频道`}</text>
-      <text className="search-hint">点击频道直接播放；带 🔒 的分组需输入密码。播放中遥控上/下键切台、左/右键切线路。</text>
 
       {active ? (
         <view className="live-lines">
