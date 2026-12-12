@@ -52,6 +52,8 @@ export interface LiveChannel {
   group: string;
   urls: string[];
   epg?: string;
+  /** 分组密码(旧格式:分组名以 `_密码` 结尾时为受保护分组) */
+  groupPassword?: string;
 }
 
 interface LiveGroup {
@@ -59,17 +61,30 @@ interface LiveGroup {
   channels?: Array<{ name?: string; urls?: string[]; epg?: string }>;
 }
 
+/**
+ * 解析分组名里的密码后缀(对齐旧项目 LiveChannelGroup:`groupName_password`)。
+ * 仅最后一个 `_` 之后非空才视为密码,避免误伤含下划线的普通分组名。
+ */
+export function splitGroupPassword(rawGroup: string): { name: string; password: string } {
+  const name = (rawGroup ?? '').trim();
+  const idx = name.lastIndexOf('_');
+  if (idx > 0 && idx < name.length - 1) {
+    return { name: name.slice(0, idx), password: name.slice(idx + 1) };
+  }
+  return { name, password: '' };
+}
+
 /** 把 Rust/Kotlin 返回的分组结构 [{group, channels:[...]}] 展平为 LiveChannel[]。 */
 export function parseLiveGroups(raw: string | null | undefined): LiveChannel[] {
   const groups = parseJson<LiveGroup[]>(raw, []);
   const out: LiveChannel[] = [];
   for (const g of groups) {
-    const groupName = g.group || '直播';
+    const { name: groupName, password: groupPassword } = splitGroupPassword(g.group || '直播');
     for (const ch of g.channels ?? []) {
       const name = (ch.name ?? '').trim();
       const urls = (ch.urls ?? []).filter((u) => /^https?:\/\//i.test(u));
       if (!name || name.startsWith('更新时间') || urls.length === 0) continue;
-      out.push({ name, group: groupName, urls, epg: ch.epg });
+      out.push({ name, group: groupName, urls, epg: ch.epg, groupPassword });
     }
   }
   return out;
@@ -321,8 +336,16 @@ export interface AppConfig {
   wallpaper?: number;
   /** 直播显示:网速 位标志 1=网速 2=分辨率 4=时间(对齐旧 LIVE_SHOW_*) */
   liveShowFlags?: number;
-  /** 弹幕开关:仅记录配置(旧 DANMU_OPEN,渲染需额外依赖,见未迁移说明) */
+  /** 弹幕开关(旧 DANMU_OPEN):播放页叠加轻量自绘弹幕层 */
   danmuOpen?: boolean;
+  /** 弹幕搜索/加载接口地址(旧 DANMU_API),空则用内置接口 */
+  danmuApi?: string;
+  /** 弹幕显示设置:透明度 0-100(旧 danmu alpha) */
+  danmuAlpha?: number;
+  /** 弹幕显示设置:字号缩放百分比(旧 danmu size) */
+  danmuSize?: number;
+  /** 弹幕显示设置:速度倍率(旧 danmu speed) */
+  danmuSpeed?: number;
   /** IJK 解码方式:0 软解 1 硬解 2 硬解优先(对齐旧 IJK_CODEC) */
   ijkCodec?: number;
   /** 渲染方式:0 TextureView 1 SurfaceView(对齐旧 PLAY_RENDER) */
@@ -333,6 +356,8 @@ export interface AppConfig {
   subtitle?: boolean;
   /** 安全 DNS(DoH)服务 URL,空则系统 DNS(对齐旧 DOH_URL) */
   dohUrl?: string;
+  /** 直播 EPG 节目单接口地址(对齐旧 EPG_URL),留空则不展示节目单 */
+  epgUrl?: string;
 }
 
 /** 原生上报的运行时设备形态,用于单 APK 的 mobile/TV 自适应。 */

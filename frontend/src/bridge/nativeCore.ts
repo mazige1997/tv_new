@@ -337,7 +337,74 @@ export const nativeCore = {
       return 0;
     }
   },
+
+  // ---- 弹幕 ----
+  /** 解析 B 站 XML 弹幕 -> DanmuItem[]。 */
+  parseDanmuXml(xml: string, startPosition = 0): Array<{ p: string; t: string }> {
+    return parseJson<Array<{ p: string; t: string }>>(
+      callString('parseDanmuXml', xml, startPosition),
+      []
+    );
+  },
+
+  /** QQ comment JSON -> B 站 XML。 */
+  commentJsonToXml(body: string): string {
+    return callString('commentJsonToXml', body) ?? '';
+  },
+
+  /** 弹幕搜索结果解析。 */
+  parseDanmuSearchList(body: string): DanmuSearchItem[] {
+    return parseJson<DanmuSearchItem[]>(callString('parseDanmuSearchList', body), []);
+  },
+
+  /** 内置弹幕搜索接口结果解析(baseUrl 补全相对地址)。 */
+  parseBuiltinDanmuSearchList(body: string, baseUrl: string): DanmuSearchItem[] {
+    return parseJson<DanmuSearchItem[]>(
+      callString('parseBuiltinDanmuSearchList', body, baseUrl),
+      []
+    );
+  },
+
+  /** 从弹幕搜索响应提取直链。 */
+  parseDanmuUrl(body: string): string {
+    return callString('parseDanmuUrl', body) ?? '';
+  },
+
+  /** 通用文本 GET。 */
+  httpGet(url: string, timeoutMs = 15000): string {
+    return callString('httpGet', url, timeoutMs) ?? '';
+  },
+
+  httpGetWithHeaders(url: string, headers: Record<string, string> = {}, timeoutMs = 15000): string {
+    return callString('httpGetWithHeaders', url, JSON.stringify(headers), timeoutMs) ?? '';
+  },
+
+  /** 直播 EPG 抓取解析。 */
+  fetchEpg(address: string, channelName: string, date: string): EpgProgram[] {
+    return parseJson<EpgProgram[]>(callString('fetchEpg', address, channelName, date), []);
+  },
+
+  /** 打开系统 WebView 视频嗅探页。 */
+  openSniffer(url = ''): void {
+    callVoid('openSniffer', url);
+  },
 };
+
+export interface DanmuSearchItem {
+  name: string;
+  url: string;
+  builtIn?: boolean;
+}
+
+export interface EpgProgram {
+  title: string;
+  start: string;
+  end: string;
+  now?: number;
+}
+
+/** 旧项目内置弹幕搜索接口。 */
+export const DANMU_BUILTIN_API = 'https://logvardanmu.konfan.cn/87654321';
 
 function callString(method: keyof NativeModulesMap['TvCoreModule'], ...args: unknown[]): string | null {
   try {

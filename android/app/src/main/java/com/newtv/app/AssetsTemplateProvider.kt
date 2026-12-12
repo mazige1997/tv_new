@@ -14,11 +14,21 @@ class AssetsTemplateProvider(context: Context) : AbsTemplateProvider() {
     override fun loadTemplate(url: String, callback: Callback) {
         executor.execute {
             try {
-                appContext.assets.open(url).use { input ->
+                // 调试热替换:若应用外部文件目录存在同名 bundle,优先加载,
+                // 便于 adb push 新 bundle 即时验证 UI,无需重编 APK;
+                // 正常发布时该文件不存在,自动回退到 assets。
+                val override = java.io.File(appContext.externalFilesDir, url)
+                val input = if (override.exists() && override.length() > 0) {
+                    Log.i(TAG, "loadTemplate override: ${override.absolutePath}")
+                    override.inputStream()
+                } else {
+                    appContext.assets.open(url)
+                }
+                input.use {
                     val out = ByteArrayOutputStream()
                     val buffer = ByteArray(8192)
                     var len: Int
-                    while (input.read(buffer).also { len = it } != -1) {
+                    while (it.read(buffer).also { len = it } != -1) {
                         out.write(buffer, 0, len)
                     }
                     callback.onSuccess(out.toByteArray())

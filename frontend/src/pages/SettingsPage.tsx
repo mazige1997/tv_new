@@ -27,6 +27,9 @@ type Sheet =
   | 'renderType'
   | 'doh'
   | 'subtitle'
+  | 'epg'
+  | 'danmuApi'
+  | 'danmuView'
   | 'lineSelect'
   | 'logView'
   | 'backup'
@@ -123,6 +126,8 @@ export function SettingsPage(props: SettingsPageProps) {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [sheetText, setSheetText] = useState('');
   const [importDraft, setImportDraft] = useState('');
+  const [danmuApiDraft, setDanmuApiDraft] = useState(props.config.danmuApi ?? '');
+  const [epgDraft, setEpgDraft] = useState(props.config.epgUrl ?? '');
 
   const persist = (next: AppConfig) => {
     const ok = nativeCore.saveConfig(next);
@@ -167,6 +172,8 @@ export function SettingsPage(props: SettingsPageProps) {
   const historyNumLabel = HISTORY_NUM_OPTIONS.find((o) => o.value === (draft.historyNum ?? 0))?.label ?? '不限制';
   const ijkCodecLabel = IJK_CODEC_OPTIONS.find((o) => o.value === (draft.ijkCodec ?? 1))?.label ?? '硬解码';
   const renderLabel = RENDER_OPTIONS.find((o) => o.value === (draft.renderType ?? 0))?.label ?? 'TextureView';
+  // -1/未设置为默认壁纸(方案0),与 App.tsx 的 wallpaperClass 计算一致。
+  const wallpaperLabel = (draft.wallpaper ?? 0) < 0 ? '默认' : `方案${draft.wallpaper! % 6}`;
   const dohProviders = nativeCore.getDohProviders();
   const dohLabel = dohProviders.find((p) => p.url === (draft.dohUrl ?? ''))?.name
     ?? (draft.dohUrl ? '自定义' : '系统DNS');
@@ -175,146 +182,6 @@ export function SettingsPage(props: SettingsPageProps) {
     <view className="page settings-page">
       <text className="page-title">设置</text>
       <text className="settings-subtitle">点击任意项即可修改,修改后自动保存</text>
-
-      {/* ============ 普通设置 ============ */}
-      <text className="settings-group-title">配置</text>
-      <SettingRow label="配置地址" value={draft.apiUrl || '未设置'} onTap={() => setSheet('api')} />
-      <SettingRow label="配置历史" value={`${(draft.apiHistory ?? []).length} 条`} onTap={() => setSheet('history')} />
-      <SettingRow label="首页站源" value={props.sites.find((s) => s.key === props.currentSite)?.name || '未选择'} onTap={() => setSheet('site')} />
-      <SettingRow label="直播源" value={draft.liveUrl || DEFAULT_LIVE_URL} onTap={() => setSheet('live')} />
-
-      <text className="settings-group-title">播放</text>
-      <SettingRow label="播放器" value={playerLabel} onTap={() => setSheet('player')} />
-      <SwitchRow
-        label="去广告"
-        on={draft.purify === true}
-        onTap={() => patch('purify', draft.purify !== true)}
-      />
-      <SwitchRow
-        label="自动换线"
-        on={draft.autoSwitch !== false}
-        onTap={() => persist({ ...draft, autoSwitch: draft.autoSwitch === false })}
-      />
-      <SettingRow label="播放倍速" value={`${(draft.speed ?? 1).toFixed(2)}x`} onTap={() => setSheet('speed')} />
-      <SwitchRow
-        label="屏显(网速/分辨率/时间)"
-        on={draft.screenDisplay === true}
-        onTap={() => patch('screenDisplay', draft.screenDisplay !== true)}
-      />
-      <SettingRow label="片头跳过" value={draft.introSkip ? `${draft.introSkip} 秒` : '关闭'} onTap={() => setSheet('introSkip')} />
-      <SettingRow label="片尾跳过" value={draft.outroSkip ? `${draft.outroSkip} 秒` : '关闭'} onTap={() => setSheet('outroSkip')} />
-
-      <text className="settings-group-title">界面与弹幕</text>
-      <SettingRow label="主题模式" value={themeLabel} onTap={() => setSheet('theme')} />
-      <SettingRow label="首页推荐" value={homeRecLabel} onTap={() => setSheet('homeRec')} />
-      <SwitchRow
-        label="首页多行"
-        on={draft.homeMultiRow === true}
-        onTap={() => patch('homeMultiRow', draft.homeMultiRow !== true)}
-      />
-      <SettingRow label="壁纸" value={`方案${(draft.wallpaper ?? 0) % 6}`} onTap={() => setSheet('wallpaper')} />
-      <SwitchRow
-        label="弹幕"
-        on={draft.danmuOpen === true}
-        onTap={() => patch('danmuOpen', draft.danmuOpen !== true)}
-        disabled
-      />
-
-      <text className="settings-group-title">更多</text>
-      <SettingRow label="进阶设置" value="更多选项" onTap={() => setAdvanced(!advanced)} />
-
-      {/* ============ 进阶设置 ============ */}
-      {advanced ? (
-        <view className="settings-advanced">
-          <text className="settings-group-title">配置进阶</text>
-          <SettingRow label="调试模式" value={draft.debug ? '已打开' : '已关闭'} onTap={() => patch('debug', !draft.debug)} />
-          <SettingRow label="配置刷新" value={refreshLabel} onTap={() => setSheet('refresh')} />
-          {draft.configRefreshMode === 2 ? (
-            <SettingRow label="刷新间隔" value={`${draft.configRefreshHours ?? 12} 小时`} onTap={() => setSheet('refreshHours')} />
-          ) : null}
-          <SwitchRow
-            label="下次进入直播"
-            on={draft.defaultLive === true}
-            onTap={() => patch('defaultLive', draft.defaultLive !== true)}
-          />
-          <SettingRow
-            label="线路选择"
-            value={`${(draft.apiHistory ?? []).length} 条配置`}
-            onTap={() => setSheet('lineSelect')}
-          />
-
-          <text className="settings-group-title">播放进阶</text>
-          <SettingRow label="画面缩放" value={scaleLabel} onTap={() => setSheet('scale')} />
-          <SettingRow label="IJK解码" value={ijkCodecLabel} onTap={() => setSheet('ijkCodec')} />
-          <SettingRow label="渲染方式" value={renderLabel} onTap={() => setSheet('renderType')} />
-          <SettingRow label="安全DNS" value={dohLabel} onTap={() => setSheet('doh')} />
-          <SwitchRow
-            label="内置字幕"
-            on={draft.subtitle !== false}
-            onTap={() => patch('subtitle', draft.subtitle === false)}
-          />
-
-          <text className="settings-group-title">界面进阶</text>
-          <SettingRow label="搜索展示" value={draft.searchThumb ? '缩略图' : '文字列表'} onTap={() => setSheet('searchView')} />
-          <SwitchRow
-            label="聚合搜索"
-            on={draft.fastSearch !== false}
-            onTap={() => persist({ ...draft, fastSearch: draft.fastSearch === false })}
-          />
-          <SwitchRow
-            label="历史合并"
-            on={draft.historyMerge === true}
-            onTap={() => patch('historyMerge', draft.historyMerge !== true)}
-          />
-          <SettingRow label="历史记录" value={historyNumLabel} onTap={() => setSheet('historyNum')} />
-          <SettingRow label="换张壁纸" value={`方案${(draft.wallpaper ?? 0) % 6}`} onTap={() => setSheet('wallpaper')} />
-
-          <text className="settings-group-title">弹幕设置</text>
-          <SettingRow label="弹幕地址" value="未迁移" onTap={() => {}} disabled />
-
-          <text className="settings-group-title">缓存与工具</text>
-          <SwitchRow
-            label="边下边播"
-            on={draft.edgeCache === true}
-            onTap={() => patch('edgeCache', draft.edgeCache !== true)}
-          />
-          <SwitchRow
-            label="日志落盘"
-            on={draft.logDisk !== false}
-            onTap={() => {
-              const next = draft.logDisk === false;
-              nativeCore.setLogDisk(next);
-              patch('logDisk', next);
-            }}
-          />
-          <SettingRow label="查看诊断日志" value={nativeCore.getLogPath() || '未生成'} onTap={() => {
-            setSheetText(nativeCore.getLogContent() || '（暂无日志内容）');
-            setSheet('logView');
-          }} />
-          <SettingRow label="清空缓存" value="应用内缓存" onTap={() => {
-            nativeCore.clearAppCache();
-            nativeCore.showToast('缓存已清空');
-          }} />
-          <SettingRow label="清空观看历史" value={`${nativeCore.getHistory().length} 条`} onTap={() => {
-            nativeCore.clearHistory();
-            nativeCore.showToast('观看历史已清空');
-          }} />
-          <SettingRow label="数据备份/恢复" value="导出 / 导入配置" onTap={() => {
-            setSheetText(nativeCore.exportData());
-            setSheet('backup');
-          }} />
-          <SettingRow label="检查更新" value="GitHub Releases" onTap={() => {
-            nativeCore.openExternalUrl('https://github.com/mazige1997/tv_new/releases');
-          }} />
-          <SettingRow label="关于" value="New TV Lynx + Rust" onTap={() => setSheet('about')} />
-          <SettingRow label="未迁移功能说明" value="查看" onTap={() => setSheet('unmigrated')} />
-          {draft.debug ? (
-            <text className="settings-debug">{`配置:${JSON.stringify(draft)}`}</text>
-          ) : null}
-        </view>
-      ) : null}
-
-      {savedHint ? <text className="save-hint">{savedHint}</text> : null}
 
       {/* ============ 弹出面板 ============ */}
       {sheet === 'api' ? (
@@ -516,8 +383,10 @@ export function SettingsPage(props: SettingsPageProps) {
       {sheet === 'wallpaper' ? (
         <view className="settings-sheet">
           <text className="settings-sheet__title">首页壁纸</text>
+          <SettingRow label="恢复默认" value={wallpaperLabel === '默认' ? '当前' : ''}
+            onTap={() => { patch('wallpaper', -1); setSheet(null); }} />
           {[0, 1, 2, 3, 4, 5].map((w) => (
-            <SettingRow key={w} label={`方案 ${w}`} value={(draft.wallpaper ?? 0) % 6 === w ? '当前' : ''}
+            <SettingRow key={w} label={`方案 ${w}`} value={wallpaperLabel === `方案${w}` ? '当前' : ''}
               onTap={() => { patch('wallpaper', w); setSheet(null); }} />
           ))}
           <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
@@ -631,6 +500,68 @@ export function SettingsPage(props: SettingsPageProps) {
         </view>
       ) : null}
 
+      {sheet === 'epg' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">EPG 节目单接口</text>
+          <text className="settings-sheet__text">支持 {"{name}/{date}"} 占位、.xml 直链或 {"?ch=&date="} 拼接。</text>
+          <input
+            className="setting-input"
+            placeholder="留空=不显示节目单"
+            default-value={epgDraft}
+            bindinput={(e: any) => setEpgDraft(e?.detail?.value ?? '')}
+          />
+          <SettingRow label="保存并关闭节目单" value={epgDraft ? '' : '当前'} onTap={() => {
+            patch('epgUrl', ''); setEpgDraft(''); setSheet(null);
+          }} />
+          <SettingRow label="保存" value="" onTap={() => {
+            patch('epgUrl', epgDraft.trim()); setSheet(null);
+          }} />
+          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
+      {sheet === 'danmuApi' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">弹幕接口地址</text>
+          <text className="settings-sheet__text">留空使用内置弹幕搜索接口；支持 {"{name}/{episode}"} 占位或 /danmaku 搜索接口。</text>
+          <input
+            className="setting-input"
+            placeholder="留空=内置接口"
+            default-value={danmuApiDraft}
+            bindinput={(e: any) => setDanmuApiDraft(e?.detail?.value ?? '')}
+          />
+          <SettingRow label="保存并使用内置接口" value={danmuApiDraft ? '' : '当前'} onTap={() => {
+            patch('danmuApi', ''); setDanmuApiDraft(''); setSheet(null);
+          }} />
+          <SettingRow label="保存" value="" onTap={() => {
+            patch('danmuApi', danmuApiDraft.trim()); setSheet(null);
+          }} />
+          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
+      {sheet === 'danmuView' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">弹幕外观</text>
+          <text className="settings-sheet__text">透明度</text>
+          {[60, 80, 100].map((v) => (
+            <SettingRow key={`a${v}`} label={`${v}%`} value={(draft.danmuAlpha ?? 100) === v ? '当前' : ''}
+              onTap={() => { patch('danmuAlpha', v); setSheet(null); }} />
+          ))}
+          <text className="settings-sheet__text">字号</text>
+          {[80, 100, 130].map((v) => (
+            <SettingRow key={`s${v}`} label={`${v}%`} value={(draft.danmuSize ?? 100) === v ? '当前' : ''}
+              onTap={() => { patch('danmuSize', v); setSheet(null); }} />
+          ))}
+          <text className="settings-sheet__text">速度</text>
+          {[80, 100, 130].map((v) => (
+            <SettingRow key={`p${v}`} label={`${v}%`} value={(draft.danmuSpeed ?? 100) === v ? '当前' : ''}
+              onTap={() => { patch('danmuSpeed', v); setSheet(null); }} />
+          ))}
+          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
       {sheet === 'about' ? (
         <view className="settings-sheet">
           <text className="settings-sheet__title">关于 New TV</text>
@@ -644,14 +575,162 @@ export function SettingsPage(props: SettingsPageProps) {
 
       {sheet === 'unmigrated' ? (
         <view className="settings-sheet">
-          <text className="settings-sheet__title">旧项目未迁移功能</text>
-          <text className="settings-sheet__text">以下功能需新增重量级原生依赖或深度改造,当前未放置假开关:</text>
-          <text className="settings-sheet__text">· 弹幕渲染与弹幕搜索(需 DanmakuFlameMaster 库+时间轴同步)</text>
-          <text className="settings-sheet__text">· 嗅探 Webview(XWalk 引擎)、直播 EPG 电子节目单</text>
-          <text className="settings-sheet__text">· 频道密码锁、外挂字幕文件加载(.srt/.ass)</text>
+          <text className="settings-sheet__title">功能迁移状态</text>
+          <text className="settings-sheet__text">原"未迁移"6 项现已全部落地(轻量实现,不引入重量级依赖):</text>
+          <text className="settings-sheet__text">· 弹幕渲染/搜索:Rust 解析 + 自绘弹幕层(替代 DanmakuFlameMaster)</text>
+          <text className="settings-sheet__text">· 视频嗅探:系统 WebView 拦截(替代 XWalk)</text>
+          <text className="settings-sheet__text">· 直播 EPG:XMLTV/JSON 解析 + 直播页节目展示</text>
+          <text className="settings-sheet__text">· 频道密码锁:分组 `名_密码` 校验</text>
+          <text className="settings-sheet__text">· 外挂字幕:SRT/ASS/VTT 解析 + 自绘字幕层</text>
           <text className="settings-sheet__text">· 重置壁纸为默认方案</text>
-          <text className="settings-sheet__text">已迁移:倍速/屏显/锁屏/片头片尾/去广告/日志落盘/数据备份恢复/历史合并/壁纸/搜索展示/首页多行/IJK解码/渲染方式/安全DNS/边下边播/内置字幕/线路选择(多订阅切换)。</text>
+          <text className="settings-sheet__text">更早已迁移:倍速/屏显/锁屏/片头片尾/去广告/日志落盘/数据备份恢复/历史合并/壁纸/搜索展示/首页多行/IJK解码/渲染方式/安全DNS/边下边播/内置字幕/线路选择。</text>
           <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
+
+      {/* ============ 普通设置 ============ */}
+      <text className="settings-group-title">配置</text>
+      <SettingRow label="配置地址" value={draft.apiUrl || '未设置'} onTap={() => setSheet('api')} />
+      <SettingRow label="配置历史" value={`${(draft.apiHistory ?? []).length} 条`} onTap={() => setSheet('history')} />
+      <SettingRow label="首页站源" value={props.sites.find((s) => s.key === props.currentSite)?.name || '未选择'} onTap={() => setSheet('site')} />
+      <SettingRow label="直播源" value={draft.liveUrl || DEFAULT_LIVE_URL} onTap={() => setSheet('live')} />
+      <SettingRow label="EPG节目单" value={draft.epgUrl ? '已设置' : '未设置'} onTap={() => setSheet('epg')} />
+
+      <text className="settings-group-title">播放</text>
+      <SettingRow label="播放器" value={playerLabel} onTap={() => setSheet('player')} />
+      <SwitchRow
+        label="去广告"
+        on={draft.purify === true}
+        onTap={() => patch('purify', draft.purify !== true)}
+      />
+      <SwitchRow
+        label="自动换线"
+        on={draft.autoSwitch !== false}
+        onTap={() => persist({ ...draft, autoSwitch: draft.autoSwitch === false })}
+      />
+      <SettingRow label="播放倍速" value={`${(draft.speed ?? 1).toFixed(2)}x`} onTap={() => setSheet('speed')} />
+      <SwitchRow
+        label="屏显(网速/分辨率/时间)"
+        on={draft.screenDisplay === true}
+        onTap={() => patch('screenDisplay', draft.screenDisplay !== true)}
+      />
+      <SettingRow label="片头跳过" value={draft.introSkip ? `${draft.introSkip} 秒` : '关闭'} onTap={() => setSheet('introSkip')} />
+      <SettingRow label="片尾跳过" value={draft.outroSkip ? `${draft.outroSkip} 秒` : '关闭'} onTap={() => setSheet('outroSkip')} />
+
+      <text className="settings-group-title">界面与弹幕</text>
+      <SettingRow label="主题模式" value={themeLabel} onTap={() => setSheet('theme')} />
+      <SettingRow label="首页推荐" value={homeRecLabel} onTap={() => setSheet('homeRec')} />
+      <SwitchRow
+        label="首页多行"
+        on={draft.homeMultiRow === true}
+        onTap={() => patch('homeMultiRow', draft.homeMultiRow !== true)}
+      />
+      <SettingRow label="壁纸" value={wallpaperLabel} onTap={() => setSheet('wallpaper')} />
+      <SwitchRow
+        label="弹幕"
+        on={draft.danmuOpen === true}
+        onTap={() => patch('danmuOpen', draft.danmuOpen !== true)}
+      />
+      <SettingRow label="弹幕地址" value={draft.danmuApi || '内置接口'} onTap={() => setSheet('danmuApi')} />
+
+      <text className="settings-group-title">更多</text>
+      <SettingRow label="进阶设置" value="更多选项" onTap={() => setAdvanced(!advanced)} />
+
+      {/* ============ 进阶设置 ============ */}
+      {advanced ? (
+        <view className="settings-advanced">
+          <text className="settings-group-title">配置进阶</text>
+          <SettingRow label="调试模式" value={draft.debug ? '已打开' : '已关闭'} onTap={() => patch('debug', !draft.debug)} />
+          <SettingRow label="配置刷新" value={refreshLabel} onTap={() => setSheet('refresh')} />
+          {draft.configRefreshMode === 2 ? (
+            <SettingRow label="刷新间隔" value={`${draft.configRefreshHours ?? 12} 小时`} onTap={() => setSheet('refreshHours')} />
+          ) : null}
+          <SwitchRow
+            label="下次进入直播"
+            on={draft.defaultLive === true}
+            onTap={() => patch('defaultLive', draft.defaultLive !== true)}
+          />
+          <SettingRow
+            label="线路选择"
+            value={`${(draft.apiHistory ?? []).length} 条配置`}
+            onTap={() => setSheet('lineSelect')}
+          />
+
+          <text className="settings-group-title">播放进阶</text>
+          <SettingRow label="画面缩放" value={scaleLabel} onTap={() => setSheet('scale')} />
+          <SettingRow label="IJK解码" value={ijkCodecLabel} onTap={() => setSheet('ijkCodec')} />
+          <SettingRow label="渲染方式" value={renderLabel} onTap={() => setSheet('renderType')} />
+          <SettingRow label="安全DNS" value={dohLabel} onTap={() => setSheet('doh')} />
+          <SwitchRow
+            label="内置字幕"
+            on={draft.subtitle !== false}
+            onTap={() => patch('subtitle', draft.subtitle === false)}
+          />
+
+          <text className="settings-group-title">界面进阶</text>
+          <SettingRow label="搜索展示" value={draft.searchThumb ? '缩略图' : '文字列表'} onTap={() => setSheet('searchView')} />
+          <SwitchRow
+            label="聚合搜索"
+            on={draft.fastSearch !== false}
+            onTap={() => persist({ ...draft, fastSearch: draft.fastSearch === false })}
+          />
+          <SwitchRow
+            label="历史合并"
+            on={draft.historyMerge === true}
+            onTap={() => patch('historyMerge', draft.historyMerge !== true)}
+          />
+          <SettingRow label="历史记录" value={historyNumLabel} onTap={() => setSheet('historyNum')} />
+          <SettingRow label="换张壁纸" value={`方案${(draft.wallpaper ?? 0) % 6}`} onTap={() => setSheet('wallpaper')} />
+
+          <text className="settings-group-title">弹幕设置</text>
+          <SettingRow label="弹幕地址" value={draft.danmuApi || '内置接口'} onTap={() => setSheet('danmuApi')} />
+          <SettingRow
+            label="弹幕外观"
+            value={`透明度${draft.danmuAlpha ?? 100}% · ${draft.danmuSize ?? 100}% · ${draft.danmuSpeed ?? 100}%`}
+            onTap={() => setSheet('danmuView')}
+          />
+
+          <text className="settings-group-title">缓存与工具</text>
+          <SwitchRow
+            label="边下边播"
+            on={draft.edgeCache === true}
+            onTap={() => patch('edgeCache', draft.edgeCache !== true)}
+          />
+          <SwitchRow
+            label="日志落盘"
+            on={draft.logDisk !== false}
+            onTap={() => {
+              const next = draft.logDisk === false;
+              nativeCore.setLogDisk(next);
+              patch('logDisk', next);
+            }}
+          />
+          <SettingRow label="查看诊断日志" value={nativeCore.getLogPath() || '未生成'} onTap={() => {
+            setSheetText(nativeCore.getLogContent() || '（暂无日志内容）');
+            setSheet('logView');
+          }} />
+          <SettingRow label="清空缓存" value="应用内缓存" onTap={() => {
+            nativeCore.clearAppCache();
+            nativeCore.showToast('缓存已清空');
+          }} />
+          <SettingRow label="清空观看历史" value={`${nativeCore.getHistory().length} 条`} onTap={() => {
+            nativeCore.clearHistory();
+            nativeCore.showToast('观看历史已清空');
+          }} />
+          <SettingRow label="数据备份/恢复" value="导出 / 导入配置" onTap={() => {
+            setSheetText(nativeCore.exportData());
+            setSheet('backup');
+          }} />
+          <SettingRow label="视频嗅探" value="打开网页嗅探视频" onTap={() => nativeCore.openSniffer('')} />
+          <SettingRow label="检查更新" value="GitHub Releases" onTap={() => {
+            nativeCore.openExternalUrl('https://github.com/mazige1997/tv_new/releases');
+          }} />
+          <SettingRow label="关于" value="New TV Lynx + Rust" onTap={() => setSheet('about')} />
+          <SettingRow label="功能迁移状态" value="查看" onTap={() => setSheet('unmigrated')} />
+          {draft.debug ? (
+            <text className="settings-debug">{`配置:${JSON.stringify(draft)}`}</text>
+          ) : null}
         </view>
       ) : null}
 

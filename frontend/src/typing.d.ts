@@ -105,6 +105,19 @@ declare global {
       importData(json: string): boolean;
       /** 配置本地导入:读取本地配置文件文本并加载站点 */
       importConfigFile(path: string): number;
+      // ---- 弹幕(数据解析走 Rust core) ----
+      parseDanmuXml(xml: string, startPosition: number): string | null;
+      commentJsonToXml(body: string): string | null;
+      parseDanmuSearchList(body: string): string | null;
+      parseBuiltinDanmuSearchList(body: string, baseUrl: string): string | null;
+      parseDanmuUrl(body: string): string | null;
+      /** 通用文本 GET(弹幕/EPG 接口) */
+      httpGet(url: string, timeoutMs: number): string | null;
+      httpGetWithHeaders(url: string, headersJson: string, timeoutMs: number): string | null;
+      /** 直播 EPG:返回 [{title,start,end,now}] */
+      fetchEpg(address: string, channelName: string, date: string): string | null;
+      /** 打开视频网页嗅探页 */
+      openSniffer(url: string): void;
     };
   }
 

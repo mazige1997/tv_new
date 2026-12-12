@@ -127,8 +127,9 @@ export function App() {
   const isNarrow = profile.widthDp > 0 && profile.widthDp < 768;
   const screenClass = isNarrow ? 'screen-narrow' : 'screen-wide';
 
-  // 壁纸:内置几套渐变背景,索引来自设置(对齐旧"换张壁纸"),0/未设置为默认。
-  const wallpaperClass = `wallpaper-${((config.wallpaper ?? 0) % 6 + 6) % 6}`;
+  // 壁纸:内置几套渐变背景,索引来自设置(对齐旧"换张壁纸")。-1/未设置为默认(方案0)。
+  const wallpaperIndex = config.wallpaper ?? 0;
+  const wallpaperClass = `wallpaper-${wallpaperIndex < 0 ? 0 : wallpaperIndex % 6}`;
 
   return (
     <page className={`app-root form-${profile.form} ${screenClass} theme-${config.theme ?? 'system'} ${wallpaperClass}`}>
@@ -155,7 +156,7 @@ export function App() {
           <text className="nav-rail__footer">Lynx · Rust</text>
         </view>
 
-        <view className="content">
+        <scroll-view className="content" scroll-y="true">
           {detail ? (
             <DetailPage
               item={detail}
@@ -179,7 +180,10 @@ export function App() {
               onNavigate={(t) => setTab(t)}
             />
           ) : tab === 'live' ? (
-            <LivePage sourceUrl={config.liveUrl || DEFAULT_LIVE_URL} />
+            <LivePage
+              sourceUrl={config.liveUrl || DEFAULT_LIVE_URL}
+              epgUrl={config.epgUrl || ''}
+            />
           ) : tab === 'search' ? (
             <SearchPage
               sites={sites}
@@ -222,7 +226,7 @@ export function App() {
               onSaved={onConfigSaved}
             />
           )}
-        </view>
+        </scroll-view>
       </view>
     </page>
   );

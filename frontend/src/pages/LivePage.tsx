@@ -1,12 +1,43 @@
 import { useEffect, useState } from '@lynx-js/react';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
+import type { EpgProgram } from '../bridge/nativeCore.js';
 import { DEFAULT_LIVE_URL, parseLiveGroups } from '../types.js';
 import type { LiveChannel } from '../types.js';
 
 interface LivePageProps {
   /** 来自设置项“直播源”;未配置时用 migu 实测源。 */
   sourceUrl?: string;
+  /** 来自设置项“EPG节目单接口”,空则不展示节目单。 */
+  epgUrl?: string;
+}
+
+/** 本地日期 yyyy-MM-dd(EPG 接口 date 参数)。 */
+function todayString(): string {
+  const d = new Date();
+  const p = (n: number) => (n < 10 ? `0${n}` : `${n}`);
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** 节目单当前正在播出的节目:优先 now 标记,否则按 start/end 时间比较。 */
+function currentProgram(list: EpgProgram[]): EpgProgram | null {
+  if (!list || list.length === 0) return null;
+  const marked = list.find((p) => p.now === 1);
+  if (marked) return marked;
+  const now = Date.now();
+  const parse = (s: string): number => {
+    if (!s) return NaN;
+    // 兼容 "2026-12-12 21:00:00" 与 XMLTV "20261212210000 +0800"。
+    const m = s.match(/(\d{4})-?(\d{2})-?(\d{2})[ T](\d{2}):?(\d{2})/);
+    if (!m) return NaN;
+    return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime();
+  };
+  for (const p of list) {
+    const start = parse(p.start);
+    const end = parse(p.end);
+    if (!Number.isNaN(start) && !Number.isNaN(end) && now >= start && now < end) return p;
+  }
+  return null;
 }
 
 export function LivePage(props: LivePageProps) {
@@ -15,6 +46,13 @@ export function LivePage(props: LivePageProps) {
   const [active, setActive] = useState<LiveChannel | null>(null);
   const [sourceUrl, setSourceUrl] = useState<string>(props.sourceUrl || DEFAULT_LIVE_URL);
   const [loading, setLoading] = useState(false);
+  // 频道分组密码:已解锁的分组名集合 + 待验证分组 + 输入缓冲。
+  const [unlocked, setUnlocked] = useState<string[]>([]);
+  const [pendingGroup, setPendingGroup] = useState<string>('');
+  const [passwordDraft, setPasswordDraft] = useState<string>('');
+  const [passwordError, setPasswordError] = useState<string>('');
+  // 当前聚焦频道的 EPG 节目单。
+  const [epgList, setEpgList] = useState<EpgProgram[]>([]);
 
   const loadSource = (url: string) => {
     if (!url.trim()) return;
@@ -25,6 +63,7 @@ export function LivePage(props: LivePageProps) {
     setChannels(list);
     setActive(null);
     setGroup('');
+    setUnlocked([]);
     setLoading(false);
   };
 
@@ -37,25 +76,81 @@ export function LivePage(props: LivePageProps) {
   const groups = Array.from(new Set(channels.map((c) => c.group || '直播')));
   const visible = group ? channels.filter((c) => (c.group || '直播') === group) : channels;
 
+  // EPG 展示计算:当前节目 + 下一节目。
+  const nowProgram = currentProgram(epgList);
+  const nowIndex = nowProgram ? epgList.indexOf(nowProgram) : -1;
+  const nextProgram = nowIndex >= 0 ? epgList[nowIndex + 1] ?? null : epgList[0] ?? null;
+  const showEpg = Boolean(props.epgUrl && active && epgList.length > 0);
+
+  /** 查询某分组的密码(取该组首个频道的 groupPassword)。 */
+  const passwordOf = (groupName: string): string =>
+    channels.find((c) => (c.group || '直播') === groupName)?.groupPassword ?? '';
+
+  const isUnlocked = (groupName: string): boolean => unlocked.includes(groupName);
+
+  /** 聚焦频道时按 EPG 接口拉取节目单(对齐旧 LivePlayActivity EPG 请求)。 */
+  const loadEpg = (ch: LiveChannel): void => {
+    if (!props.epgUrl) { setEpgList([]); return; }
+    const epgTag = ch.epg || ch.name;
+    const list = nativeCore.fetchEpg(props.epgUrl, epgTag, todayString());
+    setEpgList(list);
+  };
+
+  /** 进入分组/播放频道前校验分组密码,与旧项目 isNeedInputPassword 一致。 */
+  const requireGroup = (groupName: string, then: () => void): void => {
+    const pwd = passwordOf(groupName);
+    if (pwd && !isUnlocked(groupName)) {
+      setPendingGroup(groupName);
+      setPasswordDraft('');
+      setPasswordError('');
+      return;
+    }
+    then();
+  };
+
+  const submitPassword = () => {
+    const pwd = passwordOf(pendingGroup);
+    if (passwordDraft === pwd) {
+      setUnlocked((prev) => (prev.includes(pendingGroup) ? prev : [...prev, pendingGroup]));
+      setGroup(pendingGroup);
+      setPendingGroup('');
+      setPasswordDraft('');
+      setPasswordError('');
+      nativeCore.showToast('密码正确');
+    } else {
+      setPasswordError('密码错误');
+    }
+  };
+
   /**
    * 打开直播播放器:传入完整频道列表,播放器内
    * 上/下键切到下一台(不同名),左/右键切同台线路。
    */
   const playChannel = (ch: LiveChannel, lineIndex = 0) => {
-    const url = ch.urls[lineIndex] ?? ch.urls[0];
-    if (!url) return;
-    const items = channels.map((c) => ({ name: c.name, urls: c.urls }));
-    const index = Math.max(0, channels.findIndex((c) => c.name === ch.name && c.group === ch.group));
-    nativeCore.openPlayer(
-      url,
-      ch.name,
-      '',
-      '0',
-      true,
-      ch.urls,
-      items,
-      index
-    );
+    const groupName = ch.group || '直播';
+    requireGroup(groupName, () => {
+      const url = ch.urls[lineIndex] ?? ch.urls[0];
+      if (!url) return;
+      // 播放列表只含「无密码分组 + 已解锁分组 + 当前组」,
+      // 避免播放中上/下切台绕过密码进入受保护分组。
+      const playable = channels.filter((c) => {
+        const g = c.group || '直播';
+        const pwd = passwordOf(g);
+        return !pwd || isUnlocked(g) || g === groupName;
+      });
+      const items = playable.map((c) => ({ name: c.name, urls: c.urls }));
+      const index = Math.max(0, playable.findIndex((c) => c.name === ch.name && c.group === ch.group));
+      nativeCore.openPlayer(
+        url,
+        ch.name,
+        '',
+        '0',
+        true,
+        ch.urls,
+        items,
+        index
+      );
+    });
   };
 
   return (
@@ -69,14 +164,18 @@ export function LivePage(props: LivePageProps) {
           <text className="pill__text">全部</text>
         </TvFocusable>
         {groups.map((g) => (
-          <TvFocusable key={g} className="pill" onTap={() => setGroup(g)}>
-            <text className="pill__text">{g}</text>
+          <TvFocusable
+            key={g}
+            className="pill"
+            onTap={() => requireGroup(g, () => setGroup(g))}
+          >
+            <text className="pill__text">{`${g}${passwordOf(g) ? (isUnlocked(g) ? ' 🔓' : ' 🔒') : ''}`}</text>
           </TvFocusable>
         ))}
       </view>
 
       <text className="live-source">{`源:${sourceUrl} · ${channels.length} 频道`}</text>
-      <text className="search-hint">点击频道直接播放；播放中遥控上/下键切台、左/右键切线路。</text>
+      <text className="search-hint">点击频道直接播放；带 🔒 的分组需输入密码。播放中遥控上/下键切台、左/右键切线路。</text>
 
       {active ? (
         <view className="live-lines">
@@ -104,7 +203,7 @@ export function LivePage(props: LivePageProps) {
             key={`${ch.group}-${ch.name}`}
             className={`channel-card ${active?.name === ch.name ? 'is-active' : ''}`}
             onTap={() => playChannel(ch)}
-            onFocus={() => setActive(ch)}
+            onFocus={() => { setActive(ch); loadEpg(ch); }}
           >
             <text className="channel-card__name">{ch.name}</text>
             <text className="channel-card__group">{`${ch.group} · ${ch.urls.length} 线路`}</text>
@@ -113,6 +212,38 @@ export function LivePage(props: LivePageProps) {
       </view>
       {channels.length === 0 && !loading ? (
         <text className="empty-hint">加载失败或源为空,请检查网络后点“重新加载”。</text>
+      ) : null}
+
+      {/* EPG 节目单(对齐旧项目底部节目条):当前频道正在播出/下一节目 */}
+      {showEpg ? (
+        <view className="epg-panel">
+          <text className="epg-panel__title">{`${active!.name} · 节目单`}</text>
+          {nowProgram ? (
+            <text className="epg-panel__now">{`正在播出: ${nowProgram.title}`}</text>
+          ) : null}
+          {nextProgram ? (
+            <text className="epg-panel__next">{`接下来: ${nextProgram.title}`}</text>
+          ) : null}
+        </view>
+      ) : null}
+
+      {/* 分组密码弹窗(对齐旧项目 LivePasswordComposeDialog) */}
+      {pendingGroup ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">{`${pendingGroup} 需要密码`}</text>
+          <input
+            className="setting-input"
+            placeholder="输入频道分组密码"
+            bindinput={(e: any) => setPasswordDraft(e?.detail?.value ?? '')}
+          />
+          {passwordError ? <text className="settings-sheet__text">{passwordError}</text> : null}
+          <TvFocusable className="pill" onTap={submitPassword}>
+            <text className="pill__text">确定</text>
+          </TvFocusable>
+          <TvFocusable className="pill" onTap={() => { setPendingGroup(''); setPasswordError(''); }}>
+            <text className="pill__text">取消</text>
+          </TvFocusable>
+        </view>
       ) : null}
     </view>
   );

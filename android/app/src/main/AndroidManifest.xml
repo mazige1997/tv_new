@@ -38,5 +38,12 @@
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
             android:screenOrientation="unspecified"
             android:theme="@style/AppTheme" />
+
+        <!-- 视频网页嗅探(系统 WebView,替代旧 XWalk) -->
+        <activity
+            android:name=".SniffActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:theme="@style/AppTheme" />
     </application>
 </manifest>

@@ -93,6 +93,16 @@ class PlayActivity : AppCompatActivity() {
     /** 去广告开启时,m3u8 走本地代理,由 Rust m3u8 引擎过滤广告分片。 */
     private var purifyEnabled = false
 
+    // ---- 轻量自绘弹幕(替代 DanmakuFlameMaster) ----
+    private var danmakuView: DanmakuView? = null
+    private var danmuOpen = false
+    private var danmuApi = ""
+
+    // ---- 外挂字幕(SRT/ASS):系统文件选择器 + 自绘字幕层 ----
+    private var subtitleView: SubtitleView? = null
+    private var subtitleBtn: Button? = null
+    private val requestLoadSubtitle = 1001
+
     private val speeds = floatArrayOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f)
 
     /** 每秒刷新屏显与片头片尾跳过判断,替代旧 VodController 的定时 Handler。 */
@@ -101,6 +111,7 @@ class PlayActivity : AppCompatActivity() {
             try {
                 updateStatus()
                 handleIntroOutro()
+                syncDanmakuPosition()
             } catch (_: Throwable) {
             }
             handler.postDelayed(this, 1000L)
@@ -181,6 +192,13 @@ class PlayActivity : AppCompatActivity() {
         outroSkipSeconds = readInt(cfg, "outroSkip", "outro_skip", 0).coerceIn(0, 3600)
         purifyEnabled = readBool(cfg, "purify", "m3u8_purify", false)
 
+        // 弹幕配置(旧 DANMU_OPEN / DANMU_API / 外观设置)。
+        danmuOpen = readBool(cfg, "danmuOpen", "danmu_open", false)
+        danmuApi = AppPrefs.optString(cfg, "danmuApi", "")
+        val danmuAlpha = readInt(cfg, "danmuAlpha", "danmu_alpha", 100)
+        val danmuSize = readInt(cfg, "danmuSize", "danmu_size", 100)
+        val danmuSpeed = readInt(cfg, "danmuSpeed", "danmu_speed", 100)
+
         // 渲染方式:0=TextureView(默认),1=SurfaceView(对齐旧 PLAY_RENDER)。
         val renderType = readInt(cfg, "renderType", "play_render", 0)
         val renderFactory = if (renderType == 1)
@@ -218,6 +236,34 @@ class PlayActivity : AppCompatActivity() {
             )
         )
         buildController(root)
+        // 弹幕层:叠在视频之上、控制栏之下;仅点播且开启时挂载。
+        if (danmuOpen && !isLive) {
+            val dmView = DanmakuView(this).apply {
+                configure(danmuAlpha, danmuSize, danmuSpeed)
+                setOnTouchListener { _, _ -> false }
+            }
+            root.addView(
+                dmView,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+            )
+            danmakuView = dmView
+        }
+        // 外挂字幕层:常规播放器都挂载,未加载字幕时隐藏,不干扰画面。
+        val subView = SubtitleView(this).apply {
+            visibility = View.GONE
+        }
+        root.addView(
+            subView,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM
+            )
+        )
+        subtitleView = subView
         setContentView(root)
 
         // 点击画面切换控制栏显隐,与旧工程点击唤醒底部控制条一致。
@@ -259,6 +305,10 @@ class PlayActivity : AppCompatActivity() {
             text = "锁定"
             layoutParams = btnParams
         }
+        subtitleBtn = Button(this).apply {
+            text = "字幕"
+            layoutParams = btnParams
+        }
         infoView = TextView(this).apply {
             setTextColor(Color.WHITE)
             textSize = 16f
@@ -279,6 +329,7 @@ class PlayActivity : AppCompatActivity() {
         bar.addView(nextBtn)
         bar.addView(speedBtn)
         bar.addView(lockBtn)
+        bar.addView(subtitleBtn)
         bar.addView(infoView)
         bar.addView(statusView)
 
@@ -300,6 +351,7 @@ class PlayActivity : AppCompatActivity() {
             showController()
         }
         lockBtn?.setOnClickListener { toggleLock() }
+        subtitleBtn?.setOnClickListener { openSubtitlePicker() }
 
         root.addView(
             bar,
@@ -354,6 +406,13 @@ class PlayActivity : AppCompatActivity() {
         val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
             .format(java.util.Date())
         statusView?.text = "$time · $resolution · $netSpeed"
+    }
+
+    /** 弹幕/字幕跟随播放进度:每秒把 currentPosition 同步给覆盖层。 */
+    private fun syncDanmakuPosition() {
+        val pos = videoView?.currentPosition ?: 0L
+        danmakuView?.setMediaPosition(pos)
+        subtitleView?.update(pos)
     }
 
     /** 播放速度展示:IJK/EXO 返回的 getSpeed 单位与设置一致,统一格式化为 x 倍。 */
@@ -457,6 +516,94 @@ class PlayActivity : AppCompatActivity() {
         // DKPlayer setUrl 内部会释放旧播放器;与旧工程切集行为一致,不要先 release。
         videoView?.setUrl(finalUrl, hdr)
         videoView?.start()
+        loadDanmakuForCurrent()
+    }
+
+    /** 按当前点播标题与集数加载弹幕(对齐旧 DanmuLoadController.check)。 */
+    private fun loadDanmakuForCurrent() {
+        val dm = danmakuView ?: return
+        DanmakuLoader.cancel()
+        dm.stop()
+        // 集数:从当前项名字里抽取数字,抽不到用 1。
+        val episode = extractEpisodeNumber(items.getOrNull(currentIndex)?.name.orEmpty())
+        DanmakuLoader.load(danmuApi, title.ifBlank { items.getOrNull(currentIndex)?.name.orEmpty() }, episode,
+            object : DanmakuLoader.Callback {
+                override fun onXml(xml: String) {
+                    if (isFinishing || danmakuView == null) return
+                    val parsed = try {
+                        com.newtv.core.NativeCore.parseDanmuXml(xml, 0L) ?: "[]"
+                    } catch (_: Throwable) {
+                        "[]"
+                    }
+                    danmakuView?.load(parsed)
+                    danmakuView?.start()
+                }
+                override fun onFailed(reason: String) {
+                    // 无弹幕不影响播放,静默处理(旧项目也是加载失败即关闭弹幕)。
+                }
+            })
+    }
+
+    private fun extractEpisodeNumber(name: String): String {
+        val m = Regex("[0-9]+").find(name) ?: return "1"
+        return m.value
+    }
+
+    /** 打开系统文件选择器挑选外挂字幕(.srt/.ass/.ssa/.vtt)。 */
+    private fun openSubtitlePicker() {
+        try {
+            val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                putExtra(
+                    android.content.Intent.EXTRA_MIME_TYPES,
+                    arrayOf("application/x-subrip", "text/plain", "text/vtt", "application/octet-stream")
+                )
+            }
+            startActivityForResult(intent, requestLoadSubtitle)
+        } catch (t: Throwable) {
+            Toast.makeText(this, "无法打开字幕选择器", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != requestLoadSubtitle || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        try {
+            // 从 Uri 查询展示名(OpenableColumns),失败回退 lastPathSegment。
+            val name = try {
+                val cursor = contentResolver.query(uri, null, null, null, null)
+                cursor?.use {
+                    val idx = it.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0 && it.moveToFirst()) it.getString(idx) else null
+                }
+            } catch (_: Throwable) { null } ?: uri.lastPathSegment.orEmpty()
+            if (!name.contains('.') || !name.substringAfterLast('.').lowercase().let {
+                    it == "srt" || it == "ass" || it == "ssa" || it == "vtt"
+                }) {
+                Toast.makeText(this, "请选择 .srt/.ass/.ssa/.vtt 字幕文件", Toast.LENGTH_SHORT).show()
+                return
+            }
+            val text = contentResolver.openInputStream(uri)?.use { it.bufferedReader(Charsets.UTF_8).readText() }
+                ?: ""
+            var cues = SubtitleEngine.parse(text)
+            // 中文 ASS/SRT 常为 GBK 编码,UTF-8 解析为空时按 GBK 再试。
+            if (cues.isEmpty()) {
+                val gbk = contentResolver.openInputStream(uri)?.use {
+                    it.bufferedReader(java.nio.charset.Charset.forName("GBK")).readText()
+                } ?: ""
+                cues = SubtitleEngine.parse(gbk)
+            }
+            if (cues.isEmpty()) {
+                Toast.makeText(this, "字幕解析失败或内容为空", Toast.LENGTH_SHORT).show()
+                return
+            }
+            subtitleView?.load(cues)
+            Toast.makeText(this, "已加载字幕:${name}", Toast.LENGTH_SHORT).show()
+        } catch (t: Throwable) {
+            Toast.makeText(this, "字幕读取失败:${t.message ?: ""}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     /**
@@ -676,18 +823,23 @@ class PlayActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(statusRunnable)
+        danmakuView?.stop()
         videoView?.pause()
     }
 
     override fun onResume() {
         super.onResume()
         videoView?.resume()
+        danmakuView?.start()
     }
 
     override fun onDestroy() {
         handler.removeCallbacks(retryRunnable)
         handler.removeCallbacks(hideControllerRunnable)
         handler.removeCallbacks(statusRunnable)
+        DanmakuLoader.cancel()
+        danmakuView?.stop()
+        danmakuView = null
         videoView?.release()
         videoView = null
         super.onDestroy()

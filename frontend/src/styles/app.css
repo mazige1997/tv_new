@@ -1114,3 +1114,46 @@ page {
   color: #ffffff;
 }
 
+
+/* ---------- 直播 EPG 节目单 ---------- */
+.epg-panel {
+  margin-top: 16px;
+  padding: 14px 16px;
+  background-color: #111b2e;
+  border-width: 1px;
+  border-color: #334155;
+  border-style: solid;
+  border-radius: 10px;
+}
+
+.epg-panel__title {
+  color: #60a5fa;
+  font-size: 15px;
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+
+.epg-panel__now {
+  color: #f2f6fc;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.epg-panel__next {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.app-root.theme-light .epg-panel {
+  background-color: #eef2ff;
+  border-color: #cbd5e1;
+}
+.app-root.theme-light .epg-panel__now { color: #0f172a; }
+.app-root.theme-light .epg-panel__next { color: #475569; }
+
+/* 弹窗面板:顶部显示,加显著边框便于识别 */
+.settings-sheet {
+  margin-top: 8px;
+  margin-bottom: 16px;
+  border-color: #4da3ff;
+}

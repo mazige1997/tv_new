@@ -693,6 +693,169 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         return arr.toString()
     }
 
+    // ---- 弹幕(旧 DANMU_OPEN / 弹幕地址 / 弹幕搜索) ----
+    // 数据解析全部走 Rust core(JNI 已导出),这里只做字符串透传与网络抓取。
+
+    /** 解析 B 站 XML 弹幕 -> [{p,t},...],startPosition 用于按播放进度过滤。 */
+    @LynxMethod
+    fun parseDanmuXml(xml: String, startPosition: Long): String =
+        NativeCore.parseDanmuXml(xml, startPosition) ?: "[]"
+
+    /** QQ/腾讯 comment JSON -> B 站 XML(转换后交给 parseDanmuXml)。 */
+    @LynxMethod
+    fun commentJsonToXml(body: String): String =
+        NativeCore.commentJsonToXml(body) ?: ""
+
+    /** 弹幕搜索结果(JSON) -> [{name,url,builtIn},...]。 */
+    @LynxMethod
+    fun parseDanmuSearchList(body: String): String =
+        NativeCore.parseDanmuSearchList(body) ?: "[]"
+
+    /** 内置弹幕搜索接口结果 -> [{name,url,builtIn},...],baseUrl 用于补全相对地址。 */
+    @LynxMethod
+    fun parseBuiltinDanmuSearchList(body: String, baseUrl: String): String =
+        NativeCore.parseBuiltinDanmuSearchList(body, baseUrl) ?: "[]"
+
+    /** 从弹幕搜索接口响应中提取弹幕直链。 */
+    @LynxMethod
+    fun parseDanmuUrl(body: String): String =
+        NativeCore.parseDanmuUrl(body) ?: ""
+
+    /** 打开视频网页嗅探页(系统 WebView)。 */
+    @LynxMethod
+    fun openSniffer(url: String) {
+        try {
+            SniffActivity.start(mContext, url)
+        } catch (t: Throwable) {
+            Log.w(TAG, "openSniffer failed: ${t.message}")
+        }
+    }
+
+    /** 通用文本 GET(弹幕 XML/搜索接口/EPG 接口),由 OkHttp 4.9.0 承载。 */
+    @LynxMethod
+    fun httpGet(url: String, timeoutMs: Long): String {
+        if (url.isBlank()) return ""
+        return try {
+            com.github.tvbox.kt.core.net.OkHttp.string(url, if (timeoutMs > 0) timeoutMs else 15000L)
+        } catch (t: Throwable) {
+            Log.w(TAG, "httpGet failed: ${t.message}")
+            ""
+        }
+    }
+
+    /** 带自定义请求头的文本 GET(某些弹幕/EPG 接口需要 UA/Referer)。 */
+    @LynxMethod
+    fun httpGetWithHeaders(url: String, headersJson: String, timeoutMs: Long): String {
+        if (url.isBlank()) return ""
+        return try {
+            val map = HashMap<String, String>()
+            val obj = JSONObject(headersJson)
+            obj.keys().forEach { map[it] = obj.optString(it) }
+            // OkHttp.string 只有 (url,timeout) 与 (url,headers) 两个重载,
+            // 这里用 (url,headers) 版本,超时沿用默认客户端。
+            com.github.tvbox.kt.core.net.OkHttp.string(url, map)
+        } catch (t: Throwable) {
+            Log.w(TAG, "httpGetWithHeaders failed: ${t.message}")
+            ""
+        }
+    }
+
+    // ---- 直播 EPG 电子节目单 ----
+
+    /**
+     * 抓取并解析 EPG。address 支持三种形态(对齐旧 EpgParser.buildEpgUrl):
+     *  1. 含 {name}/{date} 模板 -> 占位替换后请求;
+     *  2. xml 直链 -> 直接请求解析 XMLTV;
+     *  3. 普通 URL -> 追加 ?ch=&date= 后请求,按 JSON/XML 自动识别。
+     * 返回 [{title,start,end,now}] 数组,now=1 表示当前正在播出。
+     */
+    @LynxMethod
+    fun fetchEpg(address: String, channelName: String, date: String): String {
+        if (address.isBlank() || channelName.isBlank()) return "[]"
+        val url = try {
+            when {
+                address.contains("{name}") || address.contains("{date}") ->
+                    address.replace("{name}", java.net.URLEncoder.encode(channelName, "UTF-8"))
+                        .replace("{date}", date)
+                address.lowercase(java.util.Locale.ROOT).substringBefore("?").endsWith(".xml") -> address
+                else -> address + (if (address.contains("?")) "&" else "?") +
+                    "ch=" + java.net.URLEncoder.encode(channelName, "UTF-8") + "&date=" + date
+            }
+        } catch (t: Throwable) {
+            return "[]"
+        }
+        val body = try {
+            com.github.tvbox.kt.core.net.OkHttp.string(url, 12000L)
+        } catch (t: Throwable) {
+            Log.w(TAG, "fetchEpg failed: ${t.message}")
+            return "[]"
+        }
+        if (body.isBlank()) return "[]"
+        return try {
+            if (body.trimStart().startsWith("{") || body.trimStart().startsWith("[")) {
+                parseEpgJson(body)
+            } else {
+                parseEpgXml(body)
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "parse EPG failed: ${t.message}")
+            "[]"
+        }
+    }
+
+    /** JSON EPG:兼容 epg_data/list/data/epg_data 数组的 title/start/end 字段。 */
+    private fun parseEpgJson(body: String): String {
+        val root = JSONObject(body)
+        val arr = root.optJSONArray("epg_data")
+            ?: root.optJSONArray("data")
+            ?: root.optJSONArray("list")
+            ?: root.optJSONObject("data")?.optJSONArray("epg_data")
+            ?: root.optJSONObject("data")?.optJSONArray("list")
+            ?: return "[]"
+        return epgArrayToJson(arr)
+    }
+
+    /** XMLTV EPG:<programme start="..." stop="..."><title>...</title>。 */
+    private fun parseEpgXml(body: String): String {
+        val arr = JSONArray()
+        val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance()
+        factory.isNamespaceAware = false
+        // 关闭外部实体,避免 XXE。
+        try {
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+        } catch (_: Throwable) {}
+        val doc = factory.newDocumentBuilder()
+            .parse(java.io.ByteArrayInputStream(body.toByteArray(Charsets.UTF_8)))
+        val nodes = doc.getElementsByTagName("programme")
+        for (i in 0 until nodes.length) {
+            val el = nodes.item(i) as org.w3c.dom.Element
+            val titleNodes = el.getElementsByTagName("title")
+            val title = if (titleNodes.length > 0) titleNodes.item(0).textContent.trim() else ""
+            if (title.isEmpty()) continue
+            arr.put(JSONObject()
+                .put("title", title)
+                .put("start", el.getAttribute("start"))
+                .put("end", el.getAttribute("stop")))
+        }
+        return arr.toString()
+    }
+
+    /** 统一 [{title,start,end,now}],now 由前端按本地时间判定更稳,这里补 0。 */
+    private fun epgArrayToJson(arr: JSONArray): String {
+        val out = JSONArray()
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            val title = item.optString("title", item.optString("name", ""))
+            if (title.isBlank()) continue
+            out.put(JSONObject()
+                .put("title", title)
+                .put("start", item.optString("start", item.optString("start_time", item.optString("starttime", ""))))
+                .put("end", item.optString("end", item.optString("end_time", item.optString("endtime", ""))))
+                .put("now", 0))
+        }
+        return out.toString()
+    }
+
     companion object {
         private const val TAG = "TvCoreModule"
         private const val PREFS = "newtv_config"
