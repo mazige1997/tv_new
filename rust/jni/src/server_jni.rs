@@ -72,42 +72,44 @@ fn call_bridge(vm: &JavaVM, kind: &str, payload: &str) -> Option<String> {
 }
 
 struct KotlinFetcher {
-    vm: JavaVM,
+    // JAVA_VM 是 static OnceLock,get() 得到的引用自带 'static 生命周期。
+    // JavaVM 不实现 Clone,不能 clone 出 owned 值,直接借用即可。
+    vm: &'static JavaVM,
 }
 
 impl Fetcher for KotlinFetcher {
     fn proxy_do(&self, params: &HashMap<String, String>) -> Option<FetchResult> {
         let payload = params_json(params);
-        let resp = call_bridge(&self.vm, "proxyDo", &payload)?;
+        let resp = call_bridge(self.vm, "proxyDo", &payload)?;
         FetchResult::from_json(&resp)
     }
 
     fn proxy_go(&self, params: &HashMap<String, String>) -> Option<FetchResult> {
         let payload = params_json(params);
-        let resp = call_bridge(&self.vm, "proxyGo", &payload)?;
+        let resp = call_bridge(self.vm, "proxyGo", &payload)?;
         FetchResult::from_json(&resp)
     }
 
     fn dns_query(&self, name: &str) -> Option<Vec<u8>> {
-        let resp = call_bridge(&self.vm, "dnsQuery", name)?;
+        let resp = call_bridge(self.vm, "dnsQuery", name)?;
         let v: serde_json::Value = serde_json::from_str(&resp).ok()?;
         let b64 = v.get("body")?.as_str()?;
         tvbox_core::crypto::base64_decode(b64)
     }
 
     fn on_push(&self, url: &str) {
-        let _ = call_bridge(&self.vm, "push", url);
+        let _ = call_bridge(self.vm, "push", url);
     }
 
     fn on_action(&self, action: &str, params: &HashMap<String, String>) {
         let mut payload = params_json(params);
         // action 名塞进 payload,避免多一个 JNI 参数
         payload = format!("{{\"action\":{},\"params\":{}}}", json_quote(action), payload);
-        let _ = call_bridge(&self.vm, "action", &payload);
+        let _ = call_bridge(self.vm, "action", &payload);
     }
 
     fn media_info(&self) -> Option<String> {
-        call_bridge(&self.vm, "media", "")
+        call_bridge(self.vm, "media", "")
     }
 }
 
@@ -173,7 +175,7 @@ pub extern "system" fn Java_com_newtv_core_NativeCore_startServer(
     let bridge_class = to_rust(&mut env, &bridge_class);
 
     let result = std::panic::catch_unwind(|| {
-        let vm = JAVA_VM.get()?.clone();
+        let vm = JAVA_VM.get()?;
         // find_class 需要斜杠形式(com/newtv/app/ServerBridge),兼容点分输入。
         let _ = BRIDGE_CLASS.set(bridge_class.replace('.', "/"));
 
@@ -197,7 +199,8 @@ pub extern "system" fn Java_com_newtv_core_NativeCore_startServer(
         *slot = Some(server);
         Some(bound)
     });
-    result.flatten().unwrap_or(0)
+    // Result::flatten 在部分 stable 版本仍不稳定,用两次 unwrap_or 等价展开。
+    result.unwrap_or(None).unwrap_or(0)
 }
 
 /// 停止服务。
