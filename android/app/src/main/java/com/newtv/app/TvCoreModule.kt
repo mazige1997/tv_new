@@ -1,7 +1,10 @@
 package com.newtv.app
 
+import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.util.Log
 import com.lynx.jsbridge.LynxMethod
 import com.lynx.jsbridge.LynxModule
@@ -20,6 +23,30 @@ class TvCoreModule(context: Context) : LynxModule(context) {
 
     @LynxMethod
     fun getRustAvailable(): Boolean = NativeCore.available
+
+    /**
+     * 运行时设备形态:同一个 APK 在手机和电视上都用这份 UI。
+     * TV 判定优先用系统 feature/uiMode,平板无触摸且大屏也按 TV 处理。
+     * JS 侧据此加 form-tv / form-mobile 根 class,再结合 CSS media query 做响应式布局。
+     */
+    @LynxMethod
+    fun getDeviceProfile(): String {
+        val config = mContext.resources.configuration
+        val uiMode = mContext.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
+        val largeNoTouch = config.touchscreen == Configuration.TOUCHSCREEN_NOTOUCH &&
+            (config.screenLayout and Configuration.SCREENLAYOUT_SIZE_MASK) >= Configuration.SCREENLAYOUT_SIZE_LARGE
+        val isTv = mContext.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION) ||
+            uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+            largeNoTouch
+        return JSONObject()
+            .put("form", if (isTv) "tv" else "mobile")
+            .put("isTv", isTv)
+            .put("touchscreen", config.touchscreen != Configuration.TOUCHSCREEN_NOTOUCH)
+            .put("widthDp", config.screenWidthDp)
+            .put("heightDp", config.screenHeightDp)
+            .put("density", mContext.resources.displayMetrics.density.toDouble())
+            .toString()
+    }
 
     @LynxMethod
     fun md5Hex(input: String): String {

@@ -1,7 +1,7 @@
 name: Build New TV (Lynx + Rust)
 
 on:
-  # 推送 v* 标签时自动创建 GitHub Release 并上传 4 个 APK;
+  # 推送 v* 标签时自动创建 GitHub Release 并上传 2 个 ABI APK;
   # 推分支时也会跑构建,以 v<run number> 发布为 prerelease。
   push:
     branches: [main, master]
@@ -135,12 +135,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: newtv-release-apk
-          # 4 个 flavor 变体:apk/<mode><abi>/release/*.apk,递归收集全部。
+          # 只按 ABI 拆 2 个 APK,手机/TV 共用同一份 UI。
           path: android/app/build/outputs/apk/**/release/*.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: 创建/更新 GitHub Release 并上传 4 个 APK
+      - name: 创建/更新 GitHub Release 并上传 2 个 ABI APK
         uses: softprops/action-gh-release@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -151,7 +151,5 @@ jobs:
           overwrite_files: true
           fail_on_unmatched_files: true
           files: |
-            android/app/build/outputs/apk/tvArm64/release/*.apk
-            android/app/build/outputs/apk/tvV7a/release/*.apk
-            android/app/build/outputs/apk/mobileArm64/release/*.apk
-            android/app/build/outputs/apk/mobileV7a/release/*.apk
+            android/app/build/outputs/apk/arm64/release/*.apk
+            android/app/build/outputs/apk/v7a/release/*.apk

@@ -7,6 +7,8 @@ declare global {
     TvCoreModule: {
       /** Rust 是否成功加载;false 时 Kotlin 侧提供纯 Java 兜底实现 */
       getRustAvailable(): boolean;
+      /** 运行时设备形态 JSON:{form,isTv,touchscreen,widthDp,heightDp,density} */
+      getDeviceProfile(): string | null;
       md5Hex(input: string): string | null;
       joinUrl(parent: string, child: string): string | null;
       /** 直播源解析,返回 JSON 数组字符串 */

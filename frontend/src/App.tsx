@@ -8,8 +8,8 @@ import { HomePage } from './pages/HomePage.js';
 import { LivePage } from './pages/LivePage.js';
 import { SearchPage } from './pages/SearchPage.js';
 import { SettingsPage } from './pages/SettingsPage.js';
-import { parseVodList } from './types.js';
-import type { AppConfig, MediaItem, SiteInfo } from './types.js';
+import { defaultDeviceProfile, parseVodList } from './types.js';
+import type { AppConfig, DeviceProfile, MediaItem, SiteInfo } from './types.js';
 
 type Tab = 'home' | 'live' | 'search' | 'settings';
 
@@ -27,8 +27,12 @@ export function App() {
   const [config, setConfig] = useState<AppConfig>({});
   const [sites, setSites] = useState<SiteInfo[]>([]);
   const [currentSite, setCurrentSite] = useState<string>('');
+  const [profile, setProfile] = useState<DeviceProfile>(defaultDeviceProfile());
 
   useEffect(() => {
+    // 同一 APK 运行时判断形态:TV 保留遥控器焦点布局,手机切换紧凑触控布局。
+    setProfile(nativeCore.getDeviceProfile());
+
     const cfg = nativeCore.getConfig();
     setConfig(cfg);
 
@@ -81,7 +85,7 @@ export function App() {
   };
 
   return (
-    <page className="app-root">
+    <page className={`app-root form-${profile.form}`}>
       <view className="shell">
         <view className="nav-rail">
           <text className="brand">NEW TV</text>

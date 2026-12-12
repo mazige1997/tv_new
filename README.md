@@ -64,32 +64,32 @@ cargo test -p tvbox-core --release --locked
 
 # 3) Android APK(需 JDK21 / Android SDK 37.2 / NDK 25.2.9519653 / Rust Android targets)
 cd E:/new_tv/android
-./gradlew assembleRelease       # 一次产出 4 个变体 APK
-./gradlew assembleTvArm64Release  # 也可单独构建某一个
+./gradlew assembleRelease       # 一次产出 2 个 ABI APK
+./gradlew assembleArm64Release  # 也可单独构建某一个
 ```
 
-产出 4 个变体 APK(`mode` × `abi` 两个 flavor 维度),位于
-`app/build/outputs/apk/<variant>/release/`:
+产出 2 个 ABI APK,位于 `app/build/outputs/apk/<variant>/release/`:
 
 | 变体 | applicationId | ABI | 文件名 |
 |---|---|---|---|
-| tvArm64 | com.newtv.app | arm64-v8a(64位) | `NewTV_tv_release-lynx-arm64-v8a.apk` |
-| tvV7a | com.newtv.app | armeabi-v7a(32位) | `NewTV_tv_release-lynx-armeabi-v7a.apk` |
-| mobileArm64 | com.newtv.app.mobile | arm64-v8a(64位) | `NewTV_mobile_release-lynx-arm64-v8a.apk` |
-| mobileV7a | com.newtv.app.mobile | armeabi-v7a(32位) | `NewTV_mobile_release-lynx-armeabi-v7a.apk` |
+| arm64 | com.newtv.app | arm64-v8a(64位) | `NewTV_release-lynx-arm64-v8a.apk` |
+| v7a | com.newtv.app | armeabi-v7a(32位) | `NewTV_release-lynx-armeabi-v7a.apk` |
 
-- **tv / mobile**:共用同一份代码与 Lynx bundle,仅区分 applicationId(可共存安装)、
-  应用名称、屏幕方向(tv 锁横屏 / mobile 自适应)、TV launcher 入口(仅 tv 有 LEANBACK),
-  以及 `BuildConfig.DEVICE_FORM`。
-- **arm64 / v7a**:通过 `ndk.abiFilters` 每包只打一份 Rust so(不采用 `splits.abi`,
-  因其只拆 `lib/<abi>` 而 assets 会双份共享);同时注入 `BuildConfig.PACKAGED_ABI`。
+- **mobile / TV 不拆包**:两个 APK 共用同一个 applicationId、同一份代码与 Lynx bundle。
+  Manifest 同时保留 `LAUNCHER` 与 `LEANBACK_LAUNCHER`,且不锁屏幕方向;运行时由
+  `TvCoreModule.getDeviceProfile()` 判定设备形态,前端给根元素加 `form-tv` /
+  `form-mobile` class,配合 CSS media query 切换遥控器焦点布局与手机触控布局。
+- **arm64 / v7a**:只按 ABI 区分,通过 `ndk.abiFilters` 每包只打一份 Rust so
+  (不采用 `splits.abi`,因其只拆 `lib/<abi>` 而 assets 会双份共享)。
+- **图标与签名**:图标沿用旧工程的 `app_icon.png`(tvbox 图标);Release 使用仓库内的
+  `app/keystore/newtv-release.jks`,口令公开在 `build.gradle.kts`,便于覆盖安装与复现构建。
 
 Gradle 的 `prepareLynxBundle` 任务会自动把 `frontend/dist/main.lynx.bundle` 拷进
 `app/src/main/assets/`;`buildRustCore` 会用 NDK clang 交叉编译两个 ABI 并校验 JNI 导出符号。
 
 ### CI 与 Release 发布
 
-CI 每次构建把 4 个 APK 作为 workflow artifact(`newtv-release-apk`)上传,并同时发布到
+CI 每次构建把 2 个 ABI APK 作为 workflow artifact(`newtv-release-apk`)上传,并同时发布到
 **GitHub Releases**(`softprops/action-gh-release@v2`),规则与旧工程一致:
 
 - 推送 `v*` 标签 → 创建正式 Release,标签名即 tag(如 `v0.2.0-lynx`);
@@ -111,7 +111,7 @@ ReactLynx 组件
 ```
 
 已打通的方法:
-- 基础/Rust:`getRustAvailable / md5Hex / joinUrl / parseLive / decodeConfig /
+- 基础/Rust:`getRustAvailable / getDeviceProfile / md5Hex / joinUrl / parseLive / decodeConfig /
   purifyM3u8 / getAppConfig / saveAppConfig / exitApp`
 - spider 站点数据:`loadSites / loadConfigText / hasSites / getSites /
   homeContent / homeVideoContent / categoryContent / detailContent / searchContent /

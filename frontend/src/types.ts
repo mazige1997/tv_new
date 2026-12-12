@@ -116,6 +116,28 @@ export interface AppConfig {
   player?: string;
 }
 
+/** 原生上报的运行时设备形态,用于单 APK 的 mobile/TV 自适应。 */
+export interface DeviceProfile {
+  form: 'tv' | 'mobile';
+  isTv: boolean;
+  touchscreen: boolean;
+  widthDp: number;
+  heightDp: number;
+  density: number;
+}
+
+export function defaultDeviceProfile(): DeviceProfile {
+  return {
+    // 取不到原生信息时按手机处理,窄屏布局在两种设备上都可用。
+    form: 'mobile',
+    isTv: false,
+    touchscreen: true,
+    widthDp: 0,
+    heightDp: 0,
+    density: 1,
+  };
+}
+
 export function parseJson<T>(raw: string | null | undefined, fallback: T): T {
   if (!raw) return fallback;
   try {

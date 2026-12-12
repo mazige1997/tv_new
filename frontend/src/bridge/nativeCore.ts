@@ -1,5 +1,5 @@
-import type { AppConfig, LiveChannel, MediaItem, SiteInfo } from '../types.js';
-import { parseJson } from '../types.js';
+import type { AppConfig, DeviceProfile, LiveChannel, MediaItem, SiteInfo } from '../types.js';
+import { defaultDeviceProfile, parseJson } from '../types.js';
 
 /**
  * JS -> Native -> Rust 的唯一入口。UI 层不直接碰 NativeModules,
@@ -12,6 +12,21 @@ export const nativeCore = {
     } catch {
       return false;
     }
+  },
+
+  /** 运行时设备形态(单 APK mobile/TV 自适应的依据)。 */
+  getDeviceProfile(): DeviceProfile {
+    const profile = parseJson<Partial<DeviceProfile>>(callString('getDeviceProfile'), {});
+    const base = defaultDeviceProfile();
+    const form = profile.form === 'tv' || profile.isTv === true ? 'tv' : 'mobile';
+    return {
+      form,
+      isTv: form === 'tv',
+      touchscreen: profile.touchscreen ?? base.touchscreen,
+      widthDp: profile.widthDp ?? base.widthDp,
+      heightDp: profile.heightDp ?? base.heightDp,
+      density: profile.density ?? base.density,
+    };
   },
 
   md5(input: string): string {
