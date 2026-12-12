@@ -62,13 +62,31 @@ npm run build          # 产出 dist/main.lynx.bundle
 cd E:/new_tv/rust
 cargo test -p tvbox-core --release --locked
 
-# 3) Android APK(需 JDK21 / Android SDK 35 / NDK 25.2.9519653 / Rust Android targets)
+# 3) Android APK(需 JDK21 / Android SDK 37.2 / NDK 25.2.9519653 / Rust Android targets)
 cd E:/new_tv/android
-./gradlew assembleRelease
+./gradlew assembleRelease       # 一次产出 4 个变体 APK
+./gradlew assembleTvArm64Release  # 也可单独构建某一个
 ```
+
+产出 4 个变体 APK(`mode` × `abi` 两个 flavor 维度),位于
+`app/build/outputs/apk/<variant>/release/`:
+
+| 变体 | applicationId | ABI | 文件名 |
+|---|---|---|---|
+| tvArm64 | com.newtv.app | arm64-v8a(64位) | `NewTV_tv_release-lynx-arm64-v8a.apk` |
+| tvV7a | com.newtv.app | armeabi-v7a(32位) | `NewTV_tv_release-lynx-armeabi-v7a.apk` |
+| mobileArm64 | com.newtv.app.mobile | arm64-v8a(64位) | `NewTV_mobile_release-lynx-arm64-v8a.apk` |
+| mobileV7a | com.newtv.app.mobile | armeabi-v7a(32位) | `NewTV_mobile_release-lynx-armeabi-v7a.apk` |
+
+- **tv / mobile**:共用同一份代码与 Lynx bundle,仅区分 applicationId(可共存安装)、
+  应用名称、屏幕方向(tv 锁横屏 / mobile 自适应)、TV launcher 入口(仅 tv 有 LEANBACK),
+  以及 `BuildConfig.DEVICE_FORM`。
+- **arm64 / v7a**:通过 `ndk.abiFilters` 每包只打一份 Rust so(不采用 `splits.abi`,
+  因其只拆 `lib/<abi>` 而 assets 会双份共享);同时注入 `BuildConfig.PACKAGED_ABI`。
 
 Gradle 的 `prepareLynxBundle` 任务会自动把 `frontend/dist/main.lynx.bundle` 拷进
 `app/src/main/assets/`;`buildRustCore` 会用 NDK clang 交叉编译两个 ABI 并校验 JNI 导出符号。
+CI 产物上传用通配 `apk/**/release/*.apk` 收集全部 4 个。
 
 ## API 与数据流
 

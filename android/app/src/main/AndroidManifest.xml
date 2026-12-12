@@ -12,7 +12,7 @@
     <application
         android:name=".TvApplication"
         android:allowBackup="true"
-        android:label="New TV"
+        android:label="${appLabel}"
         android:usesCleartextTraffic="true"
         android:theme="@style/AppTheme">
 
@@ -20,11 +20,11 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:screenOrientation="landscape">
+            android:screenOrientation="${screenOrientation}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+                <category android:name="${leanbackCategory}" />
             </intent-filter>
         </activity>
 
@@ -33,7 +33,7 @@
             android:name=".PlayActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden"
-            android:screenOrientation="landscape"
+            android:screenOrientation="${screenOrientation}"
             android:theme="@style/AppTheme" />
     </application>
 </manifest>

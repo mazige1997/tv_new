@@ -130,12 +130,55 @@ android {
     }
 
     defaultConfig {
+        // applicationId 由 mode flavor 决定(tv/mobile 可共存安装),此处为 tv 基线。
         applicationId = "com.newtv.app"
         minSdk = 24                                   // :player AAR(media3 1.11.1) 要求 minSdk>=24,与旧工程一致
         targetSdk = 28
         versionCode = 1
         versionName = "0.1.0-lynx"
         ndkVersion = "25.2.9519653"
+        // manifest 占位符默认值(tv 基线);mode flavor 会覆盖。
+        manifestPlaceholders["appLabel"] = "New TV"
+        manifestPlaceholders["screenOrientation"] = "landscape"
+        manifestPlaceholders["leanbackCategory"] = "android.intent.category.LEANBACK_LAUNCHER"
+    }
+
+    // 4 个构建变体:mode(tv/mobile) × abi(arm64/v7a)。
+    // 参照旧工程 flavor 维度方案(不用 splits.abi:那样 assets 会双份共享且无法按 mode 区分)。
+    flavorDimensions += listOf("mode", "abi")
+    productFlavors {
+        create("tv") {
+            dimension = "mode"
+            applicationId = "com.newtv.app"
+            manifestPlaceholders += mapOf(
+                "appLabel" to "New TV",
+                "screenOrientation" to "landscape",
+                "leanbackCategory" to "android.intent.category.LEANBACK_LAUNCHER"
+            )
+            buildConfigField("String", "DEVICE_FORM", "\"tv\"")
+        }
+        create("mobile") {
+            dimension = "mode"
+            applicationId = "com.newtv.app.mobile"     // 与 tv 共存安装
+            versionNameSuffix = "-mobile"
+            manifestPlaceholders += mapOf(
+                "appLabel" to "New TV Mobile",
+                "screenOrientation" to "unspecified",
+                // 替换为无害的 DEFAULT,等效于从 TV launcher 移除 LEANBACK 入口。
+                "leanbackCategory" to "android.intent.category.DEFAULT"
+            )
+            buildConfigField("String", "DEVICE_FORM", "\"mobile\"")
+        }
+        create("arm64") {
+            dimension = "abi"
+            ndk { abiFilters += listOf("arm64-v8a") }
+            buildConfigField("String", "PACKAGED_ABI", "\"arm64-v8a\"")
+        }
+        create("v7a") {
+            dimension = "abi"
+            ndk { abiFilters += listOf("armeabi-v7a") }
+            buildConfigField("String", "PACKAGED_ABI", "\"armeabi-v7a\"")
+        }
     }
 
     buildTypes {
@@ -153,6 +196,11 @@ android {
         abortOnError = false
     }
 
+    // flavor 用了 buildConfigField(DEVICE_FORM/PACKAGED_ABI),AGP 9 默认不生成 BuildConfig。
+    buildFeatures {
+        buildConfig = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -167,6 +215,18 @@ android {
     packaging {
         jniLibs {
             pickFirsts += listOf("lib/*/libc++_shared.so")
+        }
+    }
+
+    // 4 个变体输出易识别的文件名,便于上传与分发。
+    applicationVariants.configureEach {
+        val variant = this
+        outputs.configureEach {
+            (this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl)?.let { impl ->
+                val mode = if (variant.flavorName.startsWith("mobile")) "mobile" else "tv"
+                val abi = if (variant.flavorName.contains("Arm64")) "arm64-v8a" else "armeabi-v7a"
+                impl.outputFileName = "NewTV_${mode}_${variant.buildType.name}-lynx-${abi}.apk"
+            }
         }
     }
 }

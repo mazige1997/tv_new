@@ -111,5 +111,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: newtv-release-apk
-          path: android/app/build/outputs/apk/release/*.apk
+          # 4 个 flavor 变体:apk/<mode><abi>/release/*.apk,递归收集全部。
+          path: android/app/build/outputs/apk/**/release/*.apk
           if-no-files-found: error
