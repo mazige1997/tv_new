@@ -1,0 +1,26 @@
+{
+  "name": "new-tv-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "build": "rspeedy build",
+    "dev": "rspeedy dev",
+    "preview": "rspeedy preview",
+    "typecheck": "tsc -b"
+  },
+  "dependencies": {
+    "@lynx-js/react": "^0.130.0"
+  },
+  "devDependencies": {
+    "@lynx-js/qrcode-rsbuild-plugin": "^0.7.5",
+    "@lynx-js/react-rsbuild-plugin": "^0.22.7",
+    "@lynx-js/rspeedy": "^0.19.3",
+    "@lynx-js/types": "^4.4.2",
+    "@rsbuild/plugin-type-check": "^1.6.1",
+    "typescript": "^5.9.3"
+  }
+}

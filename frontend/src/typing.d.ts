@@ -1,0 +1,51 @@
+/**
+ * ReactLynx 全局类型:宿主通过 LynxEnv.registerModule("TvCoreModule", ...) 注入。
+ * 所有方法最终落到 Rust core (libnewtv_core.so) 的 JNI 入口,详见 android/.../TvCoreModule.kt。
+ */
+declare global {
+  interface NativeModulesMap {
+    TvCoreModule: {
+      /** Rust 是否成功加载;false 时 Kotlin 侧提供纯 Java 兜底实现 */
+      getRustAvailable(): boolean;
+      md5Hex(input: string): string | null;
+      joinUrl(parent: string, child: string): string | null;
+      /** 直播源解析,返回 JSON 数组字符串 */
+      parseLive(text: string): string | null;
+      /** 从 URL 拉取直播源并解析,返回分组 JSON 数组字符串 */
+      fetchLive(url: string): string | null;
+      /** 配置解码(AES/2423),返回明文配置 JSON */
+      decodeConfig(body: string, key: string | null): string | null;
+      /** M3U8 去广告,返回 {content, removedAds} */
+      purifyM3u8(tsUrlPre: string, content: string, adsJson: string): string | null;
+      /** 应用配置(JSON 字符串),未配置时返回 "{}" */
+      getAppConfig(): string;
+      saveAppConfig(json: string): boolean;
+      /** 首屏推荐数据(JSON 字符串):{demo:boolean, content:...} */
+      getRecommendList(): string;
+      // ---- spider 站点数据 ----
+      /** 从订阅 URL 拉取配置并返回站点数 */
+      loadSites(apiUrl: string, configKey: string | null): number;
+      /** 直接加载配置文本并返回站点数 */
+      loadConfigText(configText: string, configKey: string | null): number;
+      hasSites(): boolean;
+      /** 站点列表 JSON 数组字符串 */
+      getSites(): string;
+      homeContent(key: string, filter: boolean): string;
+      homeVideoContent(key: string): string;
+      categoryContent(key: string, tid: string, page: string, filter: boolean, extend: string): string;
+      detailContent(key: string, ids: string): string;
+      searchContent(key: string, keyword: string, quick: boolean, page: string): string;
+      playerContent(key: string, flag: string, id: string, vipFlags: string): string;
+      /** 打开原生播放器(复用 player 模块) */
+      openPlayer(url: string, title: string): void;
+      /** 打开原生播放器(带请求头与 parse 标记) */
+      openPlayerEx(url: string, title: string, headers: string, parse: string): void;
+      /** 退出应用/返回桌面,供 TV 遥控器返回键使用 */
+      exitApp(): void;
+    };
+  }
+
+  const NativeModules: NativeModulesMap;
+}
+
+export {};

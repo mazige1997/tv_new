@@ -1,0 +1,470 @@
+page {
+  background-color: #0d1117;
+  color: #f2f6fc;
+  font-size: 16px;
+}
+
+.app-root {
+  width: 100%;
+  height: 100%;
+}
+
+.shell {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+}
+
+.nav-rail {
+  width: 160px;
+  background-color: #111827;
+  padding: 24px 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.brand {
+  color: #4da3ff;
+  font-size: 22px;
+  font-weight: bold;
+  margin-bottom: 32px;
+}
+
+.nav-item {
+  padding: 14px 18px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+}
+
+.nav-item__text {
+  color: #c6d0dc;
+  font-size: 18px;
+}
+
+.nav-item.is-active {
+  background-color: #1d4ed8;
+}
+
+.nav-item.is-active .nav-item__text {
+  color: #ffffff;
+}
+
+.nav-rail__footer {
+  margin-top: auto;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.content {
+  flex: 1;
+  padding: 24px 32px;
+  overflow-y: auto;
+}
+
+.page {
+  width: 100%;
+}
+
+.page-title {
+  font-size: 30px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+/* ---------- TV 焦点:由 Lynx focus engine + :focus 驱动 ---------- */
+.tv-focusable {
+  border-width: 3px;
+  border-color: transparent;
+  border-style: solid;
+}
+
+.tv-focusable:focus,
+.tv-focusable.is-focused {
+  border-color: #60a5fa;
+  background-color: #1e3a5f;
+}
+
+.tv-focusable:focus .nav-item__text,
+.tv-focusable:focus .media-card__title,
+.tv-focusable:focus .channel-card__name {
+  color: #ffffff;
+}
+
+/* ---------- 首页 ---------- */
+.hero {
+  height: 320px;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 24px;
+  justify-content: flex-end;
+}
+
+.hero__bg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.hero__scrim {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.55);
+}
+
+.hero__content {
+  padding: 28px;
+}
+
+.hero__title {
+  font-size: 38px;
+  font-weight: bold;
+  color: #ffffff;
+}
+
+.hero__desc {
+  font-size: 16px;
+  color: #d5deeb;
+  margin-top: 10px;
+  margin-bottom: 18px;
+}
+
+.hero__play {
+  padding: 12px 28px;
+  border-radius: 24px;
+  background-color: #2563eb;
+  align-self: flex-start;
+}
+
+.hero__play-text {
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.section-title {
+  font-size: 22px;
+  font-weight: bold;
+  margin-bottom: 14px;
+}
+
+.media-row {
+  margin-bottom: 28px;
+}
+
+.media-row__list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.media-card {
+  width: 190px;
+  margin-right: 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background-color: #161e2b;
+  overflow: hidden;
+}
+
+.media-card__poster {
+  width: 190px;
+  height: 270px;
+}
+
+.media-card__meta {
+  padding: 10px;
+}
+
+.media-card__title {
+  font-size: 16px;
+  color: #e8eef7;
+}
+
+.media-card__sub {
+  font-size: 13px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+/* ---------- 直播 ---------- */
+.live-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.pill {
+  padding: 8px 18px;
+  border-radius: 20px;
+  background-color: #1f2937;
+  margin-right: 12px;
+  margin-bottom: 10px;
+}
+
+.pill__text {
+  color: #dbe4f0;
+  font-size: 15px;
+}
+
+.channel-grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.channel-card {
+  width: 210px;
+  padding: 18px;
+  margin-right: 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background-color: #161e2b;
+}
+
+.channel-card.is-active {
+  background-color: #1e3a5f;
+}
+
+.channel-card__name {
+  font-size: 19px;
+  color: #ffffff;
+}
+
+.channel-card__group {
+  color: #94a3b8;
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.live-source {
+  color: #64748b;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+
+.live-lines {
+  background-color: #0f172a;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 18px;
+}
+
+.live-lines__title {
+  color: #f8fafc;
+  font-size: 17px;
+  font-weight: bold;
+  margin-bottom: 12px;
+}
+
+.live-lines__list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.line-chip {
+  padding: 8px 16px;
+  margin-right: 10px;
+  margin-bottom: 8px;
+  border-radius: 20px;
+  background-color: #1e293b;
+}
+
+.line-chip:focus {
+  background-color: #3b82f6;
+}
+
+.line-chip__text {
+  color: #f8fafc;
+  font-size: 15px;
+}
+
+.empty-hint {
+  color: #94a3b8;
+  font-size: 15px;
+  margin-top: 16px;
+}
+
+/* ---------- 搜索 ---------- */
+.search-bar {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: 20px;
+}
+
+.search-input {
+  flex: 1;
+  height: 46px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background-color: #1f2937;
+  color: #ffffff;
+  font-size: 17px;
+  margin-right: 12px;
+}
+
+.search-button {
+  padding: 10px 24px;
+  border-radius: 10px;
+  background-color: #2563eb;
+}
+
+.search-button__text {
+  color: #ffffff;
+  font-size: 17px;
+}
+
+.search-results {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+/* ---------- 设置 ---------- */
+.setting-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background-color: #161e2b;
+}
+
+.setting-label {
+  width: 130px;
+  font-size: 17px;
+  color: #dbe4f0;
+}
+
+.setting-input {
+  flex: 1;
+  height: 42px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: #1f2937;
+  color: #ffffff;
+  font-size: 16px;
+  margin-right: 12px;
+}
+
+.setting-value {
+  color: #60a5fa;
+  font-size: 15px;
+}
+
+.save-button {
+  padding: 12px 30px;
+  border-radius: 10px;
+  background-color: #2563eb;
+  margin-top: 16px;
+  align-self: flex-start;
+}
+
+.save-button__text {
+  color: #ffffff;
+  font-size: 17px;
+}
+
+.save-hint {
+  color: #4ade80;
+  font-size: 15px;
+  margin-top: 10px;
+}
+
+.rust-hint {
+  color: #94a3b8;
+  font-size: 14px;
+  margin-top: 20px;
+}
+
+/* ---------- 详情 ---------- */
+.detail__banner {
+  display: flex;
+  flex-direction: row;
+}
+
+.detail__poster {
+  width: 280px;
+  height: 400px;
+  border-radius: 14px;
+  margin-right: 28px;
+}
+
+.detail__info {
+  flex: 1;
+}
+
+.detail__title {
+  font-size: 34px;
+  font-weight: bold;
+}
+
+.detail__meta {
+  color: #94a3b8;
+  font-size: 16px;
+  margin-top: 10px;
+}
+
+.detail__desc {
+  color: #cbd5e1;
+  font-size: 16px;
+  margin-top: 18px;
+}
+
+.detail__actions {
+  display: flex;
+  flex-direction: row;
+  margin-top: 24px;
+}
+
+/* ---- 站点切换 ---- */
+.site-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.site-bar__label {
+  color: #94a3b8;
+  font-size: 15px;
+  margin-right: 14px;
+}
+
+.site-bar__list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.site-chip {
+  padding: 8px 16px;
+  margin-right: 10px;
+  margin-bottom: 8px;
+  border-radius: 20px;
+  background-color: #1e293b;
+}
+
+.site-chip:focus {
+  background-color: #3b82f6;
+}
+
+.site-chip--active {
+  background-color: #2563eb;
+}
+
+.site-chip__text {
+  color: #f8fafc;
+  font-size: 15px;
+}
+
+.search-hint {
+  color: #64748b;
+  font-size: 14px;
+  margin-top: 16px;
+}

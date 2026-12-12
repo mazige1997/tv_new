@@ -1,0 +1,59 @@
+package com.newtv.app
+
+import android.os.Bundle
+import android.util.Log
+import android.view.ViewGroup
+import androidx.appcompat.app.AppCompatActivity
+import com.lynx.tasm.LynxLoadMeta
+import com.lynx.tasm.LynxView
+import com.lynx.tasm.LynxViewBuilder
+import com.lynx.tasm.LynxViewClient
+
+class MainActivity : AppCompatActivity() {
+
+    private var lynxView: LynxView? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val view = LynxViewBuilder()
+            .setTemplateProvider(AssetsTemplateProvider(this))
+            .build(this)
+            .also { lynxView = it }
+
+        view.addLynxViewClient(object : LynxViewClient() {
+            override fun onLoadFailed(message: String?) {
+                Log.e(TAG, "Lynx template load failed: $message")
+            }
+        })
+
+        setContentView(
+            view,
+            ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        val meta = LynxLoadMeta.Builder().apply {
+            setUrl("main.lynx.bundle")
+        }.build()
+        view.loadTemplate(meta)
+    }
+
+    override fun onDestroy() {
+        lynxView?.destroy()
+        lynxView = null
+        super.onDestroy()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        // TV 上返回键优先退出到桌面,避免 LynxView 持有导致黑屏
+        moveTaskToBack(true)
+    }
+
+    companion object {
+        private const val TAG = "MainActivity"
+    }
+}

@@ -1,0 +1,13 @@
+node_modules/
+frontend/dist/
+frontend/.rspeedy/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+rust/target/
+android/build/rust/
+android/build/rust-target/
+*.iml
+.idea/
+.DS_Store

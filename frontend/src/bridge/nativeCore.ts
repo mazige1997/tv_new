@@ -1,0 +1,149 @@
+import type { AppConfig, LiveChannel, MediaItem, SiteInfo } from '../types.js';
+import { parseJson } from '../types.js';
+
+/**
+ * JS -> Native -> Rust 的唯一入口。UI 层不直接碰 NativeModules,
+ * 便于后续把实现换成 Web 预览的 mock。
+ */
+export const nativeCore = {
+  rustAvailable(): boolean {
+    try {
+      return NativeModules.TvCoreModule.getRustAvailable();
+    } catch {
+      return false;
+    }
+  },
+
+  md5(input: string): string {
+    return callString('md5Hex', input) ?? '';
+  },
+
+  joinUrl(parent: string, child: string): string {
+    return callString('joinUrl', parent, child) ?? child;
+  },
+
+  parseLive(text: string): LiveChannel[] {
+    return parseJson<LiveChannel[]>(callString('parseLive', text), []);
+  },
+
+  /** 从 URL 拉取并解析直播源,返回原始分组 JSON(由 parseLiveGroups 展平)。 */
+  fetchLive(url: string): string {
+    return callString('fetchLive', url) ?? '[]';
+  },
+
+  decodeConfig(body: string, key: string | null = null): string {
+    return callString('decodeConfig', body, key) ?? '';
+  },
+
+  purifyM3u8(tsUrlPre: string, content: string, adsJson = ''): string {
+    return callString('purifyM3u8', tsUrlPre, content, adsJson) ?? content;
+  },
+
+  getConfig(): AppConfig {
+    return parseJson<AppConfig>(callString('getAppConfig'), {});
+  },
+
+  saveConfig(config: AppConfig): boolean {
+    try {
+      return NativeModules.TvCoreModule.saveAppConfig(JSON.stringify(config));
+    } catch {
+      return false;
+    }
+  },
+
+  /** 首屏推荐:{demo, content}。content 在 demo 时为数组,真实时为 spider 首页 JSON。 */
+  getRecommend(): { demo: boolean; content: unknown } {
+    return parseJson<{ demo: boolean; content: unknown }>(callString('getRecommendList'), {
+      demo: true,
+      content: [],
+    });
+  },
+
+  // ---- spider 站点数据 ----
+  loadSites(apiUrl: string, configKey: string | null = null): number {
+    try {
+      return NativeModules.TvCoreModule.loadSites(apiUrl, configKey);
+    } catch (e) {
+      console.error('TvCoreModule.loadSites failed', e);
+      return 0;
+    }
+  },
+
+  loadConfigText(configText: string, configKey: string | null = null): number {
+    try {
+      return NativeModules.TvCoreModule.loadConfigText(configText, configKey);
+    } catch (e) {
+      console.error('TvCoreModule.loadConfigText failed', e);
+      return 0;
+    }
+  },
+
+  hasSites(): boolean {
+    try {
+      return NativeModules.TvCoreModule.hasSites();
+    } catch {
+      return false;
+    }
+  },
+
+  getSites(): SiteInfo[] {
+    return parseJson<SiteInfo[]>(callString('getSites'), []);
+  },
+
+  homeContent(key: string, filter = false): string {
+    return callString('homeContent', key, filter) ?? '';
+  },
+
+  homeVideoContent(key: string): string {
+    return callString('homeVideoContent', key) ?? '';
+  },
+
+  categoryContent(
+    key: string,
+    tid: string,
+    page: string,
+    filter = false,
+    extend = '{}'
+  ): string {
+    return callString('categoryContent', key, tid, page, filter, extend) ?? '';
+  },
+
+  detailContent(key: string, ids: string[]): string {
+    return callString('detailContent', key, JSON.stringify(ids)) ?? '';
+  },
+
+  searchContent(key: string, keyword: string, quick = false, page = '1'): string {
+    return callString('searchContent', key, keyword, quick, page) ?? '';
+  },
+
+  playerContent(key: string, flag: string, id: string, vipFlags: string[] = []): string {
+    return callString('playerContent', key, flag, id, JSON.stringify(vipFlags)) ?? '';
+  },
+
+  openPlayer(url: string, title: string, headers = '', parse = '0'): void {
+    callVoid('openPlayerEx', url, title, headers, parse);
+  },
+
+  exitApp(): void {
+    callVoid('exitApp');
+  },
+};
+
+function callString(method: keyof NativeModulesMap['TvCoreModule'], ...args: unknown[]): string | null {
+  try {
+    const fn = NativeModules.TvCoreModule[method] as (...params: unknown[]) => string | null;
+    return fn(...args);
+  } catch (e) {
+    console.error(`TvCoreModule.${String(method)} failed`, e);
+    return null;
+  }
+}
+
+function callVoid(method: keyof NativeModulesMap['TvCoreModule'], ...args: unknown[]): void {
+  try {
+    const fn = NativeModules.TvCoreModule[method] as (...params: unknown[]) => void;
+    fn(...args);
+  } catch (e) {
+    console.error(`TvCoreModule.${String(method)} failed`, e);
+  }
+}
