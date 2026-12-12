@@ -292,8 +292,8 @@ export interface AppConfig {
   liveUrl?: string;
   /** 主题模式:跟随系统 / 浅色 / 深色 */
   theme?: 'system' | 'light' | 'dark';
-  /** 播放器:1=IJK,2=EXO */
-  player?: 1 | 2;
+  /** 播放器:1=IJK,2=EXO,3=MDK,4=MPV(对齐旧项目 4 个内置内核) */
+  player?: 1 | 2 | 3 | 4;
   /** DKPlayer 画面缩放:0默认 1=16:9 2=4:3 3=填充 4=原始 5=裁剪 */
   scale?: number;
   /** 直播播放失败时自动切换线路 */

@@ -30,6 +30,10 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
+        // 注册全局事件通道:本地 Web 服务(/action)收到远程搜索等指令后,
+        // ServerBridge 通过 LynxEventBus 把事件下发到 Lynx 前端。
+        LynxEventBus.register(view)
+
         setContentView(
             view,
             ViewGroup.LayoutParams(
@@ -45,6 +49,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        LynxEventBus.unregister(lynxView)
         lynxView?.destroy()
         lynxView = null
         super.onDestroy()

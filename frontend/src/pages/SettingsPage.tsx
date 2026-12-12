@@ -55,9 +55,11 @@ const HOME_REC_OPTIONS: Array<{ label: string; value: HomeRec }> = [
   { label: '站点推荐', value: 'site' },
   { label: '观看历史', value: 'history' },
 ];
-const PLAYER_OPTIONS: Array<{ label: string; value: 1 | 2 }> = [
+const PLAYER_OPTIONS: Array<{ label: string; value: 1 | 2 | 3 | 4 }> = [
   { label: 'EXO播放器', value: 2 },
   { label: 'IJK播放器', value: 1 },
+  { label: 'MDK播放器', value: 3 },
+  { label: 'MPV播放器', value: 4 },
 ];
 const REFRESH_OPTIONS: Array<{ label: string; value: number }> = [
   { label: '仅手动', value: 0 },
@@ -164,7 +166,7 @@ export function SettingsPage(props: SettingsPageProps) {
     setSheet(null);
   };
 
-  const playerLabel = draft.player === 1 ? 'IJK播放器' : 'EXO播放器';
+  const playerLabel = PLAYER_OPTIONS.find((o) => o.value === draft.player)?.label ?? 'EXO播放器';
   const themeLabel = draft.theme === 'light' ? '浅色' : draft.theme === 'dark' ? '深色' : '跟随系统';
   const homeRecLabel = draft.homeRec === 'history' ? '观看历史' : '站点推荐';
   const scaleLabel = SCALE_LABELS[draft.scale ?? 0] ?? '默认';

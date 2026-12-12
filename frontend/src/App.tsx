@@ -1,4 +1,5 @@
 import { useEffect, useState } from '@lynx-js/react';
+import { useLynxGlobalEventListener } from '@lynx-js/react';
 import './styles/app.css';
 
 import { nativeCore } from './bridge/nativeCore.js';
@@ -34,27 +35,59 @@ export function App() {
   const [detailRaw, setDetailRaw] = useState('');
   const [items, setItems] = useState<MediaItem[]>([]);
   const [homeRaw, setHomeRaw] = useState('');
+  // homeRaw 归属站点:与 homeRaw 一起原子更新,供 HomePage 校验分类来源,
+  // 避免切站点瞬间用旧站点的分类 tid 去查新站点(会返回空)。
+  const [homeRawSite, setHomeRawSite] = useState('');
   const [favorites, setFavorites] = useState<MediaItem[]>([]);
   const [config, setConfig] = useState<AppConfig>({});
   const [sites, setSites] = useState<SiteInfo[]>([]);
   const [currentSite, setCurrentSite] = useState<string>('');
   const [profile, setProfile] = useState<DeviceProfile>(defaultDeviceProfile());
+  // 远程搜索:本地 Web 服务 /action do=search 经原生 sendGlobalEvent 下发。
+  // seq 保证同一个词重复下发也能触发(仅靠字符串相等不会更新 state)。
+  const [remoteQuery, setRemoteQuery] = useState('');
+  const [remoteQuerySeq, setRemoteQuerySeq] = useState(0);
+
+  useLynxGlobalEventListener('remoteSearch', (word: string) => {
+    if (!word || !word.trim()) return;
+    setRemoteQuery(word.trim());
+    setRemoteQuerySeq((n) => n + 1);
+    setDetail(null);
+    setTab('search');
+  });
+
+  useLynxGlobalEventListener('remoteConfigChanged', (key: string, value: string) => {
+    if (!key) return;
+    const next = nativeCore.getConfig();
+    setConfig(next);
+    // apiUrl 远程变更:重新加载站点,刷新首页。
+    if (key === 'apiUrl') {
+      let loaded = nativeCore.getSites();
+      if (next.apiUrl) {
+        nativeCore.loadSites(next.apiUrl, null);
+        loaded = nativeCore.getSites();
+      }
+      setSites(loaded);
+      const firstKey = loaded[0]?.key ?? '';
+      setCurrentSite(firstKey);
+      applyHome(next, firstKey);
+    }
+  });
 
   // 首页数据按旧工程"首页推荐"设置切换:站点推荐 / 观看历史。
   // 关键:spider 是懒加载(每个约 1s),首次同步调 homeContent 时 JS 引擎尚未
   // 装载该站点,会返回空。这里带重试拉取,直到拿到含 class/list 的有效数据。
   // 不再有演示数据:无站点/无内容时留空,由 HomePage 显示"去设置配置订阅"引导。
   const applyHome = (cfg: AppConfig, siteKey: string) => {
+    // 切站点/重载时立即清空旧站点数据,杜绝旧分类残留被拿去查新站点。
+    setHomeRaw('');
+    setHomeRawSite('');
+    setItems([]);
     if (cfg.homeRec === 'history') {
       setItems(nativeCore.getHistory());
-      setHomeRaw('');
       return;
     }
-    if (!siteKey) {
-      setHomeRaw('');
-      setItems([]);
-      return;
-    }
+    if (!siteKey) return;
     // 首次立即尝试;若为空,延迟重试(spider 懒加载窗口),最多 8 次约 8s。
     const fetch = (attempt: number) => {
       const raw = nativeCore.homeContent(siteKey, false);
@@ -62,12 +95,14 @@ export function App() {
       const hasClass = /"class"\s*:/.test(raw) && !/"class"\s*:\s*\[\s*\]/.test(raw);
       if ((hasClass || parsed.length > 0) && attempt > 0) {
         setHomeRaw(raw);
+        setHomeRawSite(siteKey);
         setItems(parsed);
         return;
       }
       // attempt 0 总是先渲染一次(避免长时间空白),随后用有效数据覆盖。
       if (attempt === 0) {
         setHomeRaw(raw);
+        setHomeRawSite(siteKey);
         setItems(parsed);
       }
       if (attempt < 8) {
@@ -190,6 +225,7 @@ export function App() {
               sites={sites}
               currentSite={currentSite}
               homeRaw={homeRaw}
+              homeRawSite={homeRawSite}
               multiRow={config.homeMultiRow === true}
               onSwitchSite={(key) => {
                 setCurrentSite(key);
@@ -209,6 +245,8 @@ export function App() {
               currentSite={currentSite}
               fastSearch={config.fastSearch ?? false}
               searchThumb={config.searchThumb ?? true}
+              externalQuery={remoteQuery}
+              externalQuerySeq={remoteQuerySeq}
               onSwitchSite={setCurrentSite}
               onOpenDetail={openDetail}
             />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from '@lynx-js/react';
+import { useEffect, useRef, useState } from '@lynx-js/react';
 import { MediaCard } from '../components/MediaCard.js';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
@@ -12,6 +12,9 @@ interface SearchPageProps {
   fastSearch: boolean;
   /** 搜索展示:true 缩略图网格 / false 文字列表(对齐旧 SEARCH_VIEW) */
   searchThumb?: boolean;
+  /** 远程搜索词(原生 Web 服务下发);seq 变化即触发一次搜索 */
+  externalQuery?: string;
+  externalQuerySeq?: number;
   onSwitchSite: (key: string) => void;
   onOpenDetail: (item: MediaItem) => void;
 }
@@ -76,6 +79,18 @@ export function SearchPage(props: SearchPageProps) {
     setStatus(`找到 ${sorted.length} 条结果 · ${targets.length} 个站点`);
   };
 
+  // 远程搜索:externalQuerySeq 变化时自动执行一次搜索(原生 Web 服务下发的关键词)。
+  // 用 ref 记录已处理的 seq,避免同一次下发被重复执行。
+  const handledRemoteSeq = useRef<number>(-1);
+  useEffect(() => {
+    const seq = props.externalQuerySeq ?? 0;
+    const word = props.externalQuery ?? '';
+    if (seq > 0 && seq !== handledRemoteSeq.current && word) {
+      handledRemoteSeq.current = seq;
+      searchWord(word);
+    }
+  }, [props.externalQuerySeq]);
+
   const searchableSites = props.sites.filter((s) => s.searchable !== 0).slice(0, 12);
 
   return (
@@ -125,39 +140,45 @@ export function SearchPage(props: SearchPageProps) {
       {history.length > 0 ? (
         <view className="word-cloud">
           <text className="word-cloud__label">历史</text>
-          {history.slice(0, 12).map((h, i) => (
-            <TvFocusable key={`${h}-${i}`} className="word-chip" onTap={() => searchWord(h)}>
-              <text className="word-chip__text">{h}</text>
+          <view className="word-cloud__items">
+            {history.slice(0, 12).map((h, i) => (
+              <TvFocusable key={`${h}-${i}`} className="word-chip" onTap={() => searchWord(h)}>
+                <text className="word-chip__text">{h}</text>
+              </TvFocusable>
+            ))}
+            <TvFocusable className="word-chip word-chip--clear" onTap={() => {
+              nativeCore.clearSearchWords();
+              setHistory([]);
+            }}>
+              <text className="word-chip__text">清空</text>
             </TvFocusable>
-          ))}
-          <TvFocusable className="word-chip word-chip--clear" onTap={() => {
-            nativeCore.clearSearchWords();
-            setHistory([]);
-          }}>
-            <text className="word-chip__text">清空</text>
-          </TvFocusable>
+          </view>
         </view>
       ) : null}
 
       {guessWords.length > 0 ? (
         <view className="word-cloud">
           <text className="word-cloud__label">猜你想搜</text>
-          {guessWords.map((g, i) => (
-            <TvFocusable key={`guess-${g}-${i}`} className="word-chip word-chip--guess" onTap={() => searchWord(g)}>
-              <text className="word-chip__text">{g}</text>
-            </TvFocusable>
-          ))}
+          <view className="word-cloud__items">
+            {guessWords.map((g, i) => (
+              <TvFocusable key={`guess-${g}-${i}`} className="word-chip word-chip--guess" onTap={() => searchWord(g)}>
+                <text className="word-chip__text">{g}</text>
+              </TvFocusable>
+            ))}
+          </view>
         </view>
       ) : null}
 
       {words.length > 0 ? (
         <view className="word-cloud">
           <text className="word-cloud__label">分词</text>
-          {words.map((w, i) => (
-            <TvFocusable key={`${w}-${i}`} className="word-chip" onTap={() => searchWord(w)}>
-              <text className="word-chip__text">{w}</text>
-            </TvFocusable>
-          ))}
+          <view className="word-cloud__items">
+            {words.map((w, i) => (
+              <TvFocusable key={`${w}-${i}`} className="word-chip" onTap={() => searchWord(w)}>
+                <text className="word-chip__text">{w}</text>
+              </TvFocusable>
+            ))}
+          </view>
         </view>
       ) : null}
 

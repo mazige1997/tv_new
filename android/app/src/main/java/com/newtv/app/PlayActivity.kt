@@ -169,8 +169,14 @@ class PlayActivity : AppCompatActivity() {
         // 字段名与设置页 AppConfig 对齐;兼容旧键 play_type/play_scale/auto_switch_line。
         autoSwitch = readBool(cfg, "autoSwitch", "auto_switch_line", true)
         val playerType = readInt(cfg, "player", "play_type", 2)
-        val factory: PlayerFactory<*> =
-            if (playerType == 1) IjkPlayerFactory.create() else ExoMediaPlayerFactory.create()
+        // 四个内置内核:1=IJK 2=EXO 3=MDK 4=MPV(对齐旧项目 PlayerHelper)。
+        // 每个分支只在真正选中时才引用对应 Factory 类,避免未选中内核的 so 被提前加载。
+        val factory: PlayerFactory<*> = when (playerType) {
+            1 -> IjkPlayerFactory.create()
+            3 -> MdkPlayerFactory.create()
+            4 -> MpvPlayerFactory.create()
+            else -> ExoMediaPlayerFactory.create()
+        }
         val scale = readInt(cfg, "scale", "play_scale", 0).coerceIn(0, 5)
 
         // IJK 解码/边下边播/字幕配置注入(仅 IJK 内核读取;对齐旧 IjkMediaPlayer)。

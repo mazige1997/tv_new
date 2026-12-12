@@ -225,13 +225,53 @@ object ServerBridge {
         }
     }
 
+    /**
+     * 本地 Web 服务 /action 收到的遥控指令。对齐旧工程 ControlManager.DataReceiver:
+     * search -> 前端切到搜索页并搜索; api/liveApi/danmuApi -> 更新配置并通知前端刷新。
+     * 前端通过 LynxEventBus 下发的全局事件监听(useLynxGlobalEventListener)。
+     */
     private fun onAction(payload: String) {
         try {
             val root = JSONObject(payload)
             val action = root.optString("action")
-            val params = root.optJSONObject("params")
-            LOG.i("$TAG onAction: $action ${params?.optString("word", "")}")
-        } catch (_: Throwable) {}
+            val params = root.optJSONObject("params") ?: JSONObject()
+            LOG.i("$TAG onAction: $action $params")
+            val ctx = com.github.tvbox.kt.KtApp.instance()
+            when (action) {
+                // 远程搜索:浏览器输入关键词 -> 前端搜索页自动开搜。
+                "search" -> {
+                    val word = params.optString("word", "").trim()
+                    if (word.isNotEmpty()) LynxEventBus.emit(EVENT_REMOTE_SEARCH, word)
+                }
+                // 点播配置地址:更新 app_config.apiUrl 并通知前端重新加载站点。
+                "api" -> updateConfig(ctx, "apiUrl", params.optString("url", "").trim())
+                // 直播源地址。
+                "liveApi" -> updateConfig(ctx, "liveUrl", params.optString("url", "").trim())
+                // 弹幕搜索接口。
+                "danmuApi" -> updateConfig(ctx, "danmuApi", params.optString("url", "").trim())
+                // 推送播放(/action do=push 形式;/push/ 路径走 onPush)。
+                "push" -> {
+                    val url = params.optString("url", "").trim()
+                    if (url.isNotEmpty()) onPush(url)
+                }
+            }
+        } catch (t: Throwable) {
+            LOG.i("$TAG onAction error: ${t.message}")
+        }
+    }
+
+    /** 更新 app_config 里的单个键,并发全局事件让前端重新读取配置。 */
+    private fun updateConfig(ctx: android.content.Context, key: String, value: String) {
+        val cfg = AppPrefs.read(ctx)
+        cfg.put(key, value)
+        AppPrefs.write(ctx, cfg)
+        // 通知前端:某个配置项被远程改动,请重新 getConfig 并按需重载数据。
+        LynxEventBus.emit(EVENT_REMOTE_CONFIG, key, value)
+    }
+
+    companion object {
+        const val EVENT_REMOTE_SEARCH = "remoteSearch"
+        const val EVENT_REMOTE_CONFIG = "remoteConfigChanged"
     }
 
     private fun mediaInfo(): String = try {

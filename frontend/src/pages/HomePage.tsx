@@ -17,6 +17,8 @@ interface HomePageProps {
   currentSite: string;
   /** 当前站点的原始 homeContent(供解析分类) */
   homeRaw: string;
+  /** homeRaw 的归属站点:与 currentSite 不一致时不得据此解析分类(切站点时序保护) */
+  homeRawSite?: string;
   /** 首页多行紧凑布局(对齐旧 HOME_REC_STYLE) */
   multiRow?: boolean;
   onSwitchSite: (key: string) => void;
@@ -44,10 +46,15 @@ export function HomePage(props: HomePageProps) {
   // 注意不要把 homeRaw 放进依赖:App.applyHome 的重试会多次写 homeRaw,
   // 若每次都重置,用户刚点开的分类会被弹回推荐并清空 → 表现为"分类加载不出来"。
   const prevSiteRef = useRef<string>('');
+  const catSigRef = useRef<string>('');
   useEffect(() => {
     if (prevSiteRef.current === props.currentSite) return;
     prevSiteRef.current = props.currentSite;
+    // 切站点立即清空分类:旧站点分类(如 boju 的推荐/连续剧)绝不能用在新站点,
+    // 否则 tid 不匹配导致 categoryContent 返回空。等新站点的 homeRaw 到位再重建。
     setActiveCat('__rec__');
+    setCategories([]);
+    catSigRef.current = '';
     setCatItems([]);
     setFocused(null);
     setPage(1);
@@ -55,15 +62,16 @@ export function HomePage(props: HomePageProps) {
   }, [props.currentSite]);
 
   // homeRaw 变化:只更新分类 tab 列表,不动选中状态。
-  // 分类签名相同则跳过,避免重试期间反复 setCategories 触发下方填充 effect。
-  const catSigRef = useRef<string>('');
+  // 两个保护:① 归属站点必须与当前站点一致(切站点时序窗口内 homeRaw 还是旧站点的,
+  // 绝不能用旧分类 tid 查新站点);② 分类签名相同则跳过,避免重试期间反复 setCategories。
   useEffect(() => {
+    if (props.homeRawSite && props.homeRawSite !== props.currentSite) return;
     const cats = parseVodClasses(props.homeRaw);
     const sig = cats.map((c) => `${c.id}:${c.name}`).join('|');
     if (sig === catSigRef.current) return;
     catSigRef.current = sig;
     setCategories(cats);
-  }, [props.homeRaw]);
+  }, [props.homeRaw, props.homeRawSite, props.currentSite]);
 
   const isRecommend = activeCat === '__rec__';
   // 推荐区优先用 props.items;薄壳站无 home list 时回退到首个分类内容(catItems)。
