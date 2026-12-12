@@ -17,8 +17,9 @@ class AssetsTemplateProvider(context: Context) : AbsTemplateProvider() {
                 // 调试热替换:若应用外部文件目录存在同名 bundle,优先加载,
                 // 便于 adb push 新 bundle 即时验证 UI,无需重编 APK;
                 // 正常发布时该文件不存在,自动回退到 assets。
-                val override = java.io.File(appContext.externalFilesDir, url)
-                val input = if (override.exists() && override.length() > 0) {
+                val externalDir = appContext.getExternalFilesDir(null)
+                val override = if (externalDir != null) java.io.File(externalDir, url) else null
+                val input = if (override != null && override.exists() && override.length() > 0) {
                     Log.i(TAG, "loadTemplate override: ${override.absolutePath}")
                     override.inputStream()
                 } else {
