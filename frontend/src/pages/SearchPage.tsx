@@ -29,6 +29,7 @@ export function SearchPage(props: SearchPageProps) {
   const [words, setWords] = useState<string[]>([]);
   const [history, setHistory] = useState<string[]>([]);
   const [status, setStatus] = useState('');
+  const [sourceOpen, setSourceOpen] = useState(false);
 
   const siteKey = props.currentSite || props.sites[0]?.key || '';
   const site = props.sites.find((s) => s.key === siteKey);
@@ -75,28 +76,34 @@ export function SearchPage(props: SearchPageProps) {
     setStatus(`找到 ${sorted.length} 条结果 · ${targets.length} 个站点`);
   };
 
+  const searchableSites = props.sites.filter((s) => s.searchable !== 0).slice(0, 12);
+
   return (
     <view className="page search-page">
       {props.sites.length > 0 ? (
-        <view className="site-bar">
-          <text className="site-bar__label">搜索源</text>
-          <view className="site-bar__list">
-            {props.sites
-              .filter((s) => s.searchable !== 0)
-              .slice(0, 12)
-              .map((s) => (
+        <view className="search-source">
+          <TvFocusable className="search-source__toggle" onTap={() => setSourceOpen(!sourceOpen)}>
+            <text className="search-source__label">搜索源</text>
+            <text className="search-source__current">{site?.name ?? siteKey ?? '选择站点'}</text>
+            <text className="search-source__arrow">{sourceOpen ? '▴' : '▾'}</text>
+          </TvFocusable>
+          {sourceOpen ? (
+            <view className="search-source__list">
+              {searchableSites.map((s) => (
                 <TvFocusable
                   key={s.key}
                   className={`site-chip ${siteKey === s.key ? 'site-chip--active' : ''}`}
                   onTap={() => {
                     props.onSwitchSite(s.key);
                     setSearched(false);
+                    setSourceOpen(false);
                   }}
                 >
                   <text className="site-chip__text">{s.name}</text>
                 </TvFocusable>
               ))}
-          </view>
+            </view>
+          ) : null}
         </view>
       ) : (
         <text className="empty-hint">请先在设置中配置订阅地址</text>

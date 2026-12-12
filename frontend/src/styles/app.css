@@ -323,16 +323,54 @@ page {
 }
 
 /* ---------- 搜索 ---------- */
+/* 搜索源折叠条:单行显示当前源,点击展开(首屏不再平铺 12 个站点) */
+.search-source {
+  margin-bottom: 20px;
+}
+.search-source__toggle {
+  flex-direction: row;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background-color: #1e293b;
+}
+.search-source__label {
+  color: #94a3b8;
+  font-size: 15px;
+  margin-right: 12px;
+}
+.search-source__current {
+  color: #f1f5f9;
+  font-size: 16px;
+  font-weight: bold;
+  flex: 1;
+}
+.search-source__arrow {
+  color: #94a3b8;
+  font-size: 14px;
+  margin-left: 12px;
+}
+.search-source__list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.search-source__list > view:last-child {
+  margin-right: 0;
+}
+
 .search-bar {
   display: flex;
   flex-direction: row;
-  margin-bottom: 20px;
+  align-items: stretch;
+  margin-bottom: 22px;
 }
 
 .search-input {
   flex: 1;
-  height: 46px;
-  padding: 8px 14px;
+  height: 52px;
+  padding: 8px 16px;
   border-radius: 10px;
   background-color: #1f2937;
   color: #ffffff;
@@ -341,14 +379,18 @@ page {
 }
 
 .search-button {
-  padding: 10px 24px;
+  width: 128px;
+  min-width: 128px;
   border-radius: 10px;
   background-color: #2563eb;
+  align-items: center;
+  justify-content: center;
 }
 
 .search-button__text {
   color: #ffffff;
   font-size: 17px;
+  font-weight: bold;
 }
 
 .search-results {
@@ -818,26 +860,37 @@ page {
 }
 
 /* ---------- 搜索:历史词 / 分词词云 ---------- */
+/* 每组词云一行:标签独占一行 + chip 均分铺满,对齐首页分类方案 */
 .word-cloud {
   display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-bottom: 16px;
+  flex-direction: column;
+  align-items: stretch;
+  margin-bottom: 20px;
+  padding-top: 14px;
+  border-top-width: 1px;
+  border-top-color: #1f2937;
+  border-top-style: solid;
 }
 
 .word-cloud__label {
-  color: #64748b;
-  font-size: 14px;
-  margin-right: 10px;
+  color: #cbd5e1;
+  font-size: 15px;
+  font-weight: bold;
+  margin-bottom: 10px;
 }
 
 .word-chip {
-  padding: 6px 14px;
-  margin-right: 8px;
-  margin-bottom: 8px;
-  border-radius: 16px;
+  /* 按内容宽度换行,不无限拉伸(词长差异大,均分会失真);末项去右边距 */
+  padding: 8px 18px;
+  margin-right: 10px;
+  margin-bottom: 10px;
+  border-radius: 12px;
   background-color: #1e293b;
+  align-items: center;
+  justify-content: center;
+}
+.word-cloud > view:last-child {
+  margin-right: 0;
 }
 
 .word-chip--guess {
@@ -971,14 +1024,8 @@ page {
   align-items: flex-start;
 }
 
-.app-root.form-mobile .search-bar {
-  flex-direction: column;
-}
-
-.app-root.form-mobile .search-input {
-  margin-right: 0;
-  margin-bottom: 10px;
-}
+/* 搜索栏在手机/TV 都保持横排:输入框自适应 + 按钮固定宽度,
+   不再竖排,避免搜索按钮被拉成占满整行的巨大色块。 */
 
 .app-root.form-mobile .setting-row {
   flex-direction: column;
