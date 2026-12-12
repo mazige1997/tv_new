@@ -139,6 +139,9 @@ export function App() {
   }, []);
 
   // 切换站点:首页推荐按设置决定是否跟随站点。
+  // 首页/搜索/设置三个页面都统一走这里,不能只 setCurrentSite:
+  // HomePage 的切站点 effect 会清空分类,必须由 applyHome 重新拉 homeContent 回填,
+  // 否则从设置页切站点后首页影视分类永久消失。
   const switchSite = (key: string) => {
     setCurrentSite(key);
     if (config.homeRec !== 'history') applyHome(config, key);
@@ -247,7 +250,7 @@ export function App() {
               searchThumb={config.searchThumb ?? true}
               externalQuery={remoteQuery}
               externalQuerySeq={remoteQuerySeq}
-              onSwitchSite={setCurrentSite}
+              onSwitchSite={switchSite}
               onOpenDetail={openDetail}
             />
           ) : tab === 'history' ? (
@@ -279,7 +282,7 @@ export function App() {
               config={config}
               sites={sites}
               currentSite={currentSite}
-              onSwitchSite={setCurrentSite}
+              onSwitchSite={switchSite}
               onSaved={onConfigSaved}
             />
           )}
