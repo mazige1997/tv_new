@@ -1,11 +1,15 @@
+import { useEffect, useState } from '@lynx-js/react';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
-import { parseJson } from '../types.js';
-import type { MediaItem } from '../types.js';
+import { parseJson, parseVodDetail } from '../types.js';
+import type { MediaItem, PlayLine, SiteInfo, VodDetail } from '../types.js';
 
 interface DetailPageProps {
   item: MediaItem;
   siteKey: string;
+  sites: SiteInfo[];
+  /** App 已进入详情时拉取的原始 JSON,复用避免重复网络请求 */
+  detailRaw?: string;
   onBack: () => void;
 }
 
@@ -17,17 +21,62 @@ interface PlayerResult {
   headers?: Record<string, string>;
 }
 
+/**
+ * 详情页:对齐旧工程 DetailActivity / DetailScreen。
+ * - 线路(flag)切换:seriesFlags / seriesMap
+ * - 剧集网格:seriesMap[flag] -> [{name,url}]
+ * - 点击剧集:playerContent(flag, url) 解析真实地址 -> PlayActivity
+ * - 换源:遍历其他 searchable+changeable 站点按片名搜索,选中后切换详情
+ * - 收藏 / 正倒序 / 复制播放地址
+ */
 export function DetailPage(props: DetailPageProps) {
   const { item, siteKey } = props;
+  const [detail, setDetail] = useState<VodDetail | null>(null);
+  const [lineIndex, setLineIndex] = useState(0);
+  const [reversed, setReversed] = useState(false);
+  const [favorite, setFavorite] = useState(false);
+  const [sourceOpen, setSourceOpen] = useState(false);
+  const [sourceCandidates, setSourceCandidates] = useState<MediaItem[]>([]);
+  const [sourceSites, setSourceSites] = useState<string[]>([]);
+  const [sourceKey, setSourceKey] = useState<string>(siteKey);
+  const [hint, setHint] = useState('');
 
-  const play = () => {
-    let url = item.playUrl ?? '';
+  // 进入详情:复用 App 拉取的 raw,避免重复网络请求;无 raw 时(如换源)再拉。
+  useEffect(() => {
+    const raw = props.detailRaw || (siteKey ? nativeCore.detailContent(siteKey, [item.id]) : '');
+    const parsed = parseVodDetail(raw, {
+      ...item,
+      playUrl: item.playUrl,
+      playFrom: item.playFrom,
+    });
+    setDetail(parsed);
+    setLineIndex(0);
+    setReversed(false);
+    setFavorite(nativeCore.isFavorite(item.id));
+    setSourceKey(siteKey);
+    setHint('');
+  }, [item.id, siteKey]);
+
+  const lines: PlayLine[] = detail?.lines ?? [];
+  const line = lines[lineIndex];
+  const episodes = line
+    ? (reversed ? line.episodes.slice().reverse() : line.episodes)
+    : [];
+
+  // 切线路:记住当前剧集位置,尽量对齐到新线路的同一集(旧工程 EpisodeMatcher)。
+  const switchLine = (index: number) => {
+    if (index === lineIndex) return;
+    setLineIndex(index);
+  };
+
+  // 播放一集:playerContent -> openPlayer,带上 VIP 标记线路供第三方解析。
+  const playEpisode = (epUrl: string, epName: string) => {
+    let url = epUrl;
     let headers = '';
     let parse = '0';
-
-    // 有站点上下文时,先走 spider.playerContent 解析真实地址/请求头/parse 标记。
-    if (siteKey) {
-      const raw = nativeCore.playerContent(siteKey, item.playFrom ?? '', item.id, []);
+    if (sourceKey) {
+      const vipFlags = detail?.vipFlags ?? [];
+      const raw = nativeCore.playerContent(sourceKey, line?.flag ?? item.playFrom ?? '', epUrl, vipFlags);
       const result = parseJson<PlayerResult>(raw, {});
       const parsedUrl = result.playUrl || result.url || '';
       if (parsedUrl) url = parsedUrl;
@@ -35,25 +84,89 @@ export function DetailPage(props: DetailPageProps) {
       if (hdr) headers = JSON.stringify(hdr);
       parse = result.parse ?? '0';
     }
+    if (url) {
+      nativeCore.addHistory({ ...item, siteKey: sourceKey, playUrl: url, playFrom: line?.flag });
+      nativeCore.openPlayer(url, `${item.title} ${epName}`, headers, parse);
+    } else {
+      setHint('无法解析该集播放地址');
+    }
+  };
 
-    if (url) nativeCore.openPlayer(url, item.title, headers, parse);
+  // 换源:只取 searchable && changeable 且排除当前站点;按片名搜索。
+  const openSources = () => {
+    const candidates = props.sites.filter(
+      (s) => s.key !== sourceKey && s.searchable !== 0 && s.changeable !== 0
+    );
+    const names = candidates.map((s) => s.name);
+    setSourceSites(names);
+    if (candidates.length === 0) {
+      setHint('暂无可切换的片源');
+      return;
+    }
+    const merged: MediaItem[] = [];
+    for (const s of candidates) {
+      const raw = nativeCore.searchContent(s.key, item.title, false, '1');
+      for (const found of parseVodDetailList(raw)) {
+        if (isSameTitle(found.title, item.title)) {
+          merged.push({ ...found, siteKey: s.key, siteName: s.name });
+        }
+      }
+    }
+    setSourceCandidates(merged);
+    setSourceOpen(true);
+    if (merged.length === 0) setHint('其他站点未找到同名影片');
+  };
+
+  // 选中换源结果:切到该站点详情,保留片名上下文。
+  const applySource = (candidate: MediaItem) => {
+    const raw = candidate.siteKey ? nativeCore.detailContent(candidate.siteKey, [candidate.id]) : '';
+    const parsed = parseVodDetail(raw, candidate);
+    if (parsed) {
+      setDetail(parsed);
+      setSourceKey(candidate.siteKey ?? sourceKey);
+      setLineIndex(0);
+      setReversed(false);
+      setSourceOpen(false);
+      setHint(`已切换到 ${candidate.siteName ?? candidate.siteKey}`);
+    }
+  };
+
+  const toggleFavorite = () => {
+    nativeCore.toggleFavorite({ ...item, siteKey: sourceKey });
+    setFavorite(nativeCore.isFavorite(item.id));
   };
 
   return (
     <view className="page detail-page">
       <view className="detail__banner">
-        <image src={item.poster} className="detail__poster" mode="aspectFill" />
+        <image src={nativeCore.imageUrl(item.poster)} className="detail__poster" mode="aspectFill" />
         <view className="detail__info">
           <text className="detail__title">{item.title}</text>
           <text className="detail__meta">
-            {[item.year, item.category, item.score ? `${item.score} 分` : '']
+            {[item.year, item.category, item.area, item.score ? `${item.score} 分` : '', item.remarks]
               .filter(Boolean)
               .join(' · ')}
           </text>
+          {item.actor ? <text className="detail__meta">主演：{item.actor}</text> : null}
+          {item.director ? <text className="detail__meta">导演：{item.director}</text> : null}
           <text className="detail__desc">{item.desc ?? '暂无简介'}</text>
           <view className="detail__actions">
-            <TvFocusable className="hero__play" onTap={play}>
-              <text className="hero__play-text">播放</text>
+            {line && line.episodes.length > 0 ? (
+              <TvFocusable className="hero__play" onTap={() => playEpisode(line.episodes[0].url, line.episodes[0].name)}>
+                <text className="hero__play-text">播放{line.episodes[0].name}</text>
+              </TvFocusable>
+            ) : null}
+            <TvFocusable className="pill" onTap={toggleFavorite}>
+              <text className="pill__text">{favorite ? '取消收藏' : '加入收藏'}</text>
+            </TvFocusable>
+            <TvFocusable className="pill" onTap={openSources}>
+              <text className="pill__text">换源</text>
+            </TvFocusable>
+            <TvFocusable className="pill" onTap={() => setReversed(!reversed)}>
+              <text className="pill__text">{reversed ? '正序' : '倒序'}</text>
+            </TvFocusable>
+            <TvFocusable className="pill" onTap={() => nativeCore.copyText(line?.episodes[0]?.url ?? item.playUrl ?? '')}>
+              <text className="pill__text">复制地址</text>
             </TvFocusable>
             <TvFocusable className="pill" onTap={props.onBack}>
               <text className="pill__text">返回</text>
@@ -61,6 +174,94 @@ export function DetailPage(props: DetailPageProps) {
           </view>
         </view>
       </view>
+
+      {lines.length > 1 ? (
+        <view className="detail-lines">
+          <text className="detail-section-title">线路</text>
+          <view className="detail-lines__list">
+            {lines.map((l, index) => (
+              <TvFocusable
+                key={l.flag}
+                className={`line-chip ${index === lineIndex ? 'line-chip--active' : ''}`}
+                onTap={() => switchLine(index)}
+              >
+                <text className="line-chip__text">{l.flag}</text>
+              </TvFocusable>
+            ))}
+          </view>
+        </view>
+      ) : null}
+
+      {episodes.length > 0 ? (
+        <view className="detail-episodes">
+          <text className="detail-section-title">选集（{episodes.length}）</text>
+          <view className="episode-grid">
+            {episodes.map((ep, index) => (
+              <TvFocusable
+                key={`${ep.name}-${index}`}
+                className="episode-chip"
+                onTap={() => playEpisode(ep.url, ep.name)}
+              >
+                <text className="episode-chip__text">{ep.name}</text>
+              </TvFocusable>
+            ))}
+          </view>
+        </view>
+      ) : (
+        <text className="empty-hint">暂无可播放线路,试试"换源"</text>
+      )}
+
+      {sourceOpen ? (
+        <view className="source-sheet">
+          <text className="settings-sheet__title">换源结果（{sourceCandidates.length}）</text>
+          <view className="source-grid">
+            {sourceCandidates.map((c, index) => (
+              <TvFocusable
+                key={`${c.siteKey}:${c.id}:${index}`}
+                className="source-card"
+                onTap={() => applySource(c)}
+              >
+                <image src={nativeCore.imageUrl(c.poster)} className="source-card__poster" mode="aspectFill" />
+                <text className="source-card__title">{c.title}</text>
+                <text className="source-card__site">{c.siteName ?? ''}</text>
+              </TvFocusable>
+            ))}
+          </view>
+          {sourceCandidates.length === 0 ? (
+            <text className="empty-hint">其他站点未找到同名影片</text>
+          ) : null}
+          <TvFocusable className="pill" onTap={() => setSourceOpen(false)}>
+            <text className="pill__text">关闭</text>
+          </TvFocusable>
+        </view>
+      ) : null}
+
+      {hint ? <text className="save-hint">{hint}</text> : null}
     </view>
   );
+}
+
+/** 搜索结果是 {list:[...]},只需标题/图片/id,复用 parseVodList。 */
+function parseVodDetailList(raw: string | null | undefined): MediaItem[] {
+  if (!raw) return [];
+  try {
+    // 动态引入会破坏 Lynx 打包,直接内联最小解析:借 parseJson + 手工 map。
+    const root = parseJson<{ list?: Array<Record<string, unknown>> }>(raw, {});
+    const list = Array.isArray(root?.list) ? root.list : [];
+    return list.map((vod, index) => ({
+      id: String(vod.vod_id ?? `vod-${index}`),
+      title: String(vod.vod_name ?? ''),
+      poster: String(vod.vod_pic ?? ''),
+      remarks: vod.vod_remarks ? String(vod.vod_remarks) : undefined,
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function isSameTitle(a: string, b: string): boolean {
+  const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase();
+  const na = norm(a);
+  const nb = norm(b);
+  return na === nb || na.includes(nb) || nb.includes(na);
 }

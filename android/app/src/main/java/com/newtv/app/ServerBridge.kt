@@ -73,6 +73,7 @@ object ServerBridge {
         val url = decode(params["url"] ?: "")
         LOG.i("$TAG proxyGo go=$what url=$url")
         return when (what) {
+            "img" -> fetchDirect(url, params) // 图片代理:透传 UA/Referer 规避防盗链
             "bom" -> fetchDirect(url, params, stripBom = true)
             "live" -> {
                 val type = params["type"] ?: "media"
@@ -268,6 +269,10 @@ object ServerBridge {
         url.contains(".m3u8", ignoreCase = true) -> "application/vnd.apple.mpegurl"
         url.contains(".mp4", ignoreCase = true) || url.contains(".m4s", ignoreCase = true) -> "video/mp4"
         url.contains(".aac", ignoreCase = true) -> "audio/aac"
+        url.contains(".png", ignoreCase = true) -> "image/png"
+        url.contains(".webp", ignoreCase = true) -> "image/webp"
+        url.contains(".gif", ignoreCase = true) -> "image/gif"
+        url.contains(".jpg", ignoreCase = true) || url.contains(".jpeg", ignoreCase = true) -> "image/jpeg"
         else -> "video/mp2t"
     }
 

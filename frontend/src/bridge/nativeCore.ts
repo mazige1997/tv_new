@@ -190,6 +190,60 @@ export const nativeCore = {
   exitApp(): void {
     callVoid('exitApp');
   },
+
+  /** 图片走本地代理(带浏览器 UA,规避防盗链);空 URL 原样返回。 */
+  imageUrl(url: string): string {
+    if (!url) return url;
+    try {
+      return NativeModules.TvCoreModule.imageUrl(url) || url;
+    } catch {
+      return url;
+    }
+  },
+
+  copyText(text: string): void {
+    callVoid('copyText', text);
+  },
+
+  getFavorites(): MediaItem[] {
+    return parseJson<MediaItem[]>(callString('getFavorites'), []);
+  },
+
+  toggleFavorite(item: MediaItem): boolean {
+    try {
+      return NativeModules.TvCoreModule.toggleFavorite(JSON.stringify(item));
+    } catch {
+      return false;
+    }
+  },
+
+  isFavorite(id: string): boolean {
+    try {
+      return NativeModules.TvCoreModule.isFavorite(id);
+    } catch {
+      return false;
+    }
+  },
+
+  clearFavorites(): boolean {
+    try {
+      return NativeModules.TvCoreModule.clearFavorites();
+    } catch {
+      return false;
+    }
+  },
+
+  getSearchWords(): string[] {
+    return parseJson<string[]>(callString('getSearchWords'), []);
+  },
+
+  addSearchWord(word: string): void {
+    callVoid('addSearchWord', word);
+  },
+
+  clearSearchWords(): void {
+    callVoid('clearSearchWords');
+  },
 };
 
 function callString(method: keyof NativeModulesMap['TvCoreModule'], ...args: unknown[]): string | null {

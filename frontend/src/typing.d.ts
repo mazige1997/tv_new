@@ -60,6 +60,19 @@ declare global {
       clearAppCache(): boolean;
       /** 退出应用/返回桌面,供 TV 遥控器返回键使用 */
       exitApp(): void;
+      /** 图片代理:把可能被防盗链的图片 URL 转成本地代理地址 */
+      imageUrl(url: string): string | null;
+      /** 复制文本到剪贴板(复制播放地址) */
+      copyText(text: string): void;
+      /** 收藏列表(JSON 数组字符串) */
+      getFavorites(): string | null;
+      toggleFavorite(itemJson: string): boolean;
+      isFavorite(id: string): boolean;
+      clearFavorites(): boolean;
+      /** 快速搜索历史词(JSON 数组字符串) */
+      getSearchWords(): string | null;
+      addSearchWord(word: string): void;
+      clearSearchWords(): void;
     };
   }
 

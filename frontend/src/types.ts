@@ -9,11 +9,35 @@ export interface MediaItem {
   score?: string;
   year?: string;
   category?: string;
+  /** 备注/字幕(旧工程 vod_remarks,如"更新至24集") */
+  remarks?: string;
+  /** 演员/导演简介补充 */
+  actor?: string;
+  director?: string;
+  area?: string;
+  lang?: string;
   playUrl?: string;
   /** catvod 播放标识(vod_play_from 的第一段),供 detail/player 使用 */
   playFrom?: string;
   /** 聚合搜索时记住来源站点,详情播放要回该站点解析 */
   siteKey?: string;
+  /** 站点显示名(聚合结果角标) */
+  siteName?: string;
+}
+
+/** 一条播放线路:VodInfo.seriesMap 的 flag -> [{name,url}]。 */
+export interface PlayLine {
+  /** 线路名(如"线路1"/"腾讯云") */
+  flag: string;
+  episodes: Array<{ name: string; url: string }>;
+}
+
+/** 详情页解析结果,对齐旧工程 VodInfo(seriesFlags + seriesMap)。 */
+export interface VodDetail {
+  item: MediaItem;
+  lines: PlayLine[];
+  /** 需第三方解析的 VIP 标记线路 */
+  vipFlags: string[];
 }
 
 export interface LiveChannel {
@@ -64,6 +88,11 @@ interface RawVod {
   vod_score?: string;
   vod_content?: string;
   vod_category?: string;
+  vod_class?: string;
+  vod_actor?: string;
+  vod_director?: string;
+  vod_area?: string;
+  vod_lang?: string;
   vod_play_url?: string;
   vod_play_from?: string;
   [key: string]: unknown;
@@ -83,7 +112,14 @@ export function parseVodList(raw: string | null | undefined): MediaItem[] {
     desc: stripHtml(vod.vod_content ?? ''),
     score: vod.vod_score ? String(vod.vod_score) : undefined,
     year: vod.vod_year ? String(vod.vod_year) : undefined,
-    category: vod.vod_category ? String(vod.vod_category) : undefined,
+    category: vod.vod_category
+      ? String(vod.vod_category)
+      : vod.vod_class ? String(vod.vod_class).split(/[,，\s]+/)[0] : undefined,
+    remarks: vod.vod_remarks ? String(vod.vod_remarks) : undefined,
+    actor: vod.vod_actor ? stripHtml(String(vod.vod_actor)) : undefined,
+    director: vod.vod_director ? stripHtml(String(vod.vod_director)) : undefined,
+    area: vod.vod_area ? String(vod.vod_area) : undefined,
+    lang: vod.vod_lang ? String(vod.vod_lang) : undefined,
     playUrl: extractFirstPlayUrl(vod.vod_play_url ?? ''),
     playFrom: (() => {
       const from = String(vod.vod_play_from ?? '');
@@ -99,6 +135,115 @@ export function parseVodClasses(raw: string | null | undefined): Array<{ id: str
   const root = parseJson<{ class?: Array<{ type_id?: string | number; type_name?: string }> }>(raw, {});
   const list = Array.isArray(root?.class) ? root.class : [];
   return list.map((c) => ({ id: String(c.type_id ?? ''), name: String(c.type_name ?? '未分类') }));
+}
+
+/**
+ * 解析详情页:对齐旧工程 VodInfo 的 seriesFlags + seriesMap 构造。
+ * catvod 约定:vod_play_from 用 "$$" 分线路,vod_play_url 用 "$$" 分线路、
+ * 线路内用 "#" 分集、每集 "标题$url"(也可能只有 url)。
+ */
+export function parseVodDetail(raw: string | null | undefined, fallback?: MediaItem): VodDetail | null {
+  const root = parseJson<{ list?: RawVod[] }>(raw, {});
+  const vod = Array.isArray(root?.list) ? root.list[0] : undefined;
+  if (!vod) return null;
+
+  const base = parseVodList(JSON.stringify({ list: [vod] }))[0] ?? fallback;
+  if (!base) return null;
+
+  const flags = String(vod.vod_play_from ?? '').split('$$').map((s) => s.trim()).filter(Boolean);
+  const groups = String(vod.vod_play_url ?? '').split('$$');
+  const lines: PlayLine[] = [];
+  const vipFlags: string[] = [];
+
+  for (let i = 0; i < groups.length; i++) {
+    const flag = flags[i] ?? `线路${i + 1}`;
+    const episodes: Array<{ name: string; url: string }> = [];
+    for (const cell of groups[i].split('#')) {
+      const part = cell.trim();
+      if (!part) continue;
+      const sep = part.indexOf('$');
+      const name = sep >= 0 ? part.slice(0, sep).trim() : `第${episodes.length + 1}集`;
+      const url = (sep >= 0 ? part.slice(sep + 1) : part).trim();
+      if (!/^https?:\/\//i.test(url) && !url.startsWith('//')) continue;
+      episodes.push({ name: name || `第${episodes.length + 1}集`, url });
+    }
+    if (episodes.length === 0) continue;
+    // 以 "VIP"/"VIP专用" 命名的线路走第三方解析(对齐旧工程 playerContent vipFlags)。
+    if (/vip/i.test(flag)) vipFlags.push(flag);
+    lines.push({ flag, episodes });
+  }
+
+  return {
+    item: { ...base, playFrom: lines[0]?.flag ?? base.playFrom },
+    lines,
+    vipFlags,
+  };
+}
+
+/**
+ * 搜索结果相关性排序:与旧工程 SearchHelper.sortSearchResults 一致。
+ * 完全相等=3,前缀=2,包含=1,否则=0;稳定排序保留全部结果。
+ */
+export function sortSearchResults<T extends { title: string }>(items: T[], keyword: string): T[] {
+  const key = normalizeSearchText(keyword);
+  if (!key || items.length < 2) return items;
+  return items
+    .map((item, index) => ({ item, index, score: scoreMatch(normalizeSearchText(item.title), key) }))
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((entry) => entry.item);
+}
+
+function scoreMatch(name: string, key: string): number {
+  if (name === key) return 3;
+  if (name.startsWith(key)) return 2;
+  if (name.includes(key)) return 1;
+  return 0;
+}
+
+function normalizeSearchText(text: string | null | undefined): string {
+  return (text ?? '').replace(/\s+/g, '').toLowerCase();
+}
+
+/**
+ * 快速搜索分词:对齐旧工程 SearchHelper.splitWords。
+ * 原词 + 按非单词字符切分 + 季后缀去/加(第N季 -> 第N+1季)。
+ */
+export function splitWords(text: string | null | undefined): string[] {
+  const value = (text ?? '').trim();
+  if (!value) return [];
+  const result: string[] = [value];
+  const parts = value.split(/\W+/).filter((p) => p.length > 0);
+  if (parts.length > 1) result.push(...parts);
+  const season = value.match(/^(.*?)[\s._-]*(第\s*)?([0-9]{1,2}|[零一二三四五六七八九十百千万两]+)(\s*季)$/);
+  if (season) {
+    const base = season[1].trim();
+    if (base && !result.includes(base)) result.push(base);
+    const next = nextSeason(season[3]);
+    if (next && base) {
+      const candidate = `${base}${season[2] ?? ''}${next}${season[4] ?? ''}`;
+      if (!result.includes(candidate)) result.push(candidate);
+    }
+  }
+  return Array.from(new Set(result));
+}
+
+const CN_NUMBERS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+
+function nextSeason(season: string): string | null {
+  const n = Number(season);
+  if (!Number.isNaN(n) && season.length <= 2) return String(n + 1);
+  if (season === '两') return '三';
+  const idx = CN_NUMBERS.indexOf(season);
+  if (idx >= 0 && idx < CN_NUMBERS.length - 1) return CN_NUMBERS[idx + 1];
+  return null;
+}
+
+/** 分类扩展名:把筛选选项拼成 spider.categoryContent 的 extend JSON。 */
+export function buildExtend(selected: Record<string, string>): string {
+  const keys = Object.keys(selected).filter((k) => selected[k] !== '');
+  if (keys.length === 0) return '{}';
+  const body = keys.map((k) => `"${k}":"${selected[k]}"`).join(',');
+  return `{${body}}`;
 }
 
 function stripHtml(input: string): string {

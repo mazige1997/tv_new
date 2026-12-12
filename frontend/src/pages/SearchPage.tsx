@@ -1,42 +1,73 @@
-import { useState } from '@lynx-js/react';
+import { useEffect, useState } from '@lynx-js/react';
 import { MediaCard } from '../components/MediaCard.js';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
-import { parseVodList } from '../types.js';
+import { parseVodList, sortSearchResults, splitWords } from '../types.js';
 import type { MediaItem, SiteInfo } from '../types.js';
 
 interface SearchPageProps {
   sites: SiteInfo[];
   currentSite: string;
-  /** 聚合搜索:遍历所有可搜索站点,而不是只搜当前站。 */
+  /** 聚合搜索:遍历所有可搜索站点 */
   fastSearch: boolean;
   onSwitchSite: (key: string) => void;
   onOpenDetail: (item: MediaItem) => void;
 }
 
+/**
+ * 搜索页:对齐旧工程 SearchActivity + FastSearchActivity。
+ * - 搜索历史词(点击即搜)、快捷分词词云(片名 -> 分词 -> 逐词搜)
+ * - 相关性排序(SearchHelper.sortSearchResults)
+ * - 站点选择 + 聚合搜索(遍历所有可搜索站点)
+ */
 export function SearchPage(props: SearchPageProps) {
   const [keyword, setKeyword] = useState('');
   const [results, setResults] = useState<MediaItem[]>([]);
   const [searched, setSearched] = useState(false);
+  const [words, setWords] = useState<string[]>([]);
+  const [history, setHistory] = useState<string[]>([]);
+  const [status, setStatus] = useState('');
 
   const siteKey = props.currentSite || props.sites[0]?.key || '';
   const site = props.sites.find((s) => s.key === siteKey);
 
-  const doSearch = () => {
-    const word = keyword.trim();
-    if (!siteKey || word === '') return;
+  useEffect(() => {
+    setHistory(nativeCore.getSearchWords());
+  }, []);
+
+  const searchWord = (word: string) => {
+    const w = word.trim();
+    if (!w) return;
+    setKeyword(w);
+    nativeCore.addSearchWord(w);
+    setHistory(nativeCore.getSearchWords());
+    // 快速模式下按分词词云展开搜索词,普通模式直接搜整词。
+    const terms = props.fastSearch ? splitWords(w) : [w];
+    setWords(terms);
+
     const targets: SiteInfo[] = props.fastSearch
       ? props.sites.filter((s) => s.searchable !== 0)
       : site ? [site] : [];
+    if (targets.length === 0) {
+      setStatus('请先在设置中配置订阅地址');
+      setSearched(true);
+      return;
+    }
+
     const merged: MediaItem[] = [];
-    for (const target of targets) {
-      const raw = nativeCore.searchContent(target.key, word, false, '1');
-      for (const item of parseVodList(raw)) {
-        merged.push({ ...item, siteKey: target.key });
+    for (const term of terms) {
+      for (const target of targets) {
+        const raw = nativeCore.searchContent(target.key, term, props.fastSearch, '1');
+        for (const item of parseVodList(raw)) {
+          merged.push({ ...item, siteKey: target.key, siteName: target.name });
+        }
       }
     }
-    setResults(merged);
+    // 相关性排序:完全匹配/前缀优先,全部结果保留。
+    const sorted = sortSearchResults(merged, w);
+    setResults(sorted);
     setSearched(true);
+    setStatus(`找到 ${sorted.length} 条结果 · ${targets.length} 个站点`);
   };
 
   return (
@@ -72,30 +103,56 @@ export function SearchPage(props: SearchPageProps) {
           placeholder="输入片名搜索"
           default-value={keyword}
           bindinput={(e: any) => setKeyword(e.detail?.value ?? '')}
-          bindconfirm={doSearch}
+          bindconfirm={() => searchWord(keyword)}
         />
-        <TvFocusable className="search-button" onTap={doSearch}>
+        <TvFocusable className="search-button" onTap={() => searchWord(keyword)}>
           <text className="search-button__text">搜索</text>
         </TvFocusable>
       </view>
 
+      {history.length > 0 ? (
+        <view className="word-cloud">
+          <text className="word-cloud__label">历史</text>
+          {history.slice(0, 12).map((h, i) => (
+            <TvFocusable key={`${h}-${i}`} className="word-chip" onTap={() => searchWord(h)}>
+              <text className="word-chip__text">{h}</text>
+            </TvFocusable>
+          ))}
+          <TvFocusable className="word-chip word-chip--clear" onTap={() => {
+            nativeCore.clearSearchWords();
+            setHistory([]);
+          }}>
+            <text className="word-chip__text">清空</text>
+          </TvFocusable>
+        </view>
+      ) : null}
+
+      {words.length > 0 ? (
+        <view className="word-cloud">
+          <text className="word-cloud__label">分词</text>
+          {words.map((w, i) => (
+            <TvFocusable key={`${w}-${i}`} className="word-chip" onTap={() => searchWord(w)}>
+              <text className="word-chip__text">{w}</text>
+            </TvFocusable>
+          ))}
+        </view>
+      ) : null}
+
+      {searched ? <text className="search-hint">{status}</text> : null}
+
       <view className="search-results">
         {results.map((item) => (
-          <MediaCard key={`${item.siteKey}:${item.id}`} item={item} onTap={props.onOpenDetail} />
+          <MediaCard
+            key={`${item.siteKey}:${item.id}`}
+            item={item}
+            badge={item.siteName}
+            onTap={props.onOpenDetail}
+          />
         ))}
       </view>
       {searched && results.length === 0 ? (
         <text className="empty-hint">没有找到相关内容</text>
       ) : null}
-      {props.fastSearch ? (
-        <text className="search-hint">{`聚合搜索：${targetsCount(props.sites)} 个站点`}</text>
-      ) : site ? (
-        <text className="search-hint">当前搜索源：{site.name}</text>
-      ) : null}
     </view>
   );
-}
-
-function targetsCount(sites: SiteInfo[]): number {
-  return sites.filter((s) => s.searchable !== 0).length;
 }

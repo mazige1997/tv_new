@@ -2,6 +2,7 @@ import { useEffect, useState } from '@lynx-js/react';
 import './styles/app.css';
 
 import { nativeCore } from './bridge/nativeCore.js';
+import { MediaCard } from './components/MediaCard.js';
 import { TvFocusable } from './components/TvFocusable.js';
 import { DetailPage } from './pages/DetailPage.js';
 import { HomePage } from './pages/HomePage.js';
@@ -11,40 +12,49 @@ import { SettingsPage } from './pages/SettingsPage.js';
 import { DEFAULT_LIVE_URL, defaultDeviceProfile, parseVodList } from './types.js';
 import type { AppConfig, DeviceProfile, MediaItem, SiteInfo } from './types.js';
 
-type Tab = 'home' | 'live' | 'search' | 'settings';
+type Tab = 'home' | 'live' | 'search' | 'favorites' | 'settings';
 
 const TABS: Array<{ key: Tab; label: string }> = [
   { key: 'home', label: '首页' },
   { key: 'live', label: '直播' },
   { key: 'search', label: '搜索' },
+  { key: 'favorites', label: '收藏' },
   { key: 'settings', label: '设置' },
 ];
 
 export function App() {
   const [tab, setTab] = useState<Tab>('home');
   const [detail, setDetail] = useState<MediaItem | null>(null);
+  const [detailRaw, setDetailRaw] = useState('');
   const [items, setItems] = useState<MediaItem[]>([]);
+  const [homeRaw, setHomeRaw] = useState('');
+  const [favorites, setFavorites] = useState<MediaItem[]>([]);
   const [config, setConfig] = useState<AppConfig>({});
   const [sites, setSites] = useState<SiteInfo[]>([]);
   const [currentSite, setCurrentSite] = useState<string>('');
   const [profile, setProfile] = useState<DeviceProfile>(defaultDeviceProfile());
 
-  // 首页数据按旧工程“首页推荐”设置切换:站点推荐 / 观看历史 / 演示内容。
+  // 首页数据按旧工程"首页推荐"设置切换:站点推荐 / 观看历史 / 演示内容。
   const applyHome = (cfg: AppConfig, siteKey: string) => {
     if (cfg.homeRec === 'history') {
       setItems(nativeCore.getHistory());
+      setHomeRaw('');
       return;
     }
     if (cfg.homeRec === 'demo') {
       const recommend = nativeCore.getRecommend();
       setItems(recommend.demo ? (recommend.content as MediaItem[]) : []);
+      setHomeRaw('');
       return;
     }
     if (siteKey) {
-      setItems(parseVodList(nativeCore.homeContent(siteKey, false)));
+      const raw = nativeCore.homeContent(siteKey, false);
+      setHomeRaw(raw);
+      setItems(parseVodList(raw));
       return;
     }
     const recommend = nativeCore.getRecommend();
+    setHomeRaw('');
     setItems(recommend.demo ? (recommend.content as MediaItem[]) : parseVodList(JSON.stringify(recommend.content)));
   };
 
@@ -65,6 +75,7 @@ export function App() {
     const firstKey = loaded[0]?.key ?? '';
     setCurrentSite(firstKey);
     applyHome(cfg, firstKey);
+    setFavorites(nativeCore.getFavorites());
   }, []);
 
   // 切换站点:首页推荐按设置决定是否跟随站点。
@@ -92,12 +103,16 @@ export function App() {
   const openDetail = (item: MediaItem) => {
     const siteKey = item.siteKey || currentSite;
     let resolved = item;
+    let raw = '';
     if (siteKey && item.id) {
-      const raw = nativeCore.detailContent(siteKey, [item.id]);
-      resolved = parseVodList(raw)[0] ?? item;
+      raw = nativeCore.detailContent(siteKey, [item.id]);
+      // 先尝试用详情结果补充海报/简介;线路在 DetailPage 内复用同一份 raw 解析。
+      const found = parseVodList(raw)[0];
+      if (found) resolved = { ...found, siteKey, siteName: item.siteName };
     }
     nativeCore.addHistory(resolved);
-    setDetail({ ...resolved, siteKey });
+    setDetailRaw(raw);
+    setDetail({ ...resolved, siteKey, siteName: item.siteName });
   };
 
   return (
@@ -112,10 +127,10 @@ export function App() {
               onTap={() => {
                 setDetail(null);
                 setTab(t.key);
-                // 观看历史作为首页数据源时,返回首页要刷新最新记录。
                 if (t.key === 'home' && config.homeRec === 'history') {
                   setItems(nativeCore.getHistory());
                 }
+                if (t.key === 'favorites') setFavorites(nativeCore.getFavorites());
               }}
             >
               <text className="nav-item__text">{t.label}</text>
@@ -126,14 +141,25 @@ export function App() {
 
         <view className="content">
           {detail ? (
-            <DetailPage item={detail} siteKey={detail.siteKey ?? currentSite} onBack={() => setDetail(null)} />
+            <DetailPage
+              item={detail}
+              siteKey={detail.siteKey ?? currentSite}
+              sites={sites}
+              detailRaw={detailRaw}
+              onBack={() => setDetail(null)}
+            />
           ) : tab === 'home' ? (
             <HomePage
               items={items}
               sites={sites}
               currentSite={currentSite}
-              onSwitchSite={switchSite}
+              homeRaw={homeRaw}
+              onSwitchSite={(key) => {
+                setCurrentSite(key);
+                if (config.homeRec !== 'history') applyHome(config, key);
+              }}
               onOpenDetail={openDetail}
+              onNavigate={(t) => setTab(t)}
             />
           ) : tab === 'live' ? (
             <LivePage sourceUrl={config.liveUrl || DEFAULT_LIVE_URL} />
@@ -142,15 +168,33 @@ export function App() {
               sites={sites}
               currentSite={currentSite}
               fastSearch={config.fastSearch ?? false}
-              onSwitchSite={switchSite}
+              onSwitchSite={setCurrentSite}
               onOpenDetail={openDetail}
             />
+          ) : tab === 'favorites' ? (
+            <view className="page favorites-page">
+              <text className="page-title">我的收藏</text>
+              <view className="search-results">
+                {favorites.map((item) => (
+                  <MediaCard key={`${item.siteKey}:${item.id}`} item={item} badge={item.siteName} onTap={openDetail} />
+                ))}
+              </view>
+              {favorites.length === 0 ? <text className="empty-hint">暂无收藏,在详情页点"加入收藏"</text> : null}
+              {favorites.length > 0 ? (
+                <TvFocusable className="pill" onTap={() => {
+                  nativeCore.clearFavorites();
+                  setFavorites([]);
+                }}>
+                  <text className="pill__text">清空收藏</text>
+                </TvFocusable>
+              ) : null}
+            </view>
           ) : (
             <SettingsPage
               config={config}
               sites={sites}
               currentSite={currentSite}
-              onSwitchSite={switchSite}
+              onSwitchSite={setCurrentSite}
               onSaved={onConfigSaved}
             />
           )}

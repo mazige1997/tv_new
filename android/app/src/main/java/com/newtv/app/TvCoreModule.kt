@@ -402,12 +402,106 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         (com.lynx.tasm.utils.ContextUtils.getActivity(mContext))?.moveTaskToBack(true)
     }
 
+    /**
+     * 图片代理:把海报 URL 转成本地 Rust server 的代理地址,带浏览器 UA 规避防盗链。
+     * 与旧工程 ImgUtil 走 OkHttp + UA 的行为一致。非 http 地址(本地资源/data URI)原样返回。
+     */
+    @LynxMethod
+    fun imageUrl(url: String): String {
+        if (!url.startsWith("http", ignoreCase = true)) return url
+        if (!NativeCore.available || !com.github.tvbox.kt.server.RemoteServer.isStarted()) return url
+        val base = com.github.tvbox.kt.server.RemoteServer.getLoadAddress()
+        val encoded = java.net.URLEncoder.encode(url, "UTF-8")
+        val ua = java.net.URLEncoder.encode(com.github.tvbox.kt.util.UA.randomOne(), "UTF-8")
+        return "${base}proxy?go=img&url=$encoded&ua=$ua"
+    }
+
+    @LynxMethod
+    fun copyText(text: String) {
+        try {
+            val cm = mContext.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("newtv", text))
+        } catch (t: Throwable) {
+            Log.w(TAG, "copyText failed", t)
+        }
+    }
+
+    // ---- 收藏(对齐旧工程 RoomDataManger 的收藏夹) ----
+
+    @LynxMethod
+    fun getFavorites(): String = prefs().getString(KEY_FAVORITES, "[]") ?: "[]"
+
+    @LynxMethod
+    fun toggleFavorite(json: String): Boolean = try {
+        val item = JSONObject(json)
+        val id = item.optString("id")
+        val arr = JSONArray(getFavorites())
+        var removed = false
+        for (i in arr.length() - 1 downTo 0) {
+            if (arr.optJSONObject(i)?.optString("id") == id) {
+                arr.remove(i)
+                removed = true
+            }
+        }
+        if (!removed) arr.put(item)
+        prefs().edit().putString(KEY_FAVORITES, arr.toString()).apply()
+        true
+    } catch (t: Throwable) {
+        Log.w(TAG, "toggleFavorite failed", t)
+        false
+    }
+
+    @LynxMethod
+    fun isFavorite(id: String): Boolean {
+        val arr = try { JSONArray(getFavorites()) } catch (_: Throwable) { return false }
+        for (i in 0 until arr.length()) {
+            if (arr.optJSONObject(i)?.optString("id") == id) return true
+        }
+        return false
+    }
+
+    @LynxMethod
+    fun clearFavorites(): Boolean = try {
+        prefs().edit().putString(KEY_FAVORITES, "[]").apply()
+        true
+    } catch (_: Throwable) {
+        false
+    }
+
+    // ---- 快速搜索历史词 ----
+
+    @LynxMethod
+    fun getSearchWords(): String = prefs().getString(KEY_SEARCH_WORDS, "[]") ?: "[]"
+
+    @LynxMethod
+    fun addSearchWord(word: String) {
+        if (word.isBlank()) return
+        try {
+            val arr = JSONArray(getSearchWords())
+            val words = (0 until arr.length()).map { arr.optString(it) }.toMutableList()
+            words.remove(word)
+            words.add(0, word)
+            val trimmed = words.take(MAX_SEARCH_WORDS)
+            prefs().edit().putString(KEY_SEARCH_WORDS, JSONArray(trimmed).toString()).apply()
+        } catch (t: Throwable) {
+            Log.w(TAG, "addSearchWord failed", t)
+        }
+    }
+
+    @LynxMethod
+    fun clearSearchWords() {
+        prefs().edit().putString(KEY_SEARCH_WORDS, "[]").apply()
+    }
+
     companion object {
         private const val TAG = "TvCoreModule"
         private const val PREFS = "newtv_config"
         private const val KEY_CONFIG = "app_config"
         private const val KEY_HISTORY = "watch_history"
+        private const val KEY_FAVORITES = "favorites"
+        private const val KEY_SEARCH_WORDS = "search_words"
         private const val MAX_HISTORY = 50
+        private const val MAX_SEARCH_WORDS = 30
         private val DEMO_TITLES = listOf("星际穿越", "千与千寻", "长安三万里", "沙丘", "流浪地球")
     }
 }
