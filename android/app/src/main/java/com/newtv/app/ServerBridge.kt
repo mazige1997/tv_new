@@ -131,8 +131,22 @@ object ServerBridge {
                 false
             }
             if (purify && NativeCore.available && content.contains("#EXTM3U")) {
-                val purified = NativeCore.purifyM3u8(finalUrl, content, "")
-                if (!purified.isNullOrBlank()) content = purified
+                // purifyM3u8 只在新包 com.newtv.core.NativeCore 提供,这里用全限定名。
+                // 返回 {"content":"...","removedAds":N} JSON,需取 content 字段。
+                val purifiedJson = com.newtv.core.NativeCore.purifyM3u8(finalUrl, content, "")
+                if (!purifiedJson.isNullOrBlank()) {
+                    try {
+                        val obj = org.json.JSONObject(purifiedJson)
+                        // 仅当确实是 purify 契约 JSON 时才替换,避免把 JSON 文本喂给播放器。
+                        if (obj.has("content")) {
+                            val purifiedContent = obj.optString("content")
+                            if (purifiedContent.isNotBlank()) content = purifiedContent
+                        }
+                    } catch (_: Throwable) {
+                        // 非 JSON(容错):老实现可能直接返回纯 m3u8 文本,原样使用。
+                        if (purifiedJson.contains("#EXTM3U")) content = purifiedJson
+                    }
+                }
             }
 
             var rewritten: String? = null

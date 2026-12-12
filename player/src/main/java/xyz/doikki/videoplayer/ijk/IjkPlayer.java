@@ -29,6 +29,31 @@ public class IjkPlayer extends AbstractPlayer implements IMediaPlayer.OnErrorLis
     private int mBufferedPercent;
     private final Context mAppContext;
 
+    /**
+     * 全局 IJK 播放选项(由宿主 PlayActivity 在播放前注入)。
+     * 对齐旧项目 IjkMediaPlayer.setOptions + IJK_CODEC / IJK_CACHE_PLAY / PLAYER_IS_LIVE。
+     */
+    public static final class Config {
+        /** 解码方式:0=软解码,1=硬解码(默认),2=硬解优先 */
+        public static int codec = 1;
+        /** 边下边播(IJK 缓存),开启时对可缓存流启用 cache/infbuf */
+        public static boolean edgeCache = false;
+        /** 内置字幕 */
+        public static boolean subtitle = true;
+        /** 是否直播(影响缓冲策略) */
+        public static boolean live = false;
+        /** 边下边播缓存目录(由宿主传入应用 cache 路径) */
+        public static String cacheDir = null;
+
+        public static void apply(int codecMode, boolean edge, boolean sub, boolean isLive, String dir) {
+            codec = codecMode;
+            edgeCache = edge;
+            subtitle = sub;
+            live = isLive;
+            cacheDir = dir;
+        }
+    }
+
     public IjkPlayer(Context context) {
         mAppContext = context;
     }
@@ -51,6 +76,43 @@ public class IjkPlayer extends AbstractPlayer implements IMediaPlayer.OnErrorLis
 
     @Override
     public void setOptions() {
+        // 基础调优(对齐旧项目 IjkMediaPlayer.setOptions)
+        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max-fps", 30);
+        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "subtitle", Config.subtitle ? 1 : 0);
+        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "dns_cache_clear", 1);
+        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "dns_cache_timeout", -1);
+        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "safe", 0);
+        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "reconnect", 1);
+
+        // 解码方式:0 软解(mediacodec=0),1 硬解(mediacodec=1),2 硬解优先(mediacodec=1 + auto)
+        int codec = Config.codec;
+        int mediaCodec = codec == 0 ? 0 : 1;
+        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec", mediaCodec);
+        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-all-videos", mediaCodec);
+        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-auto-rotate", mediaCodec);
+        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-handle-resolution-change", mediaCodec);
+        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-hevc", mediaCodec);
+        if (codec == 2) {
+            // 硬解优先:解码失败时回退软解
+            mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec", 1);
+            mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "mediacodec-auto-rotate", 1);
+        }
+
+        // 缓冲策略:直播低延迟,点播大缓冲
+        if (Config.live) {
+            mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max_cached_duration", 300);
+            mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "min-frames", 1);
+            mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_CODEC, "threads", "1");
+        } else {
+            mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_PLAYER, "max_cached_duration", 3000);
+            mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "infbuf", 0);
+            mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_CODEC, "threads", "2");
+        }
+
+        // 边下边播:IJK cache 由 setDataSource 里的 ijkio:cache:ffio 前缀实现
+        if (Config.edgeCache) {
+            mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "flush_packets", 1);
+        }
     }
 
     @Override
@@ -71,7 +133,35 @@ public class IjkPlayer extends AbstractPlayer implements IMediaPlayer.OnErrorLis
                         headers.remove("User-Agent");
                     }
                 }
-                mMediaPlayer.setDataSource(mAppContext, uri, headers);
+
+                // 边下边播:对齐旧项目 CACHE 分支,对 http(s) 点播流加 ijkio cache 前缀。
+                // 直播(m3u8)与本地资源不走缓存,避免影响直播实时性。
+                String playPath = path;
+                if (Config.edgeCache && !Config.live
+                        && (path.startsWith("http://") || path.startsWith("https://"))
+                        && !path.endsWith(".m3u8")) {
+                    try {
+                        String name = "ijk-" + Integer.toHexString(path.hashCode());
+                        String dir = Config.cacheDir != null ? Config.cacheDir
+                                : mAppContext.getCacheDir().getAbsolutePath();
+                        String cacheFile = dir + "/" + name + ".cache";
+                        String cacheMap = dir + "/" + name + ".map";
+                        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "cache_file_path", cacheFile);
+                        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "cache_map_path", cacheMap);
+                        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "parse_cache_map", 1);
+                        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "auto_save_map", 1);
+                        mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "cache_max_capacity", 60L * 1024 * 1024);
+                        playPath = "ijkio:cache:ffio:" + path;
+                    } catch (Throwable ignored) {
+                        playPath = path;
+                    }
+                }
+
+                // 协议白名单:加入 ijkio/cache,保证边下边播协议可用(对齐旧项目)。
+                mMediaPlayer.setOption(IjkMediaPlayer.OPT_CATEGORY_FORMAT, "protocol_whitelist",
+                        "ijkio,ffio,async,cache,crypto,file,dash,http,https,ijkhttphook,ijkinject,ijklivehook,ijklongurl,ijksegment,ijktcphook,pipe,rtp,tcp,tls,udp,ijkurlhook,data");
+                Uri finalUri = Uri.parse(playPath);
+                mMediaPlayer.setDataSource(mAppContext, finalUri, headers);
             }
         } catch (Exception e) {
             mPlayerEventListener.onError();

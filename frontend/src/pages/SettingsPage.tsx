@@ -23,6 +23,11 @@ type Sheet =
   | 'introSkip'
   | 'outroSkip'
   | 'wallpaper'
+  | 'ijkCodec'
+  | 'renderType'
+  | 'doh'
+  | 'subtitle'
+  | 'lineSelect'
   | 'logView'
   | 'backup'
   | 'about'
@@ -61,6 +66,15 @@ const HISTORY_NUM_OPTIONS: Array<{ label: string; value: number }> = [
   { label: '不限制', value: 0 },
   { label: '100 条', value: 1 },
   { label: '300 条', value: 2 },
+];
+const IJK_CODEC_OPTIONS: Array<{ label: string; value: number }> = [
+  { label: '软解码', value: 0 },
+  { label: '硬解码', value: 1 },
+  { label: '硬解优先', value: 2 },
+];
+const RENDER_OPTIONS: Array<{ label: string; value: number }> = [
+  { label: 'TextureView', value: 0 },
+  { label: 'SurfaceView', value: 1 },
 ];
 
 interface SettingRowProps {
@@ -151,6 +165,11 @@ export function SettingsPage(props: SettingsPageProps) {
   const scaleLabel = SCALE_LABELS[draft.scale ?? 0] ?? '默认';
   const refreshLabel = REFRESH_OPTIONS.find((o) => o.value === (draft.configRefreshMode ?? 2))?.label ?? '定时更新';
   const historyNumLabel = HISTORY_NUM_OPTIONS.find((o) => o.value === (draft.historyNum ?? 0))?.label ?? '不限制';
+  const ijkCodecLabel = IJK_CODEC_OPTIONS.find((o) => o.value === (draft.ijkCodec ?? 1))?.label ?? '硬解码';
+  const renderLabel = RENDER_OPTIONS.find((o) => o.value === (draft.renderType ?? 0))?.label ?? 'TextureView';
+  const dohProviders = nativeCore.getDohProviders();
+  const dohLabel = dohProviders.find((p) => p.url === (draft.dohUrl ?? ''))?.name
+    ?? (draft.dohUrl ? '自定义' : '系统DNS');
 
   return (
     <view className="page settings-page">
@@ -218,13 +237,22 @@ export function SettingsPage(props: SettingsPageProps) {
             on={draft.defaultLive === true}
             onTap={() => patch('defaultLive', draft.defaultLive !== true)}
           />
-          <SettingRow label="线路选择" value="未迁移" onTap={() => {}} disabled />
+          <SettingRow
+            label="线路选择"
+            value={`${(draft.apiHistory ?? []).length} 条配置`}
+            onTap={() => setSheet('lineSelect')}
+          />
 
           <text className="settings-group-title">播放进阶</text>
           <SettingRow label="画面缩放" value={scaleLabel} onTap={() => setSheet('scale')} />
-          <SettingRow label="IJK解码" value="未迁移" onTap={() => {}} disabled />
-          <SettingRow label="渲染方式" value="未迁移" onTap={() => {}} disabled />
-          <SettingRow label="安全DNS" value="未迁移" onTap={() => {}} disabled />
+          <SettingRow label="IJK解码" value={ijkCodecLabel} onTap={() => setSheet('ijkCodec')} />
+          <SettingRow label="渲染方式" value={renderLabel} onTap={() => setSheet('renderType')} />
+          <SettingRow label="安全DNS" value={dohLabel} onTap={() => setSheet('doh')} />
+          <SwitchRow
+            label="内置字幕"
+            on={draft.subtitle !== false}
+            onTap={() => patch('subtitle', draft.subtitle === false)}
+          />
 
           <text className="settings-group-title">界面进阶</text>
           <SettingRow label="搜索展示" value={draft.searchThumb ? '缩略图' : '文字列表'} onTap={() => setSheet('searchView')} />
@@ -245,7 +273,11 @@ export function SettingsPage(props: SettingsPageProps) {
           <SettingRow label="弹幕地址" value="未迁移" onTap={() => {}} disabled />
 
           <text className="settings-group-title">缓存与工具</text>
-          <SwitchRow label="边下边播" on={false} onTap={() => {}} disabled />
+          <SwitchRow
+            label="边下边播"
+            on={draft.edgeCache === true}
+            onTap={() => patch('edgeCache', draft.edgeCache !== true)}
+          />
           <SwitchRow
             label="日志落盘"
             on={draft.logDisk !== false}
@@ -523,6 +555,82 @@ export function SettingsPage(props: SettingsPageProps) {
         </view>
       ) : null}
 
+      {sheet === 'ijkCodec' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">IJK 解码方式(下次播放生效)</text>
+          {IJK_CODEC_OPTIONS.map((option) => (
+            <SettingRow
+              key={option.value}
+              label={option.label}
+              value={(draft.ijkCodec ?? 1) === option.value ? '当前' : ''}
+              onTap={() => { patch('ijkCodec', option.value); setSheet(null); }}
+            />
+          ))}
+          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
+      {sheet === 'renderType' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">渲染方式(下次播放生效)</text>
+          {RENDER_OPTIONS.map((option) => (
+            <SettingRow
+              key={option.value}
+              label={option.label}
+              value={(draft.renderType ?? 0) === option.value ? '当前' : ''}
+              onTap={() => { patch('renderType', option.value); setSheet(null); }}
+            />
+          ))}
+          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
+      {sheet === 'doh' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">安全 DNS(DoH)</text>
+          {dohProviders.map((provider) => (
+            <SettingRow
+              key={provider.name}
+              label={provider.name}
+              value={provider.url === (draft.dohUrl ?? '') ? '当前' : ''}
+              onTap={() => {
+                nativeCore.setDohUrl(provider.url);
+                patch('dohUrl', provider.url);
+                nativeCore.showToast(provider.url ? `已切换:${provider.name}` : '已恢复系统 DNS');
+                setSheet(null);
+              }}
+            />
+          ))}
+          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
+      {sheet === 'lineSelect' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">线路选择(切换订阅配置)</text>
+          {(draft.apiHistory ?? []).map((url) => (
+            <SettingRow
+              key={url}
+              label={url}
+              value={url === draft.apiUrl ? '当前' : '切换'}
+              onTap={() => chooseHistory(url)}
+            />
+          ))}
+          {(draft.apiHistory ?? []).length === 0 ? (
+            <text className="empty-hint">请先在"配置地址"里保存多个订阅地址</text>
+          ) : null}
+          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+        </view>
+      ) : null}
+
+      {sheet === 'subtitle' ? (
+        <view className="settings-sheet">
+          <text className="settings-sheet__title">内置字幕</text>
+          <SettingRow label="开启" value={draft.subtitle !== false ? '当前' : ''} onTap={() => { patch('subtitle', true); setSheet(null); }} />
+          <SettingRow label="关闭" value={draft.subtitle === false ? '当前' : ''} onTap={() => { patch('subtitle', false); setSheet(null); }} />
+        </view>
+      ) : null}
+
       {sheet === 'about' ? (
         <view className="settings-sheet">
           <text className="settings-sheet__title">关于 New TV</text>
@@ -537,13 +645,12 @@ export function SettingsPage(props: SettingsPageProps) {
       {sheet === 'unmigrated' ? (
         <view className="settings-sheet">
           <text className="settings-sheet__title">旧项目未迁移功能</text>
-          <text className="settings-sheet__text">以下功能需新增原生依赖或改 player 内核,当前未放置假开关:</text>
-          <text className="settings-sheet__text">· 弹幕渲染(需 DanmakuFlameMaster)与弹幕搜索</text>
-          <text className="settings-sheet__text">· IJK 解码方式选择(需改 player 模块 setOptions)</text>
-          <text className="settings-sheet__text">· 渲染方式(Surface/Texture,DKPlayer 无此 API)、安全 DNS(DoH)</text>
-          <text className="settings-sheet__text">· 边下边播(IJK/EXO 缓存)、嗅探 Webview(XWalk)</text>
-          <text className="settings-sheet__text">· 直播 EPG、频道密码、外挂字幕</text>
-          <text className="settings-sheet__text">· 线路选择(多订阅线路配置)、重置壁纸</text>
+          <text className="settings-sheet__text">以下功能需新增重量级原生依赖或深度改造,当前未放置假开关:</text>
+          <text className="settings-sheet__text">· 弹幕渲染与弹幕搜索(需 DanmakuFlameMaster 库+时间轴同步)</text>
+          <text className="settings-sheet__text">· 嗅探 Webview(XWalk 引擎)、直播 EPG 电子节目单</text>
+          <text className="settings-sheet__text">· 频道密码锁、外挂字幕文件加载(.srt/.ass)</text>
+          <text className="settings-sheet__text">· 重置壁纸为默认方案</text>
+          <text className="settings-sheet__text">已迁移:倍速/屏显/锁屏/片头片尾/去广告/日志落盘/数据备份恢复/历史合并/壁纸/搜索展示/首页多行/IJK解码/渲染方式/安全DNS/边下边播/内置字幕/线路选择(多订阅切换)。</text>
           <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
         </view>
       ) : null}

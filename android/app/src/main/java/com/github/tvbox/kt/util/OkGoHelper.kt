@@ -1,7 +1,10 @@
 package com.github.tvbox.kt.util
 
 import okhttp3.ConnectionPool
+import okhttp3.Dns
 import okhttp3.OkHttpClient
+import org.json.JSONObject
+import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.HostnameVerifier
 import javax.net.ssl.SSLContext
@@ -17,6 +20,69 @@ import javax.net.ssl.X509TrustManager
  */
 object OkGoHelper {
     const val DEFAULT_MILLISECONDS: Long = 20000
+
+    /** 内置 DoH 服务(对齐旧 OkGoHelper.DOH_JSON)。value 为空表示系统 DNS。 */
+    val DOH_PROVIDERS = listOf(
+        "系统DNS" to "",
+        "腾讯" to "https://doh.pub/dns-query",
+        "阿里" to "https://dns.alidns.com/dns-query",
+        "360" to "https://doh.360.cn/dns-query",
+        "Cloudflare" to "https://cloudflare-dns.com/dns-query"
+    )
+
+    @Volatile
+    private var dohUrl: String = ""
+
+    /** 由设置页注入 DoH 服务地址,传空则用系统 DNS。修改后需调用 reloadDns()。 */
+    fun setDohUrl(url: String?) {
+        val next = url?.trim().orEmpty()
+        if (next != dohUrl) {
+            dohUrl = next
+            reloadDns()
+        }
+    }
+
+    fun currentDohUrl(): String = dohUrl
+
+    /**
+     * 自定义 Dns:通过 DoH(RFC 8484 JSON API)解析域名,失败回退系统 DNS。
+     * 只用 okhttp 核心 + org.json,不依赖 okhttp-dnsoverhttps 扩展。
+     */
+    private class DohDns(private val url: String) : Dns {
+        private val bootstrap = OkHttpClient.Builder()
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(8, TimeUnit.SECONDS)
+            .build()
+
+        override fun lookup(hostname: String): List<InetAddress> {
+            if (hostname == "localhost" || hostname == "127.0.0.1") return listOf(InetAddress.getByName(hostname))
+            return try {
+                val req = okhttp3.Request.Builder()
+                    .url("$url?name=$hostname&type=A")
+                    .header("Accept", "application/dns-json")
+                    .build()
+                bootstrap.newCall(req).execute().use { resp ->
+                    val body = resp.body?.string().orEmpty()
+                    val answers = JSONObject(body).optJSONArray("Answer")
+                    val result = mutableListOf<InetAddress>()
+                    if (answers != null) {
+                        for (i in 0 until answers.length()) {
+                            val type = answers.optJSONObject(i)?.optInt("type", 0) ?: 0
+                            if (type == 1) { // A 记录
+                                val data = answers.optJSONObject(i)?.optString("data").orEmpty()
+                                if (data.isNotBlank()) {
+                                    try { result.add(InetAddress.getByName(data)) } catch (_: Throwable) {}
+                                }
+                            }
+                        }
+                    }
+                    if (result.isNotEmpty()) result else Dns.SYSTEM.lookup(hostname)
+                }
+            } catch (_: Throwable) {
+                Dns.SYSTEM.lookup(hostname)
+            }
+        }
+    }
 
     private val pool = ConnectionPool(16, 10, TimeUnit.MINUTES)
 
@@ -35,7 +101,7 @@ object OkGoHelper {
             init(null, arrayOf<TrustManager>(trustAll), null)
         }
         val verifier = HostnameVerifier { _, _ -> true }
-        client = OkHttpClient.Builder()
+        val builder = OkHttpClient.Builder()
             .connectionPool(pool)
             .connectTimeout(DEFAULT_MILLISECONDS, TimeUnit.MILLISECONDS)
             .readTimeout(DEFAULT_MILLISECONDS, TimeUnit.MILLISECONDS)
@@ -45,7 +111,8 @@ object OkGoHelper {
             .retryOnConnectionFailure(true)
             .sslSocketFactory(sslContext.socketFactory, trustAll)
             .hostnameVerifier(verifier)
-            .build()
+        if (dohUrl.isNotBlank()) builder.dns(DohDns(dohUrl))
+        client = builder.build()
         return client!!
     }
 

@@ -296,6 +296,20 @@ export const nativeCore = {
     callVoid('setLogDisk', enabled);
   },
 
+  /** 注入安全 DNS(DoH)服务地址,空则系统 DNS */
+  setDohUrl(url: string): void {
+    callVoid('setDohUrl', url);
+  },
+
+  /** DoH 服务列表 [{name,url}] */
+  getDohProviders(): Array<{ name: string; url: string }> {
+    try {
+      return JSON.parse(callString('getDohProviders') ?? '[]');
+    } catch {
+      return [];
+    }
+  },
+
   getLogPath(): string {
     return callString('getLogPath') ?? '';
   },

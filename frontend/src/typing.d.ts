@@ -97,6 +97,9 @@ declare global {
       setLogDisk(enabled: boolean): void;
       getLogPath(): string | null;
       getLogContent(): string | null;
+      /** 安全 DNS(DoH) */
+      setDohUrl(url: string): void;
+      getDohProviders(): string | null;
       /** 数据备份/恢复:导出全部配置为 JSON,导入并合并 */
       exportData(): string | null;
       importData(json: string): boolean;

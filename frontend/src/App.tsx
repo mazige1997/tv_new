@@ -67,6 +67,8 @@ export function App() {
     setConfig(cfg);
     // 应用日志落盘开关(默认开),与旧 LOG_DISK 一致。
     nativeCore.setLogDisk(cfg.logDisk !== false);
+    // 应用安全 DNS(DoH)配置,空则系统 DNS。
+    nativeCore.setDohUrl(cfg.dohUrl ?? '');
     // 对齐旧工程 DEFAULT_LOAD_LIVE:"下次进入直播"开启时默认进直播页。
     if (cfg.defaultLive === true) setTab('live');
 

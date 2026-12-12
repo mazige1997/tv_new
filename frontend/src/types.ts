@@ -323,6 +323,16 @@ export interface AppConfig {
   liveShowFlags?: number;
   /** 弹幕开关:仅记录配置(旧 DANMU_OPEN,渲染需额外依赖,见未迁移说明) */
   danmuOpen?: boolean;
+  /** IJK 解码方式:0 软解 1 硬解 2 硬解优先(对齐旧 IJK_CODEC) */
+  ijkCodec?: number;
+  /** 渲染方式:0 TextureView 1 SurfaceView(对齐旧 PLAY_RENDER) */
+  renderType?: number;
+  /** 边下边播(IJK 缓存):对齐旧 IJK_CACHE_PLAY */
+  edgeCache?: boolean;
+  /** 内置字幕开关(对齐旧 subtitle option) */
+  subtitle?: boolean;
+  /** 安全 DNS(DoH)服务 URL,空则系统 DNS(对齐旧 DOH_URL) */
+  dohUrl?: string;
 }
 
 /** 原生上报的运行时设备形态,用于单 APK 的 mobile/TV 自适应。 */

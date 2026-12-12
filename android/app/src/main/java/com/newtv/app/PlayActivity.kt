@@ -22,10 +22,13 @@ import androidx.core.view.WindowInsetsControllerCompat
 import org.json.JSONArray
 import org.json.JSONObject
 import xyz.doikki.videoplayer.exo.ExoMediaPlayerFactory
+import xyz.doikki.videoplayer.ijk.IjkPlayer
 import xyz.doikki.videoplayer.ijk.IjkPlayerFactory
 import xyz.doikki.videoplayer.player.AbstractPlayer
 import xyz.doikki.videoplayer.player.PlayerFactory
 import xyz.doikki.videoplayer.player.VideoView
+import xyz.doikki.videoplayer.render.SurfaceRenderViewFactory
+import xyz.doikki.videoplayer.render.TextureRenderViewFactory
 
 /**
  * 全屏播放页。ReactLynx 只负责 UI 导航;真正的视频解码交给 player 模块
@@ -159,6 +162,18 @@ class PlayActivity : AppCompatActivity() {
             if (playerType == 1) IjkPlayerFactory.create() else ExoMediaPlayerFactory.create()
         val scale = readInt(cfg, "scale", "play_scale", 0).coerceIn(0, 5)
 
+        // IJK 解码/边下边播/字幕配置注入(仅 IJK 内核读取;对齐旧 IjkMediaPlayer)。
+        val ijkCodec = readInt(cfg, "ijkCodec", "ijk_codec", 1).coerceIn(0, 2)
+        val edgeCache = readBool(cfg, "edgeCache", "ijk_cache", false)
+        val subtitleOn = readBool(cfg, "subtitle", "subtitle_on", true)
+        IjkPlayer.Config.apply(
+            ijkCodec,
+            edgeCache,
+            subtitleOn,
+            isLive,
+            cacheDir.absolutePath
+        )
+
         // 播放进阶设置:倍速/屏显/片头片尾,键名对齐新增的 AppConfig。
         speed = readFloat(cfg, "speed", "play_speed", 1.0f).coerceIn(0.25f, 4.0f)
         screenDisplay = readBool(cfg, "screenDisplay", "screen_display", false)
@@ -166,9 +181,15 @@ class PlayActivity : AppCompatActivity() {
         outroSkipSeconds = readInt(cfg, "outroSkip", "outro_skip", 0).coerceIn(0, 3600)
         purifyEnabled = readBool(cfg, "purify", "m3u8_purify", false)
 
+        // 渲染方式:0=TextureView(默认),1=SurfaceView(对齐旧 PLAY_RENDER)。
+        val renderType = readInt(cfg, "renderType", "play_render", 0)
+        val renderFactory = if (renderType == 1)
+            SurfaceRenderViewFactory.create() else TextureRenderViewFactory.create()
+
         @Suppress("UNCHECKED_CAST")
         val view = VideoView<AbstractPlayer>(this).apply {
             setPlayerFactory(factory as PlayerFactory<AbstractPlayer>)
+            setRenderViewFactory(renderFactory)
             setScreenScaleType(scale)
             // 关键:真正注册状态监听,旧版定义了 retryRunnable 却从未注册,换线/播完下一集都是死的。
             addOnStateChangeListener(object : VideoView.SimpleOnStateChangeListener() {
@@ -271,7 +292,8 @@ class PlayActivity : AppCompatActivity() {
             showController()
         }
         speedBtn?.setOnClickListener {
-            val idx = speeds.indexOf(speed).let { if (it < 0) 2 else it }
+            // FloatArray.indexOf 在新 Kotlin 被隐藏,用 indexOfFirst 替代。
+            val idx = speeds.indexOfFirst { it == speed }.let { if (it < 0) 2 else it }
             speed = speeds[(idx + 1) % speeds.size]
             videoView?.setSpeed(speed)
             speedBtn?.text = "倍速 ${formatSpeed(speed)}"

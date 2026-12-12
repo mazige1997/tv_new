@@ -671,6 +671,28 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         prefs().edit().putString(KEY_SEARCH_WORDS, "[]").apply()
     }
 
+    // ---- 安全 DNS(DoH) ----
+
+    /** 注入 DoH 服务地址到网络层;传空恢复系统 DNS。设置保存/启动时调用。 */
+    @LynxMethod
+    fun setDohUrl(url: String) {
+        try {
+            com.github.tvbox.kt.util.OkGoHelper.setDohUrl(url)
+        } catch (t: Throwable) {
+            Log.w(TAG, "setDohUrl failed", t)
+        }
+    }
+
+    /** DoH 服务列表:[{name,url}],供设置页展示。 */
+    @LynxMethod
+    fun getDohProviders(): String {
+        val arr = JSONArray()
+        com.github.tvbox.kt.util.OkGoHelper.DOH_PROVIDERS.forEach { (name, url) ->
+            arr.put(JSONObject().put("name", name).put("url", url))
+        }
+        return arr.toString()
+    }
+
     companion object {
         private const val TAG = "TvCoreModule"
         private const val PREFS = "newtv_config"
