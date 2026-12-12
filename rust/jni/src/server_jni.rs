@@ -11,9 +11,9 @@
 //! - `action`:payload 为 params JSON,返回任意(忽略)
 //! - `media`:payload 忽略,返回媒体信息 JSON 字符串
 
-use jni::objects::{JClass, JString, JValue};
+use jni::objects::{GlobalRef, JClass, JString, JValue};
 use jni::sys::{jboolean, jint};
-use jni::{JavaVM, JNIEnv};
+use jni::{JNIEnv, JavaVM};
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use tvbox_core::http::{Request, Response};
@@ -23,11 +23,21 @@ use tvbox_core::router::{FetchResult, Fetcher, RouteConfig};
 static JAVA_VM: OnceLock<JavaVM> = OnceLock::new();
 /// 运行的 server 句柄。
 static SERVER: OnceLock<Mutex<Option<tvbox_core::server::HttpServer>>> = OnceLock::new();
-/// Kotlin 回调类全限定名(JNI 路径形式)。
-static BRIDGE_CLASS: OnceLock<String> = OnceLock::new();
+/// Kotlin 回调类的全局引用。
+/// 注意:Rust 工作线程 attach 后 FindClass 用的是 system ClassLoader,
+/// 找不到 App 类并抛 ClassNotFoundException(未捕获会导致进程 FATAL)。
+/// 必须在 Java 调用的 startServer 中查一次类并缓存 GlobalRef,工作线程只用该引用。
+static BRIDGE_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 
 fn server_slot() -> &'static Mutex<Option<tvbox_core::server::HttpServer>> {
     SERVER.get_or_init(|| Mutex::new(None))
+}
+
+/// 任何 JNI 失败都可能留下 pending exception;不清理会让后续 JNI 调用直接 FATAL。
+fn clear_pending_exception(env: &JNIEnv) {
+    if env.exception_check().unwrap_or(false) {
+        let _ = env.exception_clear();
+    }
 }
 
 /// JVM 加载 so 时调用,缓存 JavaVM 供工作线程回调。
@@ -51,24 +61,64 @@ fn to_rust(env: &mut JNIEnv, s: &JString) -> String {
 }
 
 /// 在工作线程中 attach JVM 并调用 Kotlin ServerBridge.dispatch。
+/// class 使用 startServer 阶段缓存的 GlobalRef,不在工作线程 FindClass。
 fn call_bridge(vm: &JavaVM, kind: &str, payload: &str) -> Option<String> {
-    let class_name = BRIDGE_CLASS.get()?.as_str();
+    let class = BRIDGE_CLASS.get()?;
     let mut env = vm.attach_current_thread().ok()?;
-    let class = env.find_class(class_name).ok()?;
-    let k = env.new_string(kind).ok()?;
-    let p = env.new_string(payload).ok()?;
+
+    let k = match env.new_string(kind) {
+        Ok(v) => v,
+        Err(_) => {
+            clear_pending_exception(&env);
+            return None;
+        }
+    };
+    let p = match env.new_string(payload) {
+        Ok(v) => v,
+        Err(_) => {
+            clear_pending_exception(&env);
+            return None;
+        }
+    };
+
     let result = env.call_static_method(
         class,
         "dispatch",
         "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
         &[JValue::Object(&k), JValue::Object(&p)],
-    ).ok()?;
-    let obj = result.l().ok()?;
+    );
+    let value = match result {
+        Ok(v) => v,
+        Err(_) => {
+            clear_pending_exception(&env);
+            return None;
+        }
+    };
+    let obj = match value.l() {
+        Ok(v) => v,
+        Err(_) => {
+            clear_pending_exception(&env);
+            return None;
+        }
+    };
     if obj.is_null() {
         return None;
     }
-    let s = env.get_string(&JString::from(obj)).ok()?.to_string_lossy().into_owned();
-    if s.is_empty() { None } else { Some(s) }
+
+    match env.get_string(&JString::from(obj)) {
+        Ok(s) => {
+            let out = s.to_string_lossy().into_owned();
+            if out.is_empty() {
+                None
+            } else {
+                Some(out)
+            }
+        }
+        Err(_) => {
+            clear_pending_exception(&env);
+            None
+        }
+    }
 }
 
 struct KotlinFetcher {
@@ -104,7 +154,11 @@ impl Fetcher for KotlinFetcher {
     fn on_action(&self, action: &str, params: &HashMap<String, String>) {
         let mut payload = params_json(params);
         // action 名塞进 payload,避免多一个 JNI 参数
-        payload = format!("{{\"action\":{},\"params\":{}}}", json_quote(action), payload);
+        payload = format!(
+            "{{\"action\":{},\"params\":{}}}",
+            json_quote(action),
+            payload
+        );
         let _ = call_bridge(self.vm, "action", &payload);
     }
 
@@ -143,8 +197,13 @@ fn parse_assets(json: &str) -> tvbox_core::router::Assets {
     };
     let Some(obj) = v.as_object() else { return map };
     for (path, entry) in obj {
-        let Some(arr) = entry.as_array() else { continue };
-        let mime = arr.first().and_then(|x| x.as_str()).unwrap_or("text/plain; charset=utf-8");
+        let Some(arr) = entry.as_array() else {
+            continue;
+        };
+        let mime = arr
+            .first()
+            .and_then(|x| x.as_str())
+            .unwrap_or("text/plain; charset=utf-8");
         let b64 = arr.get(1).and_then(|x| x.as_str()).unwrap_or("");
         if let Some(bytes) = tvbox_core::crypto::base64_decode(b64) {
             map.insert(path.clone(), (mime.to_string(), bytes));
@@ -174,10 +233,30 @@ pub extern "system" fn Java_com_newtv_core_NativeCore_startServer(
     let m3u8 = to_rust(&mut env, &m3u8);
     let bridge_class = to_rust(&mut env, &bridge_class);
 
+    // 关键:在 Java 调用线程把 App 类缓存成 GlobalRef。
+    // Rust 工作线程 attach 后 FindClass 走 system ClassLoader,找不到 App 类,
+    // 会抛 ClassNotFoundException;该异常在 native 线程未捕获 -> 进程 SIG 9。
+    if BRIDGE_CLASS.get().is_none() {
+        let class_name = bridge_class.replace('.', "/");
+        let cls = match env.find_class(class_name.as_str()) {
+            Ok(v) => v,
+            Err(_) => {
+                clear_pending_exception(&env);
+                return 0;
+            }
+        };
+        let global = match env.new_global_ref(&cls) {
+            Ok(v) => v,
+            Err(_) => {
+                clear_pending_exception(&env);
+                return 0;
+            }
+        };
+        let _ = BRIDGE_CLASS.set(global);
+    }
+
     let result = std::panic::catch_unwind(|| {
         let vm = JAVA_VM.get()?;
-        // find_class 需要斜杠形式(com/newtv/app/ServerBridge),兼容点分输入。
-        let _ = BRIDGE_CLASS.set(bridge_class.replace('.', "/"));
 
         let fetcher = KotlinFetcher { vm };
         let mut cfg = RouteConfig::new(
@@ -205,10 +284,7 @@ pub extern "system" fn Java_com_newtv_core_NativeCore_startServer(
 
 /// 停止服务。
 #[no_mangle]
-pub extern "system" fn Java_com_newtv_core_NativeCore_stopServer(
-    _env: JNIEnv,
-    _class: JClass,
-) {
+pub extern "system" fn Java_com_newtv_core_NativeCore_stopServer(_env: JNIEnv, _class: JClass) {
     let _ = std::panic::catch_unwind(|| {
         if let Ok(mut slot) = server_slot().lock() {
             if let Some(server) = slot.take() {
@@ -231,8 +307,13 @@ pub extern "system" fn Java_com_newtv_core_NativeCore_isServerRunning(
             .ok()
             .and_then(|slot| slot.as_ref().map(|s| s.is_running()))
             .unwrap_or(false)
-    }).unwrap_or(false);
-    if running { 1 } else { 0 }
+    })
+    .unwrap_or(false);
+    if running {
+        1
+    } else {
+        0
+    }
 }
 
 /// 更新 m3u8 内容(/proxyM3u8 用)。
