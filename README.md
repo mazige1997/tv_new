@@ -86,7 +86,19 @@ cd E:/new_tv/android
 
 Gradle 的 `prepareLynxBundle` 任务会自动把 `frontend/dist/main.lynx.bundle` 拷进
 `app/src/main/assets/`;`buildRustCore` 会用 NDK clang 交叉编译两个 ABI 并校验 JNI 导出符号。
-CI 产物上传用通配 `apk/**/release/*.apk` 收集全部 4 个。
+
+### CI 与 Release 发布
+
+CI 每次构建把 4 个 APK 作为 workflow artifact(`newtv-release-apk`)上传,并同时发布到
+**GitHub Releases**(`softprops/action-gh-release@v2`),规则与旧工程一致:
+
+- 推送 `v*` 标签 → 创建正式 Release,标签名即 tag(如 `v0.2.0-lynx`);
+- 推送分支 / 手动触发 → 用 `v<run number>` 发布为 **prerelease**;
+- 手动触发时可在 `release_tag` 输入里指定标签;
+- 同名 tag 重复发布时覆盖资产(`overwrite_files: true`)。
+
+需要 `contents: write` 权限(workflow 已配置 `permissions: contents: write`,用仓库自带
+`GITHUB_TOKEN`,无需额外 secret)。
 
 ## API 与数据流
 
