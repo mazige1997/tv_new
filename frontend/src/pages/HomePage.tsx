@@ -93,30 +93,8 @@ export function HomePage(props: HomePageProps) {
         </view>
       ) : null}
 
-      {/* 对齐旧工程首页 my0 的 7 个快捷入口 */}
-      <view className="quick-actions">
-        <TvFocusable className="quick-action" onTap={() => props.onNavigate('live')}>
-          <text className="quick-action__text">直播</text>
-        </TvFocusable>
-        <TvFocusable className="quick-action" onTap={() => props.onNavigate('search')}>
-          <text className="quick-action__text">搜索</text>
-        </TvFocusable>
-        <TvFocusable className="quick-action" onTap={() => props.onNavigate('history')}>
-          <text className="quick-action__text">历史</text>
-        </TvFocusable>
-        <TvFocusable className="quick-action" onTap={() => props.onNavigate('favorites')}>
-          <text className="quick-action__text">收藏</text>
-        </TvFocusable>
-        <TvFocusable className="quick-action" onTap={() => props.onNavigate('push')}>
-          <text className="quick-action__text">推送</text>
-        </TvFocusable>
-        <TvFocusable className="quick-action" onTap={() => props.onNavigate('transfer')}>
-          <text className="quick-action__text">传输</text>
-        </TvFocusable>
-        <TvFocusable className="quick-action" onTap={() => props.onNavigate('settings')}>
-          <text className="quick-action__text">设置</text>
-        </TvFocusable>
-      </view>
+      {/* 直播/搜索/历史/收藏/推送/传输/设置 已做在 App 顶部常驻导航栏,
+          这里不再重复一组快捷入口,避免同屏出现两套完全相同的 tab。 */}
 
       {categories.length > 0 ? (
         <view className="category-bar">
@@ -158,7 +136,7 @@ export function HomePage(props: HomePageProps) {
       <view className={props.multiRow ? 'media-row media-row--multi' : 'media-row'}>
         <text className="section-title">
           {isRecommend
-            ? props.sites.length > 0 ? '为你推荐' : '暂无内容'
+            ? '为你推荐'
             : categories.find((c) => c.id === activeCat)?.name ?? '分类'}
         </text>
         <view className="media-row__list">
