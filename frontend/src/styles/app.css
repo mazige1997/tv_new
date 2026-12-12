@@ -469,6 +469,64 @@ page {
   margin-top: 16px;
 }
 
+/* ---------- 传输 / 推送 ---------- */
+.transfer-address {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  margin: 20px 0;
+  border-radius: 12px;
+  background-color: #f1f5f9;
+}
+
+.transfer-address__label {
+  font-size: 14px;
+  color: #64748b;
+  margin-bottom: 10px;
+}
+
+.transfer-address__url {
+  font-size: 18px;
+  color: #0f172a;
+  font-weight: bold;
+  margin-bottom: 14px;
+}
+
+.transfer-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.transfer-files {
+  display: flex;
+  flex-direction: column;
+}
+
+.transfer-file {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  background-color: #f8fafc;
+}
+
+.transfer-file__name {
+  flex: 1;
+  font-size: 15px;
+  color: #0f172a;
+}
+
+.transfer-file__size {
+  font-size: 13px;
+  color: #64748b;
+  margin-right: 16px;
+}
+
 /* ---------- 首页快捷入口 / 分类导航 ---------- */
 .quick-actions {
   display: flex;

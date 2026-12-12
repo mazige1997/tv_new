@@ -19,7 +19,7 @@ interface HomePageProps {
   homeRaw: string;
   onSwitchSite: (key: string) => void;
   onOpenDetail: (item: MediaItem) => void;
-  onNavigate: (tab: 'live' | 'search' | 'favorites') => void;
+  onNavigate: (tab: 'live' | 'search' | 'history' | 'favorites' | 'push' | 'transfer' | 'settings') => void;
 }
 
 /**
@@ -91,6 +91,7 @@ export function HomePage(props: HomePageProps) {
         </view>
       ) : null}
 
+      {/* 对齐旧工程首页 my0 的 7 个快捷入口 */}
       <view className="quick-actions">
         <TvFocusable className="quick-action" onTap={() => props.onNavigate('live')}>
           <text className="quick-action__text">直播</text>
@@ -98,8 +99,20 @@ export function HomePage(props: HomePageProps) {
         <TvFocusable className="quick-action" onTap={() => props.onNavigate('search')}>
           <text className="quick-action__text">搜索</text>
         </TvFocusable>
+        <TvFocusable className="quick-action" onTap={() => props.onNavigate('history')}>
+          <text className="quick-action__text">历史</text>
+        </TvFocusable>
         <TvFocusable className="quick-action" onTap={() => props.onNavigate('favorites')}>
           <text className="quick-action__text">收藏</text>
+        </TvFocusable>
+        <TvFocusable className="quick-action" onTap={() => props.onNavigate('push')}>
+          <text className="quick-action__text">推送</text>
+        </TvFocusable>
+        <TvFocusable className="quick-action" onTap={() => props.onNavigate('transfer')}>
+          <text className="quick-action__text">传输</text>
+        </TvFocusable>
+        <TvFocusable className="quick-action" onTap={() => props.onNavigate('settings')}>
+          <text className="quick-action__text">设置</text>
         </TvFocusable>
       </view>
 

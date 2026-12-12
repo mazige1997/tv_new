@@ -185,6 +185,34 @@ export const nativeCore = {
     }
   },
 
+  getTransferAddress(): string {
+    return callString('getTransferAddress') ?? '';
+  },
+
+  getPushAddressPrefix(): string {
+    return callString('getPushAddressPrefix') ?? '';
+  },
+
+  isTransferServerRunning(): boolean {
+    try {
+      return NativeModules.TvCoreModule.isTransferServerRunning();
+    } catch {
+      return false;
+    }
+  },
+
+  getTransferFiles(): Array<{ name: string; size: number }> {
+    return parseJson<Array<{ name: string; size: number }>>(callString('getTransferFiles'), []);
+  },
+
+  deleteTransferFile(name: string): boolean {
+    try {
+      return NativeModules.TvCoreModule.deleteTransferFile(name);
+    } catch {
+      return false;
+    }
+  },
+
   showToast(message: string): void {
     callVoid('showToast', message);
   },

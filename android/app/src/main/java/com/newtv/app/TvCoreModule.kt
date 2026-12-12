@@ -497,6 +497,54 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         false
     }
 
+    // ---- 传输(对齐旧工程 TransferActivity:浏览器访问本地服务上传文件) ----
+
+    /** 传输页地址:手机/电脑浏览器访问此地址即可上传文件到设备。 */
+    @LynxMethod
+    fun getTransferAddress(): String {
+        val base = com.github.tvbox.kt.server.RemoteServer.getServerAddress()
+        return base + "transfer.html"
+    }
+
+    /** 推送地址前缀:手机浏览器访问 "前缀 + 编码后的播放URL" 即可推送到本机播放。 */
+    @LynxMethod
+    fun getPushAddressPrefix(): String =
+        com.github.tvbox.kt.server.RemoteServer.getServerAddress() + "push/"
+
+    /** 传输服务是否已启动;未启动时前端提示。 */
+    @LynxMethod
+    fun isTransferServerRunning(): Boolean =
+        com.github.tvbox.kt.server.RemoteServer.isStarted()
+
+    /** 已上传文件列表:[{name,size}]。目录与 Rust transfer_dir 一致。 */
+    @LynxMethod
+    fun getTransferFiles(): String {
+        val arr = JSONArray()
+        try {
+            val dir = java.io.File(mContext.filesDir, "TVBox/Transfer")
+            val files = dir.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() }
+            files?.forEach { f ->
+                val obj = JSONObject()
+                obj.put("name", f.name)
+                obj.put("size", f.length())
+                arr.put(obj)
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "getTransferFiles failed", t)
+        }
+        return arr.toString()
+    }
+
+    /** 删除一个已上传文件,返回是否成功。 */
+    @LynxMethod
+    fun deleteTransferFile(name: String): Boolean = try {
+        // 防目录穿越:只允许简单文件名。
+        if (name.isBlank() || name.contains("/") || name.contains("\\") || name == "..") false
+        else java.io.File(mContext.filesDir, "TVBox/Transfer/$name").let { it.isFile && it.delete() }
+    } catch (_: Throwable) {
+        false
+    }
+
     // ---- 快速搜索历史词 ----
 
     @LynxMethod

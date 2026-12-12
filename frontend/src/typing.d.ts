@@ -67,6 +67,12 @@ declare global {
       getHistory(): string | null;
       addHistory(itemJson: string): boolean;
       clearHistory(): boolean;
+      /** 传输:本地服务地址、状态与已上传文件 */
+      getTransferAddress(): string;
+      getPushAddressPrefix(): string;
+      isTransferServerRunning(): boolean;
+      getTransferFiles(): string;
+      deleteTransferFile(name: string): boolean;
       /** 轻量工具 */
       showToast(message: string): void;
       getAppVersion(): string | null;

@@ -179,8 +179,25 @@ object ServerBridge {
     }
 
     private fun onPush(url: String) {
-        // 推送 URL:新工程暂无 PushReceiver,记录日志,供后续接入播放器。
+        // 推送 URL:对齐旧工程 PushReceiver,直接拉起播放器播放。
         LOG.i("$TAG onPush: $url")
+        if (url.isBlank()) return
+        try {
+            val ctx = com.github.tvbox.kt.KtApp.instance()
+            val intent = android.content.Intent(ctx, PlayActivity::class.java).apply {
+                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                putExtra(PlayActivity.EXTRA_URL, url)
+                putExtra(PlayActivity.EXTRA_TITLE, "推送播放")
+                putExtra(PlayActivity.EXTRA_HEADERS, "")
+                putExtra(PlayActivity.EXTRA_PARSE, "0")
+                putExtra(PlayActivity.EXTRA_IS_LIVE, false)
+                putExtra(PlayActivity.EXTRA_ITEMS, "[]")
+                putExtra(PlayActivity.EXTRA_INDEX, 0)
+            }
+            ctx.startActivity(intent)
+        } catch (t: Throwable) {
+            LOG.i("$TAG onPush start player error: ${t.message}")
+        }
     }
 
     private fun onAction(payload: String) {

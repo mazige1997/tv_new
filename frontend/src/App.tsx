@@ -5,20 +5,26 @@ import { nativeCore } from './bridge/nativeCore.js';
 import { MediaCard } from './components/MediaCard.js';
 import { TvFocusable } from './components/TvFocusable.js';
 import { DetailPage } from './pages/DetailPage.js';
+import { HistoryPage } from './pages/HistoryPage.js';
 import { HomePage } from './pages/HomePage.js';
 import { LivePage } from './pages/LivePage.js';
+import { PushPage } from './pages/PushPage.js';
 import { SearchPage } from './pages/SearchPage.js';
 import { SettingsPage } from './pages/SettingsPage.js';
+import { TransferPage } from './pages/TransferPage.js';
 import { DEFAULT_LIVE_URL, defaultDeviceProfile, parseVodList } from './types.js';
 import type { AppConfig, DeviceProfile, MediaItem, SiteInfo } from './types.js';
 
-type Tab = 'home' | 'live' | 'search' | 'favorites' | 'settings';
+type Tab = 'home' | 'live' | 'search' | 'history' | 'favorites' | 'push' | 'transfer' | 'settings';
 
 const TABS: Array<{ key: Tab; label: string }> = [
   { key: 'home', label: '首页' },
   { key: 'live', label: '直播' },
   { key: 'search', label: '搜索' },
+  { key: 'history', label: '历史' },
   { key: 'favorites', label: '收藏' },
+  { key: 'push', label: '推送' },
+  { key: 'transfer', label: '传输' },
   { key: 'settings', label: '设置' },
 ];
 
@@ -131,6 +137,7 @@ export function App() {
                   setItems(nativeCore.getHistory());
                 }
                 if (t.key === 'favorites') setFavorites(nativeCore.getFavorites());
+                if (t.key === 'history') setItems(nativeCore.getHistory());
               }}
             >
               <text className="nav-item__text">{t.label}</text>
@@ -171,6 +178,12 @@ export function App() {
               onSwitchSite={setCurrentSite}
               onOpenDetail={openDetail}
             />
+          ) : tab === 'history' ? (
+            <HistoryPage onOpenDetail={openDetail} />
+          ) : tab === 'push' ? (
+            <PushPage />
+          ) : tab === 'transfer' ? (
+            <TransferPage />
           ) : tab === 'favorites' ? (
             <view className="page favorites-page">
               <text className="page-title">我的收藏</text>
