@@ -121,7 +121,13 @@ tasks.matching { it.name.contains("Release") || it.name.contains("Debug") }.conf
 
 android {
     namespace = "com.newtv.app"
-    compileSdk = 35
+    // :player 的 AAR 元数据要求 compileSdk>=37.2,media3 1.11.1 要求>=36。
+    // API 37 起包名带小版本,AGP 9 用结构化 DSL 声明 minorApiLevel。
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.newtv.app"

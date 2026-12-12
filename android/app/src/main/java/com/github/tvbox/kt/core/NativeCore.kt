@@ -16,6 +16,18 @@ object NativeCore {
     fun joinUrl(parent: String, child: String): String =
         com.newtv.core.NativeCore.joinUrl(parent, child) ?: child
 
+    /** M3U8 代理内联重写:转发到新 JNI 入口,失败返回 null 由调用方回退原文。 */
+    fun rewriteM3u8Proxy(
+        content: String,
+        baseUrl: String,
+        proxyPrefix: String,
+        headerQuery: String
+    ): String? = try {
+        com.newtv.core.NativeCore.rewriteM3u8Proxy(content, baseUrl, proxyPrefix, headerQuery)
+    } catch (_: Throwable) {
+        null
+    }
+
     private fun md5Fallback(input: String): String = try {
         java.security.MessageDigest.getInstance("MD5")
             .digest(input.toByteArray(Charsets.UTF_8))

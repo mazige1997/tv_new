@@ -123,7 +123,7 @@ class JsLoader {
             val response = OkHttp.client().newCall(
                 okhttp3.Request.Builder().url(jar).build()
             ).execute()
-            val is0: InputStream = response.body()!!.byteStream()
+            val is0: InputStream = response.body!!.byteStream()
             val os: OutputStream = FileOutputStream(cache)
             try {
                 val buffer = ByteArray(2048)

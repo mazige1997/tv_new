@@ -3,6 +3,7 @@ package com.newtv.app
 import android.util.Base64
 import com.github.tvbox.kt.core.NativeCore
 import com.github.tvbox.kt.core.net.OkHttp
+import com.github.tvbox.kt.server.RemoteServer
 import com.github.tvbox.kt.util.LOG
 import okhttp3.Request
 import org.json.JSONArray
@@ -92,7 +93,7 @@ object ServerBridge {
         val request = buildRequest(url, params)
         val response = OkHttp.client().newCall(request).execute()
         return response.use { resp ->
-            var bytes = resp.body()?.bytes() ?: ByteArray(0)
+            var bytes = resp.body?.bytes() ?: ByteArray(0)
             if (stripBom && bytes.size >= 3 &&
                 bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()
             ) {
@@ -104,7 +105,7 @@ object ServerBridge {
             copyHeader(resp, headers, "Content-Length")
             copyHeader(resp, headers, "Cache-Control")
             buildFetchResult(
-                resp.code(),
+                resp.code,
                 resp.header("Content-Type") ?: guessMime(params["type"], url),
                 bytes,
                 headers,
@@ -118,9 +119,9 @@ object ServerBridge {
         val response = OkHttp.client().newCall(request).execute()
         return response.use { resp ->
             if (!resp.isSuccessful) return null
-            var content = resp.body()?.string() ?: ""
-            if content.startsWith("\uFEFF")) content = content.substring(1)
-            val finalUrl = resp.request().url.toString()
+            var content = resp.body?.string() ?: ""
+            if (content.startsWith("\uFEFF")) content = content.substring(1)
+            val finalUrl = resp.request.url.toString()
 
             var rewritten: String? = null
             if (NativeCore.available) {

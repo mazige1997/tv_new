@@ -324,8 +324,8 @@ class JarLoader {
             val response = OkHttp.client().newCall(
                 okhttp3.Request.Builder().url(url).build()
             ).execute()
-            if (response.body() == null) return file
-            is0 = response.body()!!.byteStream()
+            if (response.body == null) return file
+            is0 = response.body!!.byteStream()
             os = FileOutputStream(create(file))
             val buffer = ByteArray(16384)
             while (true) {

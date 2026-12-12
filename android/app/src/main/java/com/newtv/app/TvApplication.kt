@@ -30,8 +30,9 @@ class TvApplication : KtApp() {
         Fresco.initialize(applicationContext, config)
 
         LynxServiceCenter.inst().registerService(LynxImageService.getInstance())
-        LynxServiceCenter.inst().registerService(LynxLogService.INSTANCE)
-        LynxServiceCenter.inst().registerService(LynxHttpService.INSTANCE)
+        // LynxLogService / LynxHttpService 是 Kotlin object,直接传类名(Java 侧才用 .INSTANCE)。
+        LynxServiceCenter.inst().registerService(LynxLogService)
+        LynxServiceCenter.inst().registerService(LynxHttpService)
     }
 
     private fun initLynxEnv() {

@@ -16,6 +16,7 @@ import com.google.gson.JsonParser
 import com.google.gson.JsonPrimitive
 import okhttp3.FormBody
 import okhttp3.Headers
+import okhttp3.Headers.Companion.toHeaders
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -115,7 +116,7 @@ open class SpiderApi {
             if ("POST".equals(method, ignoreCase = true)) builder.post(body(obj))
             val client = com.github.tvbox.kt.core.net.OkHttp.client()
             client.newCall(builder.build()).execute().use { response ->
-                response.body()?.string() ?: ""
+                response.body?.string() ?: ""
             }
         } catch (th: Throwable) {
             ""
@@ -158,7 +159,7 @@ open class SpiderApi {
                 for (entry in element.asJsonObject.entrySet()) {
                     map[entry.key] = entry.value.asString
                 }
-                Headers.of(map)
+                map.toHeaders()
             }
         } catch (th: Throwable) {
             Headers.Builder().build()

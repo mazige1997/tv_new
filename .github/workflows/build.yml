@@ -78,13 +78,33 @@ jobs:
             ~/.gradle/wrapper
           key: ${{ runner.os }}-newtv-gradle-${{ hashFiles('android/**/*.gradle.kts') }}
           restore-keys: ${{ runner.os }}-newtv-gradle-
+      # API 37 起平台包名带小版本(platforms;android-37.2),runner 自带的旧 cmdline-tools
+      # 不认识该包,需先升级命令行工具(照旧工程已验证流程)。
       - name: 配置 Android SDK / NDK
         run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
-            "platforms;android-35" "build-tools;35.0.0" "ndk;25.2.9519653"
+
+          echo "升级 Android cmdline-tools 以支持 API 37 minor 版本包..."
+          curl -fsSL "https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip" -o /tmp/cmdline-tools.zip
+          rm -rf "$ANDROID_HOME/cmdline-tools/latest" /tmp/cmdline-tools-extract
+          mkdir -p "$ANDROID_HOME/cmdline-tools/latest" /tmp/cmdline-tools-extract
+          unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools-extract
+          mv /tmp/cmdline-tools-extract/cmdline-tools/* "$ANDROID_HOME/cmdline-tools/latest/"
+          rm -rf /tmp/cmdline-tools-extract /tmp/cmdline-tools.zip
+
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::未找到 sdkmanager,请检查 cmdline-tools 解压结果"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" \
+            "platforms;android-37.2" \
+            "build-tools;37.0.0" \
+            "cmake;3.22.1" \
+            "ndk;25.2.9519653" > /dev/null
       - name: 编译
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon

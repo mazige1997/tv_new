@@ -1,5 +1,6 @@
 package com.github.tvbox.kt
 
+import android.app.Activity
 import android.app.Application
 
 /**
@@ -15,6 +16,14 @@ abstract class KtApp : Application() {
         super.onCreate()
         instanceRef = this
     }
+
+    /**
+     * 爬虫引擎(SpiderApi.getScreenOrientation)取当前 Activity。
+     * 新 app 为 Lynx 单 Activity 宿主,未维护 Activity 栈,返回 null;
+     * 调用方已有 `?: KtApp.instance()` 兜底,用 Application context 读配置。
+     * 若后续需要精确屏幕方向,可由宿主注册 ActivityLifecycleCallbacks 覆盖此方法。
+     */
+    open fun getCurrentActivity(): Activity? = null
 
     companion object {
         @Volatile

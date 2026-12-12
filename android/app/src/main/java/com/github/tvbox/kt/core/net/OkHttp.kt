@@ -4,6 +4,7 @@ import okhttp3.Call
 import okhttp3.Dns
 import okhttp3.FormBody
 import okhttp3.Headers
+import okhttp3.Headers.Companion.toHeaders
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -53,21 +54,21 @@ object OkHttp {
     fun string(url: String?): String {
         if (url.isNullOrBlank() || !url.startsWith("http")) return ""
         return try {
-            newCall(url).execute().use { it.body()?.string() ?: "" }
+            newCall(url).execute().use { it.body?.string() ?: "" }
         } catch (_: Throwable) { "" }
     }
 
     fun string(url: String?, timeout: Long): String {
         if (url.isNullOrBlank() || !url.startsWith("http")) return ""
         return try {
-            newCall(client(timeout), url).execute().use { it.body()?.string() ?: "" }
+            newCall(client(timeout), url).execute().use { it.body?.string() ?: "" }
         } catch (_: Throwable) { "" }
     }
 
     fun string(url: String?, headers: Map<String, String>?): String {
         if (url.isNullOrBlank() || !url.startsWith("http")) return ""
         return try {
-            newCall(url, headers).execute().use { it.body()?.string() ?: "" }
+            newCall(url, headers).execute().use { it.body?.string() ?: "" }
         } catch (_: Throwable) { "" }
     }
 
@@ -95,12 +96,12 @@ object OkHttp {
 
     fun cancel(client: OkHttpClient?, tag: String?) {
         if (client == null || tag == null) return
-        for (call in client.dispatcher().queuedCalls()) if (tag == call.request().tag()) call.cancel()
-        for (call in client.dispatcher().runningCalls()) if (tag == call.request().tag()) call.cancel()
+        for (call in client.dispatcher.queuedCalls()) if (tag == call.request().tag()) call.cancel()
+        for (call in client.dispatcher.runningCalls()) if (tag == call.request().tag()) call.cancel()
     }
 
     fun cancelAll() = cancelAll(client())
-    fun cancelAll(client: OkHttpClient?) { client?.dispatcher()?.cancelAll() }
+    fun cancelAll(client: OkHttpClient?) { client?.dispatcher?.cancelAll() }
 
     fun toBody(params: Map<String, String>?): FormBody {
         val b = FormBody.Builder()
@@ -109,7 +110,7 @@ object OkHttp {
     }
 
     private fun headers(headers: Map<String, String>?): Headers =
-        if (headers == null) Headers.Builder().build() else Headers.of(headers)
+        if (headers == null) Headers.Builder().build() else headers.toHeaders()
 
     private fun buildUrl(url: String, params: Map<String, String>?): okhttp3.HttpUrl {
         val b = url.toHttpUrl().newBuilder()

@@ -8,6 +8,7 @@ import com.whl.quickjs.wrapper.QuickJSContext
 import okhttp3.Call
 import okhttp3.FormBody
 import okhttp3.Headers
+import okhttp3.Headers.Companion.toHeaders
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
@@ -26,7 +27,7 @@ object Connect {
 
     fun to(url: String, req: Req): Call {
         client = com.github.tvbox.kt.util.OkGoHelper.getDefaultClient()
-        return client!!.newCall(getRequest(url, req, Headers.of(req.getHeader())))
+        return client!!.newCall(getRequest(url, req, req.getHeader().toHeaders()))
     }
 
     fun success(ctx: QuickJSContext, req: Req, res: Response): JSObject {
@@ -35,16 +36,16 @@ object Connect {
             val jsHeader = ctx.createNewJSObject()
             setHeader(ctx, res, jsHeader)
             ctx.setProperty(jsObject, "headers", jsHeader)
-            if (req.getBuffer() == 0) ctx.setProperty(jsObject, "content", String(res.body()!!.bytes(), charset(req.getCharset())))
+            if (req.getBuffer() == 0) ctx.setProperty(jsObject, "content", String(res.body!!.bytes(), charset(req.getCharset())))
             if (req.getBuffer() == 1) {
                 val array = ctx.createNewJSArray()
-                val bytes = res.body()!!.bytes()
+                val bytes = res.body!!.bytes()
                 for (i in bytes.indices) array.set(bytes[i].toInt(), i)
                 ctx.setProperty(jsObject, "content", array)
             }
             if (req.getBuffer() == 2) ctx.setProperty(
                 jsObject, "content",
-                Base64.encodeToString(res.body()!!.bytes(), Base64.DEFAULT or Base64.NO_WRAP)
+                Base64.encodeToString(res.body!!.bytes(), Base64.DEFAULT or Base64.NO_WRAP)
             )
             jsObject
         } catch (e: Exception) {
@@ -87,7 +88,7 @@ object Connect {
     private fun getFormBody(req: Req): RequestBody {
         val formBody = FormBody.Builder()
         val params = Json.toMap(req.getData())
-        for (key in params.keys) formBody.add(key, params[key])
+        for (key in params.keys) formBody.add(key, params[key] ?: "")
         return formBody.build()
     }
 
@@ -95,12 +96,12 @@ object Connect {
         val boundary = "--dio-boundary-" + Random().nextInt(42949) + "" + Random().nextInt(67296)
         val builder = MultipartBody.Builder(boundary).setType(MultipartBody.FORM)
         val params = Json.toMap(req.getData())
-        for (key in params.keys) builder.addFormDataPart(key, params[key])
+        for (key in params.keys) builder.addFormDataPart(key, params[key] ?: "")
         return builder.build()
     }
 
     private fun setHeader(ctx: QuickJSContext, res: Response, `object`: JSObject) {
-        for (entry in res.headers().toMultimap().entries) {
+        for (entry in res.headers.toMultimap().entries) {
             if (entry.value.size == 1) ctx.setProperty(`object`, entry.key, entry.value[0])
             if (entry.value.size >= 2) ctx.setProperty(`object`, entry.key, JSUtils<String>().toArray(ctx, entry.value))
         }
@@ -109,12 +110,12 @@ object Connect {
     fun cancelByTag(tag: Any?) {
         try {
             if (client != null) {
-                for (call in client!!.dispatcher().queuedCalls()) {
+                for (call in client!!.dispatcher.queuedCalls()) {
                     if (tag == call.request().tag()) {
                         call.cancel()
                     }
                 }
-                for (call in client!!.dispatcher().runningCalls()) {
+                for (call in client!!.dispatcher.runningCalls()) {
                     if (tag == call.request().tag()) {
                         call.cancel()
                     }
@@ -128,12 +129,12 @@ object Connect {
     private fun cancelDefaultClient(tag: Any?) {
         val defaultClient = com.github.tvbox.kt.util.OkGoHelper.getDefaultClient() ?: return
         if (tag == null) return
-        for (call in defaultClient.dispatcher().queuedCalls()) {
+        for (call in defaultClient.dispatcher.queuedCalls()) {
             if (tag == call.request().tag()) {
                 call.cancel()
             }
         }
-        for (call in defaultClient.dispatcher().runningCalls()) {
+        for (call in defaultClient.dispatcher.runningCalls()) {
             if (tag == call.request().tag()) {
                 call.cancel()
             }
