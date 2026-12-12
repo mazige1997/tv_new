@@ -171,7 +171,7 @@ class SniffActivity : AppCompatActivity() {
                 val all = found.joinToString("\n")
                 AppPrefs.read(this) // 触发配置就绪,复制走剪贴板桥在 Lynx 侧;这里用系统剪贴板。
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                cm.primaryClip = android.content.ClipData.newPlainText("sniff", all)
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("sniff", all))
                 Toast.makeText(this, "已复制 ${found.size} 个地址", Toast.LENGTH_SHORT).show()
             }
             .show()
