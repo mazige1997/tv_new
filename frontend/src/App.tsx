@@ -181,6 +181,7 @@ export function App() {
               siteKey={detail.siteKey ?? currentSite}
               sites={sites}
               detailRaw={detailRaw}
+              widthDp={profile.widthDp}
               onBack={() => setDetail(null)}
             />
           ) : tab === 'home' ? (

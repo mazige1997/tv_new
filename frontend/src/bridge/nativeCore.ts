@@ -150,10 +150,12 @@ export const nativeCore = {
   ): void {
     callVoid(
       'openPlayerWithList',
-      url,
-      title,
-      headers,
-      parse,
+      String(url ?? ''),
+      String(title ?? ''),
+      String(headers ?? ''),
+      // 原生签名是 String,spider 的 parse 常是数字 0/1,这里统一强转,
+      // 避免 Lynx 报 "expected String, but got Number" 让整个调用被拒绝。
+      String(parse ?? '0'),
       isLive,
       JSON.stringify(urls),
       JSON.stringify(items),

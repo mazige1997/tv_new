@@ -73,7 +73,10 @@ export function LivePage(props: LivePageProps) {
     loadSource(url);
   }, [props.sourceUrl]);
 
-  const groups = Array.from(new Set(channels.map((c) => c.group || '直播')));
+  // 分组筛选按钮:不展示名为"直播"的默认分组(用户要求去掉"全部/直播/重新加载"三个入口),
+  // 该分组频道仍在默认"全部"视图中可见、可直接点击播放。
+  const groups = Array.from(new Set(channels.map((c) => c.group || '直播')))
+    .filter((g) => g !== '直播');
   const visible = group ? channels.filter((c) => (c.group || '直播') === group) : channels;
 
   // EPG 展示计算:当前节目 + 下一节目。
@@ -156,23 +159,21 @@ export function LivePage(props: LivePageProps) {
   return (
     <view className="page live-page">
       <text className="page-title">直播</text>
-      <view className="live-actions">
-        <TvFocusable className="pill" onTap={() => loadSource(sourceUrl)}>
-          <text className="pill__text">{loading ? '加载中…' : '重新加载'}</text>
-        </TvFocusable>
-        <TvFocusable className="pill" onTap={() => setGroup('')}>
-          <text className="pill__text">全部</text>
-        </TvFocusable>
-        {groups.map((g) => (
-          <TvFocusable
-            key={g}
-            className="pill"
-            onTap={() => requireGroup(g, () => setGroup(g))}
-          >
-            <text className="pill__text">{`${g}${passwordOf(g) ? (isUnlocked(g) ? ' 🔓' : ' 🔒') : ''}`}</text>
-          </TvFocusable>
-        ))}
-      </view>
+      {/* 不再显示"重新加载/全部/直播"三个固定入口;保留真实分组筛选,
+          点已选分组可取消筛选回到全部视图。 */}
+      {groups.length > 0 ? (
+        <view className="live-actions">
+          {groups.map((g) => (
+            <TvFocusable
+              key={g}
+              className="pill"
+              onTap={() => requireGroup(g, () => setGroup(group === g ? '' : g))}
+            >
+              <text className="pill__text">{`${g}${passwordOf(g) ? (isUnlocked(g) ? ' 🔓' : ' 🔒') : ''}`}</text>
+            </TvFocusable>
+          ))}
+        </view>
+      ) : null}
 
       <text className="live-source">{`源:${sourceUrl} · ${channels.length} 频道`}</text>
       <text className="search-hint">点击频道直接播放；带 🔒 的分组需输入密码。播放中遥控上/下键切台、左/右键切线路。</text>
@@ -211,7 +212,7 @@ export function LivePage(props: LivePageProps) {
         ))}
       </view>
       {channels.length === 0 && !loading ? (
-        <text className="empty-hint">加载失败或源为空,请检查网络后点“重新加载”。</text>
+        <text className="empty-hint">加载失败或源为空,请检查直播源设置或重启应用。</text>
       ) : null}
 
       {/* EPG 节目单(对齐旧项目底部节目条):当前频道正在播出/下一节目 */}

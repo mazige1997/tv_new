@@ -10,6 +10,8 @@ interface DetailPageProps {
   sites: SiteInfo[];
   /** App 已进入详情时拉取的原始 JSON,复用避免重复网络请求 */
   detailRaw?: string;
+  /** 视口宽度(dp),用于估算简介单行截断字数 */
+  widthDp?: number;
   onBack: () => void;
 }
 
@@ -40,6 +42,14 @@ export function DetailPage(props: DetailPageProps) {
   const [sourceSites, setSourceSites] = useState<string[]>([]);
   const [sourceKey, setSourceKey] = useState<string>(siteKey);
   const [hint, setHint] = useState('');
+  const [descOpen, setDescOpen] = useState(false);
+
+  // 简介默认折叠为一行:Lynx 不支持 -webkit-line-clamp,按视口宽度估算字符数截断。
+  const fullDesc = item.desc ?? '暂无简介';
+  const oneLineChars = Math.max(24, Math.floor((props.widthDp ?? 960) / 16));
+  const descCollapsed = fullDesc.length > oneLineChars;
+  const shownDesc =
+    !descOpen && descCollapsed ? `${fullDesc.slice(0, oneLineChars)}…` : fullDesc;
 
   // 进入详情:复用 App 拉取的 raw,避免重复网络请求;无 raw 时(如换源)再拉。
   useEffect(() => {
@@ -83,7 +93,9 @@ export function DetailPage(props: DetailPageProps) {
       if (parsedUrl) url = parsedUrl;
       const hdr = result.header ?? result.headers;
       if (hdr) headers = JSON.stringify(hdr);
-      parse = result.parse ?? '0';
+      // spider 返回的 parse 是数字 0/1,原生 openPlayerWithList 签名要求 String,
+      // 必须转成字符串,否则 Lynx 报 "expected String, but got Number" 直接拒绝调用。
+      parse = String(result.parse ?? '0');
     }
     if (url) {
       nativeCore.addHistory({ ...item, siteKey: sourceKey, playUrl: url, playFrom: line?.flag });
@@ -165,7 +177,12 @@ export function DetailPage(props: DetailPageProps) {
           </text>
           {item.actor ? <text className="detail__meta">主演：{item.actor}</text> : null}
           {item.director ? <text className="detail__meta">导演：{item.director}</text> : null}
-          <text className="detail__desc">{item.desc ?? '暂无简介'}</text>
+          <TvFocusable className="detail__desc-row" onTap={() => setDescOpen(!descOpen)}>
+            <text className="detail__desc">{shownDesc}</text>
+            {descCollapsed ? (
+              <text className="detail__desc-toggle">{descOpen ? '收起' : '展开'}</text>
+            ) : null}
+          </TvFocusable>
           <view className="detail__actions">
             {line && line.episodes.length > 0 ? (
               <TvFocusable className="hero__play" onTap={() => playEpisode(line.episodes[0].url, line.episodes[0].name)}>

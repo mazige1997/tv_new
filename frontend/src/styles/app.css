@@ -461,6 +461,7 @@ page {
 }
 
 .detail__title {
+  color: #f8fafc;
   font-size: 34px;
   font-weight: bold;
 }
@@ -471,16 +472,38 @@ page {
   margin-top: 10px;
 }
 
+/* 简介:默认一行,点击整行可展开/收起(JS 截断 + 展开提示,不依赖 line-clamp) */
+.detail__desc-row {
+  flex-direction: row;
+  align-items: flex-start;
+  margin-top: 18px;
+}
 .detail__desc {
   color: #cbd5e1;
   font-size: 16px;
-  margin-top: 18px;
+  flex: 1;
+}
+.detail__desc-toggle {
+  color: #60a5fa;
+  font-size: 15px;
+  margin-left: 12px;
 }
 
+/* 详情操作行:flex 均分铺满整行,最后一项贴右边(借鉴首页分类/设置导航解法) */
 .detail__actions {
   display: flex;
   flex-direction: row;
+  flex-wrap: wrap;
   margin-top: 24px;
+}
+.detail__actions .hero__play,
+.detail__actions .pill {
+  flex: 1 1 0;
+  margin-right: 10px;
+  align-self: auto;
+}
+.detail__actions > view:last-child {
+  margin-right: 0;
 }
 
 /* ---- 站点切换 ---- */
@@ -729,7 +752,10 @@ page {
   margin-bottom: 8px;
 }
 
+/* 选集与首页分类同款自适应:按 basis 换行、每行 flex 均分铺满,
+   最后一项贴右边,消除选集区右侧留白。 */
 .episode-chip {
+  flex: 1 1 84px;
   min-width: 84px;
   padding: 10px 14px;
   margin-right: 10px;
@@ -738,6 +764,9 @@ page {
   background-color: #1e293b;
   align-items: center;
   justify-content: center;
+}
+.episode-grid > view:last-child {
+  margin-right: 0;
 }
 
 .episode-chip__text {
@@ -1104,6 +1133,7 @@ page {
 .app-root.theme-light .empty-hint,
 .app-root.theme-light .settings-sheet__text,
 .app-root.theme-light .settings-debug,
+.app-root.theme-light .detail__title,
 .app-root.theme-light .detail__desc,
 .app-root.theme-light .site-bar__label {
   color: #334155;

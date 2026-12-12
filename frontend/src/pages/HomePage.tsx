@@ -39,11 +39,6 @@ export function HomePage(props: HomePageProps) {
   const [page, setPage] = useState(1);
   const [maxPage, setMaxPage] = useState(1);
   const [loading, setLoading] = useState(false);
-  // 站点列表默认折叠,首行让给影视分类(对齐旧项目:顶部只显示当前站点名)。
-  const [siteOpen, setSiteOpen] = useState(false);
-
-  const currentSiteName = props.sites.find((s) => s.key === props.currentSite)?.name
-    ?? props.currentSite ?? '站点';
 
   // 站点或配置变化:重建分类 tab。解析 homeRaw 的 class,空则只有"推荐"。
   // App.applyHome 已带重试,homeRaw 从空变为有效时会再次触发本 effect。
@@ -54,7 +49,6 @@ export function HomePage(props: HomePageProps) {
     setCatItems([]);
     setPage(1);
     setMaxPage(1);
-    setSiteOpen(false);
   }, [props.currentSite, props.homeRaw]);
 
   const isRecommend = activeCat === '__rec__';
@@ -99,29 +93,8 @@ export function HomePage(props: HomePageProps) {
 
   return (
     <view className="page home-page">
-      {/* 顶部站点条:只显示当前站点名,点击展开站点列表切换(对齐旧项目状态栏)。
-          不再平铺全部订阅站点,首行主体让给影视分类。 */}
-      {props.sites.length > 0 ? (
-        <view className="site-bar">
-          <TvFocusable className="site-bar__current" onTap={() => setSiteOpen(!siteOpen)}>
-            <text className="site-bar__current-name">{currentSiteName}</text>
-            <text className="site-bar__current-arrow">{siteOpen ? '▴' : '▾'}</text>
-          </TvFocusable>
-          {siteOpen ? (
-            <view className="site-bar__list">
-              {props.sites.map((site) => (
-                <TvFocusable
-                  key={site.key}
-                  className={`site-chip ${props.currentSite === site.key ? 'site-chip--active' : ''}`}
-                  onTap={() => { props.onSwitchSite(site.key); setSiteOpen(false); }}
-                >
-                  <text className="site-chip__text">{site.name}</text>
-                </TvFocusable>
-              ))}
-            </view>
-          ) : null}
-        </view>
-      ) : null}
+      {/* 首页不再显示站点:顶部常驻导航负责切换页签,影视分类来自当前站点 homeContent。
+          站点切换入口保留在设置页,首行主体完全让给影视分类。 */}
 
       {/* 直播/搜索/历史/收藏/推送/传输/设置 已做在 App 顶部常驻导航栏,
           这里不再重复一组快捷入口,避免同屏出现两套完全相同的 tab。 */}
