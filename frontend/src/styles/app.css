@@ -82,9 +82,21 @@ page {
 
 /* ---------- TV 焦点:由 Lynx focus engine + :focus 驱动 ---------- */
 .tv-focusable {
+  position: relative;
   border-width: 3px;
   border-color: transparent;
   border-style: solid;
+}
+
+/* 命中层:覆盖整个控件,Lynx Android 上 text/image 子元素不冒泡 tap,
+   由该层统一接收点击(见 TvFocusable.tsx)。 */
+.tv-focusable__hit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.02);
 }
 
 .tv-focusable:focus,

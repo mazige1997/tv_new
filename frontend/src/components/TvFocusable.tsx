@@ -37,6 +37,12 @@ export function TvFocusable(props: TvFocusableProps) {
       bindblur={handleBlur}
     >
       {props.children}
+      {/* 命中层:Lynx Android 上点在 text/image 子元素不会冒泡到父级 bindtap,
+          顶部透明覆盖层保证卡片/芯片任意位置(含海报图、文字)都可点。
+          背景用 2% 透明度而非全透明,确保参与命中测试。 */}
+      {props.onTap ? (
+        <view className="tv-focusable__hit" bindtap={props.onTap} />
+      ) : null}
     </view>
   );
 }
