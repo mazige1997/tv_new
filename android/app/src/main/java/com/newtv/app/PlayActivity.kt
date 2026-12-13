@@ -995,9 +995,16 @@ class PlayActivity : AppCompatActivity() {
         } else {
             url
         }
-        // DKPlayer setUrl 内部会释放旧播放器;与旧工程切集行为一致,不要先 release。
+        // 关键:DKPlayer 的 setUrl 只改 mUrl 字段,不会重新加载播放器;
+        // 而 start() 在播放态(isInPlaybackState)只 resume 旧流,不会用新 mUrl prepare。
+        // 实测(adb 切台):信息行 index 变了但画面停在原频道,PesReader 序号连续无新 prepare。
+        // 必须用 replay(true):内部 mMediaPlayer.reset()+startPrepare 会重新 setDataSource
+        // 到新 mUrl;EXO keepRenderViewOnReset=true 保留 renderView 不黑屏,IJK/MDK/MPV
+        // 走 startPrepare(true,true) rebind renderView 同样生效。首次播放 mMediaPlayer
+        // 为 null 时 replay 会退回 start()->startPlay() 正常起播。此修复同时覆盖直播切台
+        // 与点播切集(共用此入口,此前切集同样从未真正换 URL)。
         videoView?.setUrl(finalUrl, hdr)
-        videoView?.start()
+        videoView?.replay(true)
         loadDanmakuForCurrent()
     }
 
