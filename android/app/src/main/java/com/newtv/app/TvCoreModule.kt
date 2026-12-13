@@ -27,8 +27,10 @@ class TvCoreModule(context: Context) : LynxModule(context) {
 
     /**
      * 运行时设备形态:同一个 APK 在手机和电视上都用这份 UI。
-     * TV 判定优先用系统 feature/uiMode,平板无触摸且大屏也按 TV 处理。
-     * JS 侧据此加 form-tv / form-mobile 根 class,再结合 CSS media query 做响应式布局。
+     * TV 判定优先用系统 feature/uiMode；此外，横屏大屏(>=720x400dp)即使带触摸、
+     * 也没有 FEATURE_TELEVISION(典型如 MuMu 模拟器/部分盒子)，也按 TV 布局处理。
+     * 否则会被误判成 mobile，套用 3 列 + 2/3 竖版海报，在大屏上表现为“海报太宽太高、
+     * grid 像坏了一样”。JS 侧据此加 form-tv / form-mobile 根 class。
      */
     @LynxMethod
     fun getDeviceProfile(): String {
@@ -36,17 +38,24 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         val uiMode = mContext.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
         val largeNoTouch = config.touchscreen == Configuration.TOUCHSCREEN_NOTOUCH &&
             (config.screenLayout and Configuration.SCREENLAYOUT_SIZE_MASK) >= Configuration.SCREENLAYOUT_SIZE_LARGE
+        val widthDp = config.screenWidthDp
+        val heightDp = config.screenHeightDp
+        // Lynx 不支持 @media，形态判定必须在原生侧完成；横屏大屏一律给 TV 布局。
+        val landscapeLarge = widthDp >= 720 && heightDp >= 400 && widthDp >= heightDp
         val isTv = mContext.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION) ||
             uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
-            largeNoTouch
-        return JSONObject()
+            largeNoTouch || landscapeLarge
+        val profile = JSONObject()
             .put("form", if (isTv) "tv" else "mobile")
             .put("isTv", isTv)
             .put("touchscreen", config.touchscreen != Configuration.TOUCHSCREEN_NOTOUCH)
-            .put("widthDp", config.screenWidthDp)
-            .put("heightDp", config.screenHeightDp)
+            .put("widthDp", widthDp)
+            .put("heightDp", heightDp)
+            .put("landscapeLarge", landscapeLarge)
             .put("density", mContext.resources.displayMetrics.density.toDouble())
             .toString()
+        Log.d("TvCoreModule", "getDeviceProfile $profile")
+        return profile
     }
 
     @LynxMethod

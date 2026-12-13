@@ -191,12 +191,20 @@ export function App() {
   const isNarrow = profile.widthDp > 0 && profile.widthDp < 768;
   const screenClass = isNarrow ? 'screen-narrow' : 'screen-wide';
 
+  // Lynx 不支持 @media，网格列数按原生给出的 widthDp 动态分档：
+  // 小屏少列、大屏 5 列以上；继续用 display:grid，不用 flex-wrap。
+  // 首页推荐/影视分类/频道/搜索结果/换源共用同一档位，视觉密度保持一致。
+  const w = profile.widthDp;
+  const gridCols = w >= 1600 ? 8 : w >= 1200 ? 6 : w >= 960 ? 5 :
+    w >= 720 ? 4 : w >= 480 ? 3 : 2;
+  const colsClass = `cols-${gridCols}`;
+
   // 壁纸:内置几套渐变背景,索引来自设置(对齐旧"换张壁纸")。-1/未设置为默认(方案0)。
   const wallpaperIndex = config.wallpaper ?? 0;
   const wallpaperClass = `wallpaper-${wallpaperIndex < 0 ? 0 : wallpaperIndex % 6}`;
 
   return (
-    <page className={`app-root form-${profile.form} ${screenClass} theme-${config.theme ?? 'system'} ${wallpaperClass}`}>
+    <page className={`app-root form-${profile.form} ${screenClass} ${colsClass} theme-${config.theme ?? 'system'} ${wallpaperClass}`}>
       <view className="shell">
         <view className="nav-rail">
           <text className="brand">NEW TV</text>

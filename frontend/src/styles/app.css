@@ -1306,3 +1306,44 @@ page {
   margin-bottom: 16px;
   border-color: #4da3ff;
 }
+
+/* ---------- 按屏宽动态列数 ----------
+ * Lynx 不支持 @media；App.tsx 依据原生 getDeviceProfile().widthDp 加 cols-N class。
+ * 大屏 5~8 列、小屏 2~3 列；依旧是 display:grid + repeat(N,1fr)，不是 flex-wrap。
+ * 放在文件末尾，覆盖上面 form-mobile / screen-narrow 的固定列数；gap 仍沿用原规则。
+ */
+.app-root.cols-2 .media-row__list,
+.app-root.cols-2 .channel-grid,
+.app-root.cols-2 .search-results,
+.app-root.cols-2 .source-grid { grid-template-columns: repeat(2, 1fr); }
+.app-root.cols-2 .media-row--multi .media-row__list { grid-template-columns: repeat(3, 1fr); }
+
+.app-root.cols-3 .media-row__list,
+.app-root.cols-3 .channel-grid,
+.app-root.cols-3 .search-results,
+.app-root.cols-3 .source-grid { grid-template-columns: repeat(3, 1fr); }
+.app-root.cols-3 .media-row--multi .media-row__list { grid-template-columns: repeat(4, 1fr); }
+
+.app-root.cols-4 .media-row__list,
+.app-root.cols-4 .channel-grid,
+.app-root.cols-4 .search-results,
+.app-root.cols-4 .source-grid { grid-template-columns: repeat(4, 1fr); }
+.app-root.cols-4 .media-row--multi .media-row__list { grid-template-columns: repeat(5, 1fr); }
+
+.app-root.cols-5 .media-row__list,
+.app-root.cols-5 .channel-grid,
+.app-root.cols-5 .search-results,
+.app-root.cols-5 .source-grid { grid-template-columns: repeat(5, 1fr); }
+.app-root.cols-5 .media-row--multi .media-row__list { grid-template-columns: repeat(7, 1fr); }
+
+.app-root.cols-6 .media-row__list,
+.app-root.cols-6 .channel-grid,
+.app-root.cols-6 .search-results,
+.app-root.cols-6 .source-grid { grid-template-columns: repeat(6, 1fr); }
+.app-root.cols-6 .media-row--multi .media-row__list { grid-template-columns: repeat(8, 1fr); }
+
+.app-root.cols-8 .media-row__list,
+.app-root.cols-8 .channel-grid,
+.app-root.cols-8 .search-results,
+.app-root.cols-8 .source-grid { grid-template-columns: repeat(8, 1fr); }
+.app-root.cols-8 .media-row--multi .media-row__list { grid-template-columns: repeat(10, 1fr); }
