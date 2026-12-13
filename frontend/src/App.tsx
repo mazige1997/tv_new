@@ -254,7 +254,7 @@ export function App() {
             <SearchPage
               sites={sites}
               currentSite={currentSite}
-              fastSearch={config.fastSearch ?? false}
+              fastSearch={config.fastSearch !== false}
               searchThumb={config.searchThumb ?? true}
               externalQuery={remoteQuery}
               externalQuerySeq={remoteQuerySeq}

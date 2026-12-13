@@ -100,8 +100,13 @@ page {
 }
 
 /* ---------- 首页 ---------- */
+/* Lynx 声明式布局:用 aspect-ratio 锁定比例(替代硬编码 height),
+   并限宽避免全屏 6:1 超宽条。横屏 TV 用电影横幅 2:1,手机竖屏在 form-mobile 覆盖。 */
 .hero {
-  height: 320px;
+  width: 58vw;
+  aspect-ratio: 2 / 1;
+  height: auto;
+  align-self: flex-start;
   border-radius: 16px;
   overflow: hidden;
   margin-bottom: 24px;
@@ -182,12 +187,13 @@ page {
   gap: 16px;
 }
 
-/* 卡片流式自适应:flex:1 1 基准宽 + wrap,任意屏宽自动铺满,不再右侧大片留白;
-   海报用 aspect-ratio 锁定比例,不同屏宽不变形。 */
+/* 卡片流式自适应:flex:1 1 基准宽 + wrap,任意屏宽自动铺满,不再右侧大片留白。
+   海报比例按形态区分:横屏 TV 用 16/9 横版缩略图(不过高),手机竖屏用 2/3 竖版海报。
+   全部用 Lynx aspect-ratio 声明式锁定,父容器宽度变时高度自动等比,永不变形。 */
 .media-card {
-  flex: 1 1 15vw;
-  max-width: 20vw;
-  min-width: 120px;
+  flex: 1 1 17vw;
+  max-width: 22vw;
+  min-width: 140px;
   border-radius: 12px;
   background-color: #161e2b;
   overflow: hidden;
@@ -196,7 +202,7 @@ page {
 .media-card__poster {
   width: 100%;
   height: auto;
-  aspect-ratio: 0.704;
+  aspect-ratio: 16 / 9;
 }
 
 .media-card__meta {
@@ -493,9 +499,11 @@ page {
   flex-direction: row;
 }
 
+/* 详情页竖版海报:宽 + aspect-ratio 锁定,去掉硬编码 height(对齐 Lynx 声明式布局)。 */
 .detail__poster {
   width: 280px;
-  height: 400px;
+  height: auto;
+  aspect-ratio: 0.6667;
   border-radius: 14px;
   margin-right: 28px;
 }
@@ -847,8 +855,9 @@ page {
 }
 
 .source-card__poster {
-  width: 130px;
-  height: 180px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 0.6667;
 }
 
 .source-card__title {
@@ -988,7 +997,10 @@ page {
 }
 
 .app-root.form-mobile .hero {
-  height: 180px;
+  width: 100%;
+  align-self: stretch;
+  aspect-ratio: 16 / 9;
+  height: auto;
 }
 
 .app-root.form-mobile .hero__content {
@@ -1010,10 +1022,11 @@ page {
   gap: 12px;
 }
 
+/* 手机竖屏保持 2/3 竖版海报(对齐旧工程 MobileComponents 的 0.6667)。 */
 .app-root.form-mobile .media-card__poster {
   width: 100%;
   height: auto;
-  aspect-ratio: 0.704;
+  aspect-ratio: 0.6667;
 }
 
 .app-root.form-mobile .media-card__meta {
@@ -1093,8 +1106,9 @@ page {
 }
 
 .app-root.form-mobile .source-card__poster {
-  width: 100px;
-  height: 140px;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 0.6667;
 }
 
 .app-root.form-mobile .tv-focusable:focus {
@@ -1104,7 +1118,10 @@ page {
 /* 注意:Lynx 不支持 @media 查询,窄屏适配改由 App 依据 getDeviceProfile()
    动态加 screen-narrow class(见 App.tsx) + 下方 vw 流式宽度实现。 */
 .app-root.screen-narrow .hero {
-  height: 150px;
+  width: 100%;
+  align-self: stretch;
+  aspect-ratio: 16 / 9;
+  height: auto;
 }
 
 .app-root.screen-narrow .page-title {

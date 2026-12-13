@@ -33,9 +33,18 @@ export function SearchPage(props: SearchPageProps) {
   const [history, setHistory] = useState<string[]>([]);
   const [status, setStatus] = useState('');
   const [sourceOpen, setSourceOpen] = useState(false);
+  // 搜索源模式:null=沿用 props.fastSearch 默认;'__all__'=快速搜索(聚合全部站点);
+  // 其它=指定单站。让"快速搜索"成为搜索页内可见可切的一等功能(对齐旧 FastSearchActivity)。
+  const [sourceMode, setSourceMode] = useState<string | null>(null);
 
-  const siteKey = props.currentSite || props.sites[0]?.key || '';
+  const isFast = sourceMode === '__all__' || (sourceMode === null && props.fastSearch);
+  const siteKey = sourceMode && sourceMode !== '__all__'
+    ? sourceMode
+    : (props.currentSite || props.sites[0]?.key || '');
   const site = props.sites.find((s) => s.key === siteKey);
+  const sourceLabel = isFast
+    ? `快速搜索 · 全部 ${props.sites.filter((s) => s.searchable !== 0).length} 个站点`
+    : (site?.name ?? siteKey ?? '选择站点');
 
   useEffect(() => {
     setHistory(nativeCore.getSearchWords());
@@ -51,10 +60,10 @@ export function SearchPage(props: SearchPageProps) {
     nativeCore.addSearchWord(w);
     setHistory(nativeCore.getSearchWords());
     // 快速模式下按分词词云展开搜索词,普通模式直接搜整词。
-    const terms = props.fastSearch ? splitWords(w) : [w];
+    const terms = isFast ? splitWords(w) : [w];
     setWords(terms);
 
-    const targets: SiteInfo[] = props.fastSearch
+    const targets: SiteInfo[] = isFast
       ? props.sites.filter((s) => s.searchable !== 0)
       : site ? [site] : [];
     if (targets.length === 0) {
@@ -66,7 +75,7 @@ export function SearchPage(props: SearchPageProps) {
     const merged: MediaItem[] = [];
     for (const term of terms) {
       for (const target of targets) {
-        const raw = nativeCore.searchContent(target.key, term, props.fastSearch, '1');
+        const raw = nativeCore.searchContent(target.key, term, isFast, '1');
         for (const item of parseVodList(raw)) {
           merged.push({ ...item, siteKey: target.key, siteName: target.name });
         }
@@ -98,17 +107,28 @@ export function SearchPage(props: SearchPageProps) {
       {props.sites.length > 0 ? (
         <view className="search-source">
           <TvFocusable className="search-source__toggle" onTap={() => setSourceOpen(!sourceOpen)}>
-            <text className="search-source__label">搜索源</text>
-            <text className="search-source__current">{site?.name ?? siteKey ?? '选择站点'}</text>
+            <text className="search-source__label">{isFast ? '模式' : '搜索源'}</text>
+            <text className="search-source__current">{sourceLabel}</text>
             <text className="search-source__arrow">{sourceOpen ? '▴' : '▾'}</text>
           </TvFocusable>
           {sourceOpen ? (
             <view className="search-source__list">
+              <TvFocusable
+                className={`site-chip ${isFast ? 'site-chip--active' : ''}`}
+                onTap={() => {
+                  setSourceMode('__all__');
+                  setSearched(false);
+                  setSourceOpen(false);
+                }}
+              >
+                <text className="site-chip__text">快速搜索（全部站点）</text>
+              </TvFocusable>
               {searchableSites.map((s) => (
                 <TvFocusable
                   key={s.key}
-                  className={`site-chip ${siteKey === s.key ? 'site-chip--active' : ''}`}
+                  className={`site-chip ${!isFast && siteKey === s.key ? 'site-chip--active' : ''}`}
                   onTap={() => {
+                    setSourceMode(s.key);
                     props.onSwitchSite(s.key);
                     setSearched(false);
                     setSourceOpen(false);
