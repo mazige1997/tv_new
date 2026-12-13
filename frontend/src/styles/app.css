@@ -358,9 +358,12 @@ page {
 }
 
 /* ---------- 搜索 ---------- */
-/* 搜索源折叠条:单行显示当前源,点击展开(首屏不再平铺 12 个站点) */
+/* 搜索源折叠条:提升到页面顶部跨双栏显示(设计 P0),一眼可见当前模式/站点。
+   小屏 search-layout 是 flex column,grid-column 无效无副作用;大屏两列网格跨满整行。 */
 .search-source {
   margin-bottom: 20px;
+  grid-column: 1 / 3;
+  width: 100%;
 }
 .search-source__toggle {
   display: flex;
@@ -605,21 +608,10 @@ page {
   margin-left: 12px;
 }
 
-/* 详情操作行:flex 均分铺满整行,最后一项贴右边(借鉴首页分类/设置导航解法) */
+/* 详情操作行:grid 等分布局统一在文件末尾"尺寸分档"区定义(避免 flex/grid 重复冲突)。
+   这里只保留基础外边距。 */
 .detail__actions {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
   margin-top: 24px;
-}
-.detail__actions .hero__play,
-.detail__actions .pill {
-  flex: 1 1 0;
-  margin-right: 10px;
-  align-self: auto;
-}
-.detail__actions > view:last-child {
-  margin-right: 0;
 }
 
 /* ---- 站点切换 ---- */
@@ -851,11 +843,7 @@ page {
   margin-top: 8px;
 }
 
-.episode-grid {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-}
+/* .episode-grid 的 grid 定义统一在文件末尾"尺寸分档"区,避免重复覆盖。 */
 
 /* 长剧集分组标题(对齐旧 EpisodePickerDialog) */
 .episode-group {
@@ -890,14 +878,65 @@ page {
   font-size: 14px;
 }
 
-.source-sheet {
-  margin-top: 24px;
-  padding: 18px;
-  border-radius: 12px;
+/* 换源固定层(设计 P1):蒙层 + 面板脱离主线内容,打开时不挤压线路/选集。
+   Lynx 支持 position:fixed(相对视口);面板限高内部可滚动。 */
+.source-sheet-layer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.source-sheet__mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(2, 6, 23, 0.72);
+}
+.source-sheet__panel {
+  position: relative;
+  width: 92%;
+  max-width: 1200px;
+  height: 76%;
+  padding: 20px;
+  border-radius: 14px;
   background-color: #111827;
   border-width: 2px;
   border-color: #334155;
   border-style: solid;
+  display: flex;
+  flex-direction: column;
+}
+/* 结果区占据面板剩余高度,由原生 scroll-view 滚动(Lynx 无 CSS overflow 滚动)。 */
+.source-sheet__scroll {
+  flex: 1;
+  width: 100%;
+}
+.source-sheet__head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.source-sheet__title {
+  color: #f1f5f9;
+  font-size: 18px;
+  font-weight: bold;
+  flex: 1;
+}
+.source-sheet__close {
+  padding: 6px 16px;
+  border-radius: 16px;
+  background-color: #1e293b;
+}
+.source-sheet__close-text {
+  color: #cbd5e1;
+  font-size: 14px;
 }
 
 /* 换源结果:grid 等分铺满(8 列)。 */
@@ -955,12 +994,36 @@ page {
   border-top-style: solid;
 }
 
+/* 折叠头:label + 计数 + 展开/收起提示在同一行。可折叠时整头是 TvFocusable,
+   焦点视觉由 :focus 驱动;点击只切本组展开态,不触发搜索。 */
+.word-cloud__toggle {
+  margin-bottom: 10px;
+}
+.word-cloud__header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+}
 .word-cloud__label {
   color: #cbd5e1;
   font-size: 15px;
   font-weight: bold;
-  margin-bottom: 12px;
 }
+.word-cloud__count {
+  color: #64748b;
+  font-size: 12px;
+  margin-left: 8px;
+  margin-right: auto;
+}
+.word-cloud__arrow {
+  color: #60a5fa;
+  font-size: 13px;
+}
+/* variant 语义色:历史=蓝灰 / 猜词=深蓝 / 分词=中性 */
+.word-cloud__label--history { color: #93c5fd; }
+.word-cloud__label--guess { color: #7dd3fc; }
+.word-cloud__label--words { color: #cbd5e1; }
 
 .word-cloud__items {
   display: flex;
@@ -985,13 +1048,10 @@ page {
   margin-right: 0;
 }
 
-.word-chip--guess {
-  background-color: #1e3a5f;
-}
-
-.word-chip--clear {
-  background-color: #7f1d1d;
-}
+.word-chip--history { background-color: #1e293b; }
+.word-chip--guess { background-color: #1e3a5f; }
+.word-chip--words { background-color: #243044; }
+.word-chip--clear { background-color: #7f1d1d; }
 
 .word-chip__text {
   color: #cbd5e1;
@@ -1148,11 +1208,17 @@ page {
   flex-direction: column;
 }
 
+/* 手机端海报:去掉固定 240px 高度,改 aspect-ratio 比例锁定 + 宽度分档,
+   竖屏堆叠时不再因高度写死而变形或挤占信息区。 */
 .app-root.form-mobile .detail__poster {
-  width: 100%;
-  height: 240px;
+  width: 160px;
+  height: auto;
+  aspect-ratio: 0.6667;
   margin-right: 0;
   margin-bottom: 14px;
+}
+.app-root.form-mobile.screen-narrow .detail__poster {
+  width: 132px;
 }
 
 .app-root.form-mobile .detail__title {
@@ -1317,9 +1383,14 @@ page {
 .app-root.theme-light .line-chip__text,
 .app-root.theme-light .media-card__title,
 .app-root.theme-light .channel-card__name,
-.app-root.theme-light .setting-value {
+.app-root.theme-light .setting-value,
+.app-root.theme-light .word-cloud__label,
+.app-root.theme-light .word-chip__text {
   color: #0f172a;
 }
+/* 折叠组的语义色在浅色主题下加深,保证对比度。 */
+.app-root.theme-light .word-cloud__label--history { color: #1d4ed8; }
+.app-root.theme-light .word-cloud__label--guess { color: #0369a1; }
 
 .app-root.theme-light .settings-sheet__title {
   color: #0f172a;
@@ -1476,6 +1547,9 @@ page {
 
 .search-side {
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
 }
 
 .search-main {

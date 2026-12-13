@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from '@lynx-js/react';
 import { MediaCard } from '../components/MediaCard.js';
 import { TvFocusable } from '../components/TvFocusable.js';
+import { WordCloud } from '../components/WordCloud.js';
 import { nativeCore } from '../bridge/nativeCore.js';
 import { parseVodList, sortSearchResults, splitWords } from '../types.js';
 import type { MediaItem, SiteInfo } from '../types.js';
@@ -15,15 +16,18 @@ interface SearchPageProps {
   /** 远程搜索词(原生 Web 服务下发);seq 变化即触发一次搜索 */
   externalQuery?: string;
   externalQuerySeq?: number;
+  /** 页面是否可见。隐藏时递增搜索代际,让在途响应失效(离开页面取消机制)。 */
+  active?: boolean;
   onSwitchSite: (key: string) => void;
   onOpenDetail: (item: MediaItem) => void;
 }
 
 /**
- * 搜索页:对齐旧工程 SearchActivity + FastSearchActivity。
- * - 搜索历史词(点击即搜)、快捷分词词云(片名 -> 分词 -> 逐词搜)
- * - 相关性排序(SearchHelper.sortSearchResults)
- * - 站点选择 + 聚合搜索(遍历所有可搜索站点)
+ * 搜索页(设计:控制面板 + 结果区双栏)。
+ * - 顶部一条跨栏的搜索源选择器,一眼可见当前模式/站点。
+ * - 左栏控制面板:搜索框置顶保证首屏可见;历史/猜词/分词用 WordCloud 折叠分组。
+ * - 右栏结果区:状态提示与结果网格对齐,只在此处显示一次,不再分散两处。
+ * - 性能:全并行异步搜索 + 400ms 节流刷新 + 60 条分批渲染 + 代际校验防串台。
  */
 export function SearchPage(props: SearchPageProps) {
   const [keyword, setKeyword] = useState('');
@@ -37,14 +41,20 @@ export function SearchPage(props: SearchPageProps) {
   // 其它=指定单站。让"快速搜索"成为搜索页内可见可切的一等功能(对齐旧 FastSearchActivity)。
   const [sourceMode, setSourceMode] = useState<string | null>(null);
 
-  const isFast = sourceMode === '__all__' || (sourceMode === null && props.fastSearch);
+  // 三态:null=不指定(跟随 App 的 currentSite/fastSearch 默认配置);
+  // '__all__'=显式指定"全部站点"聚合搜索;其它 key=显式指定单站。
+  const isDefault = sourceMode === null;
+  const isFast = sourceMode === '__all__' || (isDefault && props.fastSearch);
   const siteKey = sourceMode && sourceMode !== '__all__'
     ? sourceMode
     : (props.currentSite || props.sites[0]?.key || '');
   const site = props.sites.find((s) => s.key === siteKey);
-  const sourceLabel = isFast
-    ? `快速搜索 · 全部 ${props.sites.filter((s) => s.searchable !== 0).length} 个站点`
-    : (site?.name ?? siteKey ?? '选择站点');
+  const searchableCount = props.sites.filter((s) => s.searchable !== 0).length;
+  const sourceLabel = isDefault
+    ? `不指定 · ${props.fastSearch ? `默认快速搜索全部 ${searchableCount} 个站点` : (site?.name ?? siteKey ?? '当前站点')}`
+    : isFast
+      ? `快速搜索 · 全部 ${searchableCount} 个站点`
+      : (site?.name ?? siteKey ?? '选择站点');
 
   useEffect(() => {
     setHistory(nativeCore.getSearchWords());
@@ -55,7 +65,19 @@ export function SearchPage(props: SearchPageProps) {
 
   // 搜索代际:连续搜索(词A未完成又搜词B)时,A 的迟到响应会用旧闭包 merged
   // 覆盖 B 的结果。每次 searchWord 递增,响应回来先校验,过期即弃。
+  // 离开页面(active=false)同样递增,让在途请求回调全部作废——页面保活不卸载,
+  // 这是唯一可行的"离开即取消"(原生异步桥无法真正 abort,但丢弃响应等效)。
   const searchSeqRef = useRef(0);
+  const activeRef = useRef(props.active !== false);
+  useEffect(() => {
+    const nowActive = props.active !== false;
+    if (!nowActive && activeRef.current) {
+      searchSeqRef.current += 1;
+      setStatus('');
+    }
+    activeRef.current = nowActive;
+  }, [props.active]);
+
   // 分批渲染:快速搜索 12 站 × 多词可达数百条,一次性渲染数百张海报卡
   // (image+text+命中层)会让 Lynx 布局线程长时间阻塞。先渲首批,其余点"加载更多"。
   const RENDER_BATCH = 60;
@@ -82,7 +104,6 @@ export function SearchPage(props: SearchPageProps) {
     }
 
     // 全并行异步搜索:词×站点所有组合同时在原生后台线程跑,JS 线程零阻塞。
-    // 旧实现串行同步阻塞,12 站 × 多词一次点击能卡住界面十几秒。
     const pairs = terms.flatMap((term) => targets.map((target) => ({ term, target })));
     let done = 0;
     let lastFlush = 0;
@@ -91,8 +112,8 @@ export function SearchPage(props: SearchPageProps) {
     setStatus(`正在搜索 0/${pairs.length} …`);
     setShownCount(RENDER_BATCH);
     const merged: MediaItem[] = [];
-    // 刷新节流:旧实现每完成一个任务就全量排序+setResults,
-    // 数百条结果 × 数十个任务 = 数十次全列表重渲染。节流到 400ms 一次。
+    // 刷新节流:每完成一个任务就全量排序+setResults会造成数十次全列表重渲染,
+    // 节流到 400ms 一次;被新搜索取代(代际变化)时直接丢弃本次所有回调。
     const flush = (force: boolean) => {
       if (seq !== searchSeqRef.current) return;
       const now = Date.now();
@@ -111,6 +132,7 @@ export function SearchPage(props: SearchPageProps) {
         .searchContentAsync(target.key, term, isFast, '1')
         .catch(() => '')
         .then((raw) => {
+          if (seq !== searchSeqRef.current) return;
           for (const item of parseVodList(raw)) {
             merged.push({ ...item, siteKey: target.key, siteName: target.name });
           }
@@ -121,14 +143,13 @@ export function SearchPage(props: SearchPageProps) {
         })
     );
     Promise.all(jobs).then(() => {
+      if (seq !== searchSeqRef.current) return;
       done = pairs.length;
-      // 相关性排序:完全匹配/前缀优先,全部结果保留;终态强制刷新一次。
       flush(true);
     });
   };
 
   // 远程搜索:externalQuerySeq 变化时自动执行一次搜索(原生 Web 服务下发的关键词)。
-  // 用 ref 记录已处理的 seq,避免同一次下发被重复执行。
   const handledRemoteSeq = useRef<number>(-1);
   useEffect(() => {
     const seq = props.externalQuerySeq ?? 0;
@@ -145,50 +166,56 @@ export function SearchPage(props: SearchPageProps) {
     <view className="page search-page">
       {props.sites.length > 0 ? (
         <view className="search-layout">
-          {/* 搜索控制区:大屏左栏,小屏全宽;状态/结果区始终在右/下方 */}
-          <view className="search-side">
-            <view className="search-source">
-              <TvFocusable className="search-source__toggle" onTap={() => setSourceOpen(!sourceOpen)}>
-                <text className="search-source__label">{isFast ? '模式' : '搜索源'}</text>
-                <text className="search-source__current" text-maxline="1">{sourceLabel}</text>
-                <text className="search-source__arrow">{sourceOpen ? '▴' : '▾'}</text>
-              </TvFocusable>
-              {sourceOpen ? (
-                <view className="search-source__list">
+          {/* 跨栏顶部:搜索源选择器,一眼可见当前模式/站点(设计 P0)。 */}
+          <view className="search-source">
+            <TvFocusable className="search-source__toggle" onTap={() => setSourceOpen(!sourceOpen)}>
+              <text className="search-source__label">{!isDefault && isFast ? '模式' : '搜索源'}</text>
+              <text className="search-source__current" text-maxline="1">{sourceLabel}</text>
+              <text className="search-source__arrow">{sourceOpen ? '▴' : '▾'}</text>
+            </TvFocusable>
+            {sourceOpen ? (
+              <view className="search-source__list">
+                {/* 不指定:回到默认态,跟随 App 的 currentSite/fastSearch 配置 */}
+                <TvFocusable
+                  className={`site-chip ${isDefault ? 'site-chip--active' : ''}`}
+                  onTap={() => {
+                    setSourceMode(null);
+                    setSearched(false);
+                    setSourceOpen(false);
+                  }}
+                >
+                  <text className="site-chip__text" text-maxline="1">不指定（跟随默认）</text>
+                </TvFocusable>
+                <TvFocusable
+                  className={`site-chip ${!isDefault && isFast ? 'site-chip--active' : ''}`}
+                  onTap={() => {
+                    setSourceMode('__all__');
+                    setSearched(false);
+                    setSourceOpen(false);
+                  }}
+                >
+                  <text className="site-chip__text" text-maxline="1">快速搜索（全部站点）</text>
+                </TvFocusable>
+                {searchableSites.map((s) => (
                   <TvFocusable
-                    className={`site-chip ${isFast ? 'site-chip--active' : ''}`}
+                    key={s.key}
+                    className={`site-chip ${!isDefault && !isFast && siteKey === s.key ? 'site-chip--active' : ''}`}
                     onTap={() => {
-                      setSourceMode('__all__');
+                      setSourceMode(s.key);
+                      props.onSwitchSite(s.key);
                       setSearched(false);
                       setSourceOpen(false);
                     }}
                   >
-                    <text className="site-chip__text" text-maxline="1">快速搜索（全部站点）</text>
+                    <text className="site-chip__text" text-maxline="1">{s.name}</text>
                   </TvFocusable>
-                  {searchableSites.map((s) => (
-                    <TvFocusable
-                      key={s.key}
-                      className={`site-chip ${!isFast && siteKey === s.key ? 'site-chip--active' : ''}`}
-                      onTap={() => {
-                        setSourceMode(s.key);
-                        props.onSwitchSite(s.key);
-                        setSearched(false);
-                        setSourceOpen(false);
-                      }}
-                    >
-                      <text className="site-chip__text" text-maxline="1">{s.name}</text>
-                    </TvFocusable>
-                  ))}
-                </view>
-              ) : null}
-            </view>
-
-            {/* 远程搜索反馈:原生 /action do=search 下发词后,状态就地可见,
-                不再需要滚动到下方结果区才知道是否触发(实测痛点)。 */}
-            {props.externalQuerySeq && props.externalQuerySeq > 0 ? (
-              <text className="remote-hint">{`远程搜索:${props.externalQuery ?? ''}`}</text>
+                ))}
+              </view>
             ) : null}
-            {searched ? <text className="search-hint">{status}</text> : null}
+          </view>
+
+          {/* 左栏:控制面板。搜索框置顶,词云按历史/猜词/分词折叠分组。 */}
+          <view className="search-side">
             <view className="search-bar">
               <input
                 className="search-input"
@@ -203,53 +230,43 @@ export function SearchPage(props: SearchPageProps) {
               </TvFocusable>
             </view>
 
-            {history.length > 0 ? (
-              <view className="word-cloud">
-                <text className="word-cloud__label">历史</text>
-                <view className="word-cloud__items">
-                  {history.slice(0, 12).map((h, i) => (
-                    <TvFocusable key={`${h}-${i}`} className="word-chip" onTap={() => searchWord(h)}>
-                      <text className="word-chip__text" text-maxline="1">{h}</text>
-                    </TvFocusable>
-                  ))}
-                  <TvFocusable className="word-chip word-chip--clear" onTap={() => {
-                    nativeCore.clearSearchWords();
-                    setHistory([]);
-                  }}>
-                    <text className="word-chip__text">清空</text>
-                  </TvFocusable>
-                </view>
-              </view>
-            ) : null}
-
-            {guessWords.length > 0 ? (
-              <view className="word-cloud">
-                <text className="word-cloud__label">猜你想搜</text>
-                <view className="word-cloud__items">
-                  {guessWords.map((g, i) => (
-                    <TvFocusable key={`guess-${g}-${i}`} className="word-chip word-chip--guess" onTap={() => searchWord(g)}>
-                      <text className="word-chip__text" text-maxline="1">{g}</text>
-                    </TvFocusable>
-                  ))}
-                </view>
-              </view>
-            ) : null}
-
-            {words.length > 0 ? (
-              <view className="word-cloud">
-                <text className="word-cloud__label">分词</text>
-                <view className="word-cloud__items">
-                  {words.map((w, i) => (
-                    <TvFocusable key={`${w}-${i}`} className="word-chip" onTap={() => searchWord(w)}>
-                      <text className="word-chip__text" text-maxline="1">{w}</text>
-                    </TvFocusable>
-                  ))}
-                </view>
-              </view>
-            ) : null}
+            <WordCloud
+              label="搜索历史"
+              words={history}
+              variant="history"
+              collapsible
+              defaultExpanded
+              limit={12}
+              onWordTap={searchWord}
+              onClear={() => {
+                nativeCore.clearSearchWords();
+                setHistory([]);
+              }}
+            />
+            <WordCloud
+              label="猜你想搜"
+              words={guessWords}
+              variant="guess"
+              collapsible
+              defaultExpanded={false}
+              onWordTap={searchWord}
+            />
+            <WordCloud
+              label="分词"
+              words={words}
+              variant="words"
+              collapsible
+              defaultExpanded={false}
+              onWordTap={searchWord}
+            />
           </view>
 
+          {/* 右栏:结果区。状态提示只在此处显示一次,与结果网格对齐。 */}
           <view className="search-main">
+            {/* 搜索状态与远程搜索反馈统一在结果区顶部,与结果网格对齐。 */}
+            {props.externalQuerySeq && props.externalQuerySeq > 0 ? (
+              <text className="remote-hint">{`远程搜索:${props.externalQuery ?? ''}`}</text>
+            ) : null}
             {searched ? <text className="search-hint">{status}</text> : null}
             {!searched && results.length === 0 ? (
               <view className="search-empty">

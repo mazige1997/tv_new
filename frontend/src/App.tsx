@@ -348,6 +348,7 @@ export function App() {
               searchThumb={config.searchThumb ?? true}
               externalQuery={remoteQuery}
               externalQuerySeq={remoteQuerySeq}
+              active={!detail && tab === 'search'}
               onSwitchSite={switchSite}
               onOpenDetail={openDetail}
             />
