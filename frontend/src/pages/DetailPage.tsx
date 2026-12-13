@@ -51,7 +51,13 @@ export function DetailPage(props: DetailPageProps) {
   // 简介:CSS text-maxline 折叠为一行,点击整行展开。descOpen 时去掉行数限制。
   // 仅用长度阈值判断是否显示"展开"入口(CSS 截断本身不需要 JS 参与)。
   const fullDesc = shown.desc ?? '暂无简介';
-  const descClampable = fullDesc.length > 40;
+  // Lynx 的 text-maxline 对超长中文在窄容器里不稳定(实测竖排溢出到按钮区),
+  // 未展开时用 JS 按字符硬截断,展开态显示全文。DESC_LIMIT 按竖屏右栏宽度估算。
+  const DESC_LIMIT = 60;
+  const descClampable = fullDesc.length > DESC_LIMIT;
+  const shownDesc = descOpen || !descClampable
+    ? fullDesc
+    : `${fullDesc.slice(0, DESC_LIMIT)}…`;
 
   // 进入详情:复用 App 拉取的 raw,避免重复网络请求;无 raw 时(如换源)再拉。
   // 异步桥:详情网络请求在原生后台线程执行,JS 线程不阻塞。
@@ -197,54 +203,54 @@ export function DetailPage(props: DetailPageProps) {
 
   return (
     <view className="page detail-page">
-      {/* 英雄区:海报 + 元信息 + 操作按钮,一个视觉整体。 */}
+      {/* 英雄区:小海报 + 标题/元信息/简介并排(对齐主流视频 App 详情页)。 */}
       <view className="detail-hero">
         <view className="detail__banner">
           <image src={nativeCore.imageUrl(shown.poster)} className="detail__poster" mode="aspectFill" />
           <view className="detail__info">
             <text className="detail__title">{shown.title}</text>
-            <text className="detail__meta">
-              {[shown.year, shown.category, shown.area, shown.score ? `${shown.score} 分` : '', shown.remarks]
-                .filter(Boolean)
-                .join(' · ')}
+            <text className="detail__score-row">
+              {shown.score ? <text className="detail__score">{`★ ${shown.score}`}</text> : null}
+              <text className="detail__meta-inline">
+                {[shown.year, shown.category, shown.area].filter(Boolean).join(' · ')}
+              </text>
             </text>
-            {shown.actor ? <text className="detail__meta">主演：{shown.actor}</text> : null}
-            {shown.director ? <text className="detail__meta">导演：{shown.director}</text> : null}
+            {shown.actor ? <text className="detail__meta" text-maxline="1">主演：{shown.actor}</text> : null}
+            {shown.director ? <text className="detail__meta" text-maxline="1">导演：{shown.director}</text> : null}
             <TvFocusable className="detail__desc-row" onTap={() => descClampable && setDescOpen(!descOpen)}>
-              <text
-                className="detail__desc"
-                text-maxline={descOpen || !descClampable ? undefined : '1'}
-              >
-                {fullDesc}
+              <text className="detail__desc" text-maxline={descOpen ? undefined : '3'}>
+                {shownDesc}
               </text>
               {descClampable ? (
                 <text className="detail__desc-toggle">{descOpen ? '收起' : '展开'}</text>
               ) : null}
             </TvFocusable>
-            <view className="detail__actions">
-              {line && line.episodes.length > 0 ? (
-                <TvFocusable className="hero__play detail-action--primary" onTap={() => playEpisode(line.episodes[0].url, line.episodes[0].name)}>
-                  <text className="hero__play-text" text-maxline="1">播放{line.episodes[0].name}</text>
-                </TvFocusable>
-              ) : null}
-              <TvFocusable className="pill" onTap={toggleFavorite}>
-                <text className="pill__text" text-maxline="1">{favorite ? '取消收藏' : '加入收藏'}</text>
-              </TvFocusable>
-              <TvFocusable className="pill" onTap={openSources}>
-                <text className="pill__text" text-maxline="1">换源</text>
-              </TvFocusable>
-              <TvFocusable className="pill" onTap={() => setReversed(!reversed)}>
-                <text className="pill__text" text-maxline="1">{reversed ? '正序' : '倒序'}</text>
-              </TvFocusable>
-              <TvFocusable className="pill" onTap={() => nativeCore.copyText(line?.episodes[0]?.url ?? item.playUrl ?? '')}>
-                <text className="pill__text" text-maxline="1">复制地址</text>
-              </TvFocusable>
-              <TvFocusable className="pill" onTap={props.onBack}>
-                <text className="pill__text" text-maxline="1">返回</text>
-              </TvFocusable>
-            </view>
           </view>
         </view>
+      </view>
+
+      {/* 操作区:播放主按钮突出,其余次要操作收成一行,与信息区视觉分离。 */}
+      <view className="detail__actions">
+        {line && line.episodes.length > 0 ? (
+          <TvFocusable className="hero__play detail-action--primary" onTap={() => playEpisode(line.episodes[0].url, line.episodes[0].name)}>
+            <text className="hero__play-text" text-maxline="1">▶ 播放{line.episodes[0].name}</text>
+          </TvFocusable>
+        ) : null}
+        <TvFocusable className="pill" onTap={toggleFavorite}>
+          <text className="pill__text" text-maxline="1">{favorite ? '取消' : '收藏'}</text>
+        </TvFocusable>
+        <TvFocusable className="pill" onTap={openSources}>
+          <text className="pill__text" text-maxline="1">换源</text>
+        </TvFocusable>
+        <TvFocusable className="pill" onTap={() => setReversed(!reversed)}>
+          <text className="pill__text" text-maxline="1">{reversed ? '正序' : '倒序'}</text>
+        </TvFocusable>
+        <TvFocusable className="pill" onTap={() => nativeCore.copyText(line?.episodes[0]?.url ?? item.playUrl ?? '')}>
+          <text className="pill__text" text-maxline="1">复制</text>
+        </TvFocusable>
+        <TvFocusable className="pill" onTap={props.onBack}>
+          <text className="pill__text" text-maxline="1">返回</text>
+        </TvFocusable>
       </view>
 
       {/* 内容区:线路 + 选集,与英雄区视觉分离。 */}

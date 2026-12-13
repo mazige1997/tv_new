@@ -1807,3 +1807,102 @@ page {
 .app-root.screen-narrow .remote-search-button__text { font-size: 14px; }
 .app-root.screen-narrow .search-input { margin-right: 8px; }
 .app-root.form-mobile.screen-narrow .search-input { padding: 8px 12px; }
+
+/* ---------- 详情页重做(主流视频 App 范式) ----------
+ * 竖屏:小海报 + 标题/评分/元信息/简介并排,操作区独立一行(播放突出)。
+ * 覆盖上方 .form-mobile .detail__banner { flex-direction: column } 的旧堆叠布局。 */
+.app-root.form-mobile .detail__banner {
+  flex-direction: row;
+  align-items: flex-start;
+}
+.app-root.form-mobile .detail__poster,
+.app-root.form-mobile.screen-narrow .detail__poster {
+  width: 180px;
+  margin-right: 18px;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+.app-root.form-mobile .detail__info {
+  flex: 1;
+}
+.app-root.form-mobile .detail__title { font-size: 22px; }
+
+/* 评分+元信息一行:评分配色突出,元信息次之。 */
+.detail__score-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-top: 8px;
+}
+.detail__score {
+  color: #fbbf24;
+  font-size: 17px;
+  font-weight: bold;
+  margin-right: 14px;
+}
+.detail__meta-inline {
+  color: #94a3b8;
+  font-size: 14px;
+  flex: 1;
+}
+
+/* 简介:固定两行宽度内的省略,展开态由 JSX 去掉 text-maxline。 */
+.detail__desc-row { margin-top: 10px; }
+.detail__desc { font-size: 14px; line-height: 1.4; }
+
+/* 操作区:独立于信息区,全宽;竖屏播放按钮独占整行,次要按钮紧凑排列。 */
+.detail__actions {
+  margin-top: 20px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+.detail__actions .detail-action--primary {
+  grid-column: 1 / 6;
+}
+.detail__actions .pill { min-height: 46px; }
+.app-root.form-mobile .detail__actions .pill { min-height: 44px; }
+.app-root.form-mobile .detail__actions .pill__text { font-size: 13px; }
+
+/* 大屏恢复多列(播放不再独占整行,信息在大屏本就横向宽裕)。 */
+.app-root.size-large .detail__actions,
+.app-root.size-xlarge .detail__actions,
+.app-root.size-xxlarge .detail__actions {
+  grid-template-columns: repeat(6, 1fr);
+}
+.app-root.size-large .detail__actions .detail-action--primary,
+.app-root.size-xlarge .detail__actions .detail-action--primary,
+.app-root.size-xxlarge .detail__actions .detail-action--primary {
+  grid-column: auto;
+}
+
+/* ---------- 详情页竖屏精修(实测溢出修复) ---------- */
+/* 海报固定宽高:避免 aspect-ratio 在无约束 flex 里把高度撑到占满屏。 */
+.app-root.form-mobile .detail__poster,
+.app-root.form-mobile.screen-narrow .detail__poster {
+  width: 128px;
+  height: 190px;
+  aspect-ratio: auto;
+}
+/* 次要按钮竖屏 3 列:5 列每格太窄致中文竖排。 */
+.app-root.form-mobile.screen-narrow .detail__actions {
+  grid-template-columns: repeat(3, 1fr);
+}
+/* 简介紧凑:3 行内,字号收小。 */
+.app-root.form-mobile .detail__desc { font-size: 13px; }
+.app-root.form-mobile .detail__score-row { flex-wrap: wrap; }
+
+/* 次要按钮竖排根治:3 列时主按钮跨 3 列(不是 5 列),每格更宽文字不折。 */
+.app-root.form-mobile.screen-narrow .detail__actions {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.app-root.form-mobile.screen-narrow .detail__actions .detail-action--primary {
+  grid-column: 1 / 4;
+}
+.app-root.form-mobile.screen-narrow .detail__actions .pill {
+  min-height: 48px;
+}
+.app-root.form-mobile.screen-narrow .detail__actions .pill__text {
+  font-size: 15px;
+  white-space: nowrap;
+}
