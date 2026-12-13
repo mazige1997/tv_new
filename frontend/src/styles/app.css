@@ -73,15 +73,23 @@ page {
 /* 页面保活槽位:所有 tab 页常驻挂载,非活动页 display:none。
    Lynx 源码 enum_handler.cc 确认 DisplayType::kNone 原生支持,
    display:none 节点不参与布局/绘制/焦点遍历,切页零重载。
-   背景必须不透明:实测(装包 adb 截图)透明背景下切页时旧页面文本
-   残留在 surface 上(Lynx 脏区未失效,滚动一次才被擦掉)——不透明
-   背景铺满视口,切页即整帧覆盖,残影根治。 */
+   背景不透明:避免透明区域露出底层。 */
 .page-slot {
   width: 100%;
   background-color: #0d1117;
 }
+/* 切页残影根治(Lynx 官方已知问题,4.2.0 仍存在):
+   display:none 只把布局尺寸归零(HideLayoutObject → SetBorderBoundWidth/Height(0)),
+   但 <text> 的绘制层不会被清掉,仍画在原坐标,从活动页空隙透出即为残影。
+   Lynx display 文档原文:"If the parent element of the <text> element is set to
+   display:none and the <text> element is still rendered visible, please add
+   overflow:hidden to the corresponding parent element. We will fix this issue
+   in the future." (https://lynxjs.org/3.6/zh/api/css/properties/display)
+   实测佐证:滚动只是把残影推出视口,滚回去仍在 → 不是脏区,是隐藏页 text 仍在绘制。
+   加 overflow:hidden 让隐藏槽位裁剪掉子 text 绘制,保留页面保活(切页零重载)。 */
 .page-slot--hidden {
   display: none;
+  overflow: hidden;
 }
 
 .page {
