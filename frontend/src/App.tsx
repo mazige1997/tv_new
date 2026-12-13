@@ -365,20 +365,23 @@ export function App() {
           <view className={`page-slot${!detail && tab === 'favorites' ? '' : ' page-slot--hidden'}`}>
             <view className="page favorites-page">
               <text className="page-title">我的收藏</text>
+              <view className="transfer-head">
+                <text className="detail-section-title">共 {favorites.length} 部</text>
+                {favorites.length > 0 ? (
+                  <TvFocusable className="pill" onTap={() => {
+                    nativeCore.clearFavorites();
+                    setFavorites([]);
+                  }}>
+                    <text className="pill__text">清空收藏</text>
+                  </TvFocusable>
+                ) : null}
+              </view>
               <view className="search-results">
                 {favorites.map((item) => (
                   <MediaCard key={`${item.siteKey}:${item.id}`} item={item} badge={item.siteName} onTap={openDetail} />
                 ))}
               </view>
               {favorites.length === 0 ? <text className="empty-hint">暂无收藏,在详情页点"加入收藏"</text> : null}
-              {favorites.length > 0 ? (
-                <TvFocusable className="pill" onTap={() => {
-                  nativeCore.clearFavorites();
-                  setFavorites([]);
-                }}>
-                  <text className="pill__text">清空收藏</text>
-                </TvFocusable>
-              ) : null}
             </view>
           </view>
           <view className={`page-slot${!detail && tab === 'settings' ? '' : ' page-slot--hidden'}`}>
