@@ -92,6 +92,54 @@ export const nativeCore = {
     }
   },
 
+  /**
+   * Promise 异步变体:原生在后台线程池执行网络/爬虫,JS 线程不阻塞。
+   * 同步版本会卡住 JS(实测一次 categoryContent 阻塞 800ms+),新代码一律用这些。
+   */
+  loadSitesAsync(apiUrl: string, configKey: string | null = null): Promise<number> {
+    return NativeModules.TvCoreModule.loadSitesAsync(apiUrl, configKey);
+  },
+
+  loadConfigTextAsync(configText: string, configKey: string | null = null): Promise<number> {
+    return NativeModules.TvCoreModule.loadConfigTextAsync(configText, configKey);
+  },
+
+  homeContentAsync(key: string, filter = false): Promise<string> {
+    return NativeModules.TvCoreModule.homeContentAsync(key, filter);
+  },
+
+  categoryContentAsync(
+    key: string,
+    tid: string,
+    page: string,
+    filter = false,
+    extend = '{}'
+  ): Promise<string> {
+    return NativeModules.TvCoreModule.categoryContentAsync(key, tid, page, filter, extend);
+  },
+
+  detailContentAsync(key: string, ids: string[]): Promise<string> {
+    return NativeModules.TvCoreModule.detailContentAsync(key, JSON.stringify(ids));
+  },
+
+  searchContentAsync(key: string, keyword: string, quick = false, page = '1'): Promise<string> {
+    return NativeModules.TvCoreModule.searchContentAsync(key, keyword, quick, page);
+  },
+
+  playerContentAsync(key: string, flag: string, id: string, vipFlags: string[] = []): Promise<string> {
+    return NativeModules.TvCoreModule.playerContentAsync(key, flag, id, JSON.stringify(vipFlags));
+  },
+
+  getRecommendAsync(): Promise<{ demo: boolean; content: unknown }> {
+    return NativeModules.TvCoreModule.getRecommendListAsync().then((raw: string) =>
+      parseJson<{ demo: boolean; content: unknown }>(raw, { demo: true, content: [] })
+    );
+  },
+
+  fetchLiveAsync(url: string): Promise<string> {
+    return NativeModules.TvCoreModule.fetchLiveAsync(url);
+  },
+
   loadConfigText(configText: string, configKey: string | null = null): number {
     try {
       return NativeModules.TvCoreModule.loadConfigText(configText, configKey);
@@ -385,6 +433,23 @@ export const nativeCore = {
     return callString('httpGet', url, timeoutMs) ?? '';
   },
 
+  /** 异步通用 GET(网络在原生后台线程,JS 不阻塞)。 */
+  httpGetAsync(url: string, timeoutMs = 15000): Promise<string> {
+    return NativeModules.TvCoreModule.httpGetAsync(url, timeoutMs);
+  },
+
+  httpGetWithHeadersAsync(
+    url: string,
+    headers: Record<string, string> = {},
+    timeoutMs = 15000
+  ): Promise<string> {
+    return NativeModules.TvCoreModule.httpGetWithHeadersAsync(
+      url,
+      JSON.stringify(headers),
+      timeoutMs
+    );
+  },
+
   httpGetWithHeaders(url: string, headers: Record<string, string> = {}, timeoutMs = 15000): string {
     return callString('httpGetWithHeaders', url, JSON.stringify(headers), timeoutMs) ?? '';
   },
@@ -392,6 +457,13 @@ export const nativeCore = {
   /** 直播 EPG 抓取解析。 */
   fetchEpg(address: string, channelName: string, date: string): EpgProgram[] {
     return parseJson<EpgProgram[]>(callString('fetchEpg', address, channelName, date), []);
+  },
+
+  /** 异步直播 EPG 抓取解析。 */
+  fetchEpgAsync(address: string, channelName: string, date: string): Promise<EpgProgram[]> {
+    return NativeModules.TvCoreModule.fetchEpgAsync(address, channelName, date)
+      .then((raw: string) => parseJson<EpgProgram[]>(raw, []))
+      .catch(() => [] as EpgProgram[]);
   },
 
   /** 打开系统 WebView 视频嗅探页。 */

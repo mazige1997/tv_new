@@ -52,19 +52,30 @@ export function DetailPage(props: DetailPageProps) {
     !descOpen && descCollapsed ? `${fullDesc.slice(0, oneLineChars)}…` : fullDesc;
 
   // 进入详情:复用 App 拉取的 raw,避免重复网络请求;无 raw 时(如换源)再拉。
+  // 异步桥:详情网络请求在原生后台线程执行,JS 线程不阻塞。
   useEffect(() => {
-    const raw = props.detailRaw || (siteKey ? nativeCore.detailContent(siteKey, [item.id]) : '');
-    const parsed = parseVodDetail(raw, {
-      ...item,
-      playUrl: item.playUrl,
-      playFrom: item.playFrom,
-    });
-    setDetail(parsed);
-    setLineIndex(0);
-    setReversed(false);
-    setFavorite(nativeCore.isFavorite(item.id));
-    setSourceKey(siteKey);
-    setHint('');
+    let cancelled = false;
+    const load = async () => {
+      const raw =
+        props.detailRaw ||
+        (siteKey ? await nativeCore.detailContentAsync(siteKey, [item.id]).catch(() => '') : '');
+      if (cancelled) return;
+      const parsed = parseVodDetail(raw, {
+        ...item,
+        playUrl: item.playUrl,
+        playFrom: item.playFrom,
+      });
+      setDetail(parsed);
+      setLineIndex(0);
+      setReversed(false);
+      setFavorite(nativeCore.isFavorite(item.id));
+      setSourceKey(siteKey);
+      setHint('');
+    };
+    load();
+    return () => {
+      cancelled = true;
+    };
   }, [item.id, siteKey]);
 
   const lines: PlayLine[] = detail?.lines ?? [];
@@ -80,14 +91,19 @@ export function DetailPage(props: DetailPageProps) {
   };
 
   // 播放一集:playerContent -> openPlayer,带上整条线路的剧集供播放器内上/下集切换。
-  const playEpisode = (epUrl: string, epName: string) => {
+  // 异步桥:解析请求不阻塞 JS 线程,期间提示"解析中"避免按钮无响应感。
+  const playEpisode = async (epUrl: string, epName: string) => {
     let url = epUrl;
     let headers = '';
     let parse = '0';
     const vipFlags = detail?.vipFlags ?? [];
     const playFlag = line?.flag ?? item.playFrom ?? '';
     if (sourceKey) {
-      const raw = nativeCore.playerContent(sourceKey, playFlag, epUrl, vipFlags);
+      setHint('解析播放地址中…');
+      const raw = await nativeCore
+        .playerContentAsync(sourceKey, playFlag, epUrl, vipFlags)
+        .catch(() => '');
+      setHint('');
       const result = parseJson<PlayerResult>(raw, {});
       const parsedUrl = result.playUrl || result.url || '';
       if (parsedUrl) url = parsedUrl;
@@ -121,6 +137,7 @@ export function DetailPage(props: DetailPageProps) {
   };
 
   // 换源:只取 searchable && changeable 且排除当前站点;按片名搜索。
+  // 全站点并行搜索(Promise.all):旧实现逐站同步阻塞,站点多时一次点击卡几秒。
   const openSources = () => {
     const candidates = props.sites.filter(
       (s) => s.key !== sourceKey && s.searchable !== 0 && s.changeable !== 0
@@ -131,23 +148,31 @@ export function DetailPage(props: DetailPageProps) {
       setHint('暂无可切换的片源');
       return;
     }
+    setHint('正在搜索其他片源…');
     const merged: MediaItem[] = [];
-    for (const s of candidates) {
-      const raw = nativeCore.searchContent(s.key, item.title, false, '1');
+    const searches = candidates.map(async (s) => {
+      const raw = await nativeCore
+        .searchContentAsync(s.key, item.title, false, '1')
+        .catch(() => '');
       for (const found of parseVodDetailList(raw)) {
         if (isSameTitle(found.title, item.title)) {
           merged.push({ ...found, siteKey: s.key, siteName: s.name });
         }
       }
-    }
-    setSourceCandidates(merged);
-    setSourceOpen(true);
-    if (merged.length === 0) setHint('其他站点未找到同名影片');
+    });
+    Promise.all(searches)
+      .then(() => {
+        setSourceCandidates(merged);
+        setSourceOpen(true);
+        setHint(merged.length === 0 ? '其他站点未找到同名影片' : '');
+      });
   };
 
-  // 选中换源结果:切到该站点详情,保留片名上下文。
-  const applySource = (candidate: MediaItem) => {
-    const raw = candidate.siteKey ? nativeCore.detailContent(candidate.siteKey, [candidate.id]) : '';
+  // 选中换源结果:切到该站点详情,保留片名上下文。异步桥拉详情。
+  const applySource = async (candidate: MediaItem) => {
+    const raw = candidate.siteKey
+      ? await nativeCore.detailContentAsync(candidate.siteKey, [candidate.id]).catch(() => '')
+      : '';
     const parsed = parseVodDetail(raw, candidate);
     if (parsed) {
       setDetail(parsed);

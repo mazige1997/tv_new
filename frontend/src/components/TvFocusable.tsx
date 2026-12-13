@@ -38,11 +38,11 @@ export function TvFocusable(props: TvFocusableProps) {
     >
       {props.children}
       {/* 命中层:Lynx Android 上点在 text/image 子元素不会冒泡到父级 bindtap,
-          顶部透明覆盖层保证卡片/芯片任意位置(含海报图、文字)都可点。
-          背景用 2% 透明度而非全透明,确保参与命中测试。 */}
-      {props.onTap ? (
-        <view className="tv-focusable__hit" bindtap={props.onTap} />
-      ) : null}
+          顶部透明覆盖层把触点先收进 view(而 view 的 tap 会冒泡到外壳),
+          保证卡片/芯片任意位置(含海报图、文字)都可点。
+          注意:命中层不能绑 bindtap——view 的 tap 会冒泡到外壳,
+          若两层都绑,一次点击会触发两次回调(实测 selectCategory 双请求卡顿)。 */}
+      {props.onTap ? <view className="tv-focusable__hit" /> : null}
     </view>
   );
 }

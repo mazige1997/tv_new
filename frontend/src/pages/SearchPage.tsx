@@ -72,20 +72,40 @@ export function SearchPage(props: SearchPageProps) {
       return;
     }
 
-    const merged: MediaItem[] = [];
-    for (const term of terms) {
-      for (const target of targets) {
-        const raw = nativeCore.searchContent(target.key, term, isFast, '1');
-        for (const item of parseVodList(raw)) {
-          merged.push({ ...item, siteKey: target.key, siteName: target.name });
-        }
-      }
-    }
-    // 相关性排序:完全匹配/前缀优先,全部结果保留。
-    const sorted = sortSearchResults(merged, w);
-    setResults(sorted);
+    // 全并行异步搜索:词×站点所有组合同时在原生后台线程跑,JS 线程零阻塞。
+    // 旧实现串行同步阻塞,12 站 × 多词一次点击能卡住界面十几秒。
+    const pairs = terms.flatMap((term) => targets.map((target) => ({ term, target })));
+    let done = 0;
     setSearched(true);
-    setStatus(`找到 ${sorted.length} 条结果 · ${targets.length} 个站点`);
+    setResults([]);
+    setStatus(`正在搜索 0/${pairs.length} …`);
+    const merged: MediaItem[] = [];
+    const jobs = pairs.map(({ term, target }) =>
+      nativeCore
+        .searchContentAsync(target.key, term, isFast, '1')
+        .catch(() => '')
+        .then((raw) => {
+          for (const item of parseVodList(raw)) {
+            merged.push({ ...item, siteKey: target.key, siteName: target.name });
+          }
+        })
+        .finally(() => {
+          done += 1;
+          // 相关性排序:完全匹配/前缀优先,全部结果保留;每完成一批就刷新一次列表。
+          const sorted = sortSearchResults(merged, w);
+          setResults(sorted);
+          setStatus(
+            done >= pairs.length
+              ? `找到 ${sorted.length} 条结果 · ${targets.length} 个站点`
+              : `正在搜索 ${done}/${pairs.length} …`
+          );
+        })
+    );
+    Promise.all(jobs).then(() => {
+      const sorted = sortSearchResults(merged, w);
+      setResults(sorted);
+      setStatus(`找到 ${sorted.length} 条结果 · ${targets.length} 个站点`);
+    });
   };
 
   // 远程搜索:externalQuerySeq 变化时自动执行一次搜索(原生 Web 服务下发的关键词)。

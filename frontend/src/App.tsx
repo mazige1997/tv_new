@@ -91,22 +91,25 @@ export function App() {
     // apiUrl/homeSite 远程变更都要重新解析当前站点。
     // 这里走 Lynx 全局事件，和原生 /action 遥控接口共用一条配置刷新链路。
     if (key === 'apiUrl' || key === 'homeSite') {
-      let loaded = nativeCore.getSites();
-      if (next.apiUrl && (key === 'apiUrl' || loaded.length === 0)) {
-        nativeCore.loadSites(next.apiUrl, null);
-        loaded = nativeCore.getSites();
-      }
-      setSites(loaded);
-      const siteKey = resolveSiteKey(next, loaded, currentSite);
-      setCurrentSite(siteKey);
-      if (siteKey && (key === 'apiUrl' || key === 'homeSite')) applyHome(next, siteKey);
+      const reload = async () => {
+        let loaded = nativeCore.getSites();
+        if (next.apiUrl && (key === 'apiUrl' || loaded.length === 0)) {
+          await nativeCore.loadSitesAsync(next.apiUrl, null).catch(() => 0);
+          loaded = nativeCore.getSites();
+        }
+        setSites(loaded);
+        const siteKey = resolveSiteKey(next, loaded, currentSite);
+        setCurrentSite(siteKey);
+        if (siteKey && (key === 'apiUrl' || key === 'homeSite')) applyHome(next, siteKey);
+      };
+      reload();
     }
   });
 
   // 首页数据按旧工程"首页推荐"设置切换:站点推荐 / 观看历史。
-  // 关键:spider 是懒加载(每个约 1s),首次同步调 homeContent 时 JS 引擎尚未
+  // 关键:spider 是懒加载(每个约 1s),首次调 homeContent 时 JS 引擎尚未
   // 装载该站点,会返回空。这里带重试拉取,直到拿到含 class/list 的有效数据。
-  // 不再有演示数据:无站点/无内容时留空,由 HomePage 显示"去设置配置订阅"引导。
+  // 全程走 Promise 异步桥:网络在原生后台线程执行,JS 线程不阻塞。
   const applyHome = (cfg: AppConfig, siteKey: string) => {
     // 切站点/重载时立即清空旧站点数据,杜绝旧分类残留被拿去查新站点。
     setHomeRaw('');
@@ -117,9 +120,10 @@ export function App() {
       return;
     }
     if (!siteKey) return;
-    // 首次立即尝试;若为空,延迟重试(spider 懒加载窗口),最多 8 次约 8s。
-    const fetch = (attempt: number) => {
-      const raw = nativeCore.homeContent(siteKey, false);
+    const fetch = async (attempt: number) => {
+      const raw = await nativeCore
+        .homeContentAsync(siteKey, false)
+        .catch(() => '');
       const parsed = parseVodList(raw);
       const hasClass = /"class"\s*:/.test(raw) && !/"class"\s*:\s*\[\s*\]/.test(raw);
       if ((hasClass || parsed.length > 0) && attempt > 0) {
@@ -154,17 +158,20 @@ export function App() {
     // 对齐旧工程 DEFAULT_LOAD_LIVE:"下次进入直播"开启时默认进直播页。
     if (cfg.defaultLive === true) setTab('live');
 
-    // 已加载站点则直接用;否则按配置里的 apiUrl 拉取。
-    let loaded = nativeCore.getSites();
-    if (loaded.length === 0 && cfg.apiUrl) {
-      nativeCore.loadSites(cfg.apiUrl, null);
-      loaded = nativeCore.getSites();
-    }
-    setSites(loaded);
-    // 首页站源来自持久化配置，不再固定第一站；站点从订阅中消失时自动回退第一站。
-    const siteKey = resolveSiteKey(cfg, loaded);
-    setCurrentSite(siteKey);
-    applyHome(cfg, siteKey);
+    // 启动加载:订阅下载/爬虫初始化走 Promise 异步桥,不阻塞 JS 线程。
+    const boot = async () => {
+      let loaded = nativeCore.getSites();
+      if (loaded.length === 0 && cfg.apiUrl) {
+        await nativeCore.loadSitesAsync(cfg.apiUrl, null).catch(() => 0);
+        loaded = nativeCore.getSites();
+      }
+      setSites(loaded);
+      // 首页站源来自持久化配置，不再固定第一站；站点从订阅中消失时自动回退第一站。
+      const siteKey = resolveSiteKey(cfg, loaded);
+      setCurrentSite(siteKey);
+      applyHome(cfg, siteKey);
+    };
+    boot();
     setFavorites(nativeCore.getFavorites());
   }, []);
 
@@ -184,25 +191,32 @@ export function App() {
   // 设置页每次修改都会落盘并回调这里;apiUrl 变更时重新加载站点。
   const onConfigSaved = (next: AppConfig) => {
     setConfig(next);
-    let loaded = nativeCore.getSites();
     // 只有配置地址变化才重新拉站点,改播放器/主题/缩放等设置不应触发网络重载。
     const apiChanged = Boolean(next.apiUrl && next.apiUrl !== config.apiUrl);
-    if (apiChanged && next.apiUrl) {
-      nativeCore.loadSites(next.apiUrl, null);
-      loaded = nativeCore.getSites();
+    if (!apiChanged) {
+      // 非网络设置:立即同步站点列表并返回,界面零等待。
+      setSites(nativeCore.getSites());
+      return;
     }
-    setSites(loaded);
-    // 关键:保持用户当前站点。只有配置地址变化(站点列表重建)或当前站点已不在新列表
-    // 时才回退到第一站。否则改播放器等任意设置都会把站点静默重置成 boju(第一站),
-    // 而 boju 当前首页/分类数据源为空,表现为"换播放器后首页分类无数据"。
-    // homeSite 是持久化的用户选择；apiChanged 后站点列表重建，仍优先恢复它。
-    let siteKey = resolveSiteKey(next, loaded, currentSite);
-    if (apiChanged && !siteKey) {
-      siteKey = loaded[0]?.key ?? '';
-    }
-    if (siteKey) setCurrentSite(siteKey);
-    // 站点真变了或配置地址变了才重拉首页;单纯改播放器不动首页,避免无谓清空+重试。
-    if (siteKey && (apiChanged || siteKey !== currentSite)) applyHome(next, siteKey);
+    // 订阅地址变化:异步重载(下载配置+装载爬虫),期间 UI 立即响应不冻结。
+    const reload = async () => {
+      if (!next.apiUrl) return;
+      await nativeCore.loadSitesAsync(next.apiUrl, null).catch(() => 0);
+      const loaded = nativeCore.getSites();
+      setSites(loaded);
+      // 关键:保持用户当前站点。只有配置地址变化(站点列表重建)或当前站点已不在新列表
+      // 时才回退到第一站。否则改播放器等任意设置都会把站点静默重置成 boju(第一站),
+      // 而 boju 当前首页/分类数据源为空,表现为"换播放器后首页分类无数据"。
+      // homeSite 是持久化的用户选择；apiChanged 后站点列表重建，仍优先恢复它。
+      let siteKey = resolveSiteKey(next, loaded, currentSite);
+      if (apiChanged && !siteKey) {
+        siteKey = loaded[0]?.key ?? '';
+      }
+      if (siteKey) setCurrentSite(siteKey);
+      // 站点真变了或配置地址变了才重拉首页;单纯改播放器不动首页,避免无谓清空+重试。
+      if (siteKey && (apiChanged || siteKey !== currentSite)) applyHome(next, siteKey);
+    };
+    reload();
   };
 
   // 打开详情:聚合搜索结果用 item.siteKey,普通情况用当前站点。

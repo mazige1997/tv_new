@@ -7,11 +7,22 @@ import android.net.Uri
 import android.util.Log
 import com.lynx.jsbridge.LynxMethod
 import com.lynx.jsbridge.LynxModule
+import com.lynx.jsbridge.Promise
 import com.newtv.core.NativeCore
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.Executors
+
+/**
+ * Promise 异步 IO 线程池:网络/爬虫全在后台跑。
+ * 同步 @LynxMethod 会让 JS 线程阻塞等待返回值(实测一次 categoryContent 卡住 JS 800ms+),
+ * 重型方法一律走 *Async 变体,JS 侧拿到 Promise,界面不再冻结。
+ */
+private val lynxIo = Executors.newFixedThreadPool(4) { r ->
+    Thread(r, "tvcore-io").apply { isDaemon = false }
+}
 
 /**
  * ReactLynx <-> Rust 桥接层。
@@ -70,6 +81,11 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         }
         return parseLiveText(text)
     }
+
+    /** 异步拉取直播源(网络在后台线程,JS 不阻塞)。 */
+    @LynxMethod
+    fun fetchLiveAsync(url: String, promise: Promise) =
+        asyncStr(promise) { fetchLive(url) }
 
     /** 统一解析入口:Rust 优先,失败用 Kotlin 兜底(txt/m3u 基础解析)。 */
     private fun parseLiveText(text: String): String {
@@ -412,13 +428,90 @@ class TvCoreModule(context: Context) : LynxModule(context) {
     fun playerContent(key: String, flag: String, id: String, vipFlags: String): String =
         SiteRepository.get().player(key, flag, id, vipFlags)
 
+    // ------------------------------------------------------------------
+    // 异步变体(Lynx 官方 Promise 参数):JS 侧 await,不阻塞 JS 线程。
+    // 语义与同步版本完全一致,只是把网络/爬虫挪到后台线程池执行。
+    // ------------------------------------------------------------------
+
+    private fun asyncStr(promise: Promise, block: () -> String) {
+        lynxIo.execute {
+            try {
+                promise.resolve(block())
+            } catch (t: Throwable) {
+                promise.reject("E_TVCORE", t.message ?: "io error")
+            }
+        }
+    }
+
+    private fun asyncInt(promise: Promise, block: () -> Int) {
+        lynxIo.execute {
+            try {
+                promise.resolve(block())
+            } catch (t: Throwable) {
+                promise.reject("E_TVCORE", t.message ?: "io error")
+            }
+        }
+    }
+
+    /** 异步加载订阅:返回站点数量。保存配置后调用,避免 JS 卡死。 */
+    @LynxMethod
+    fun loadSitesAsync(apiUrl: String, configKey: String?, promise: Promise) =
+        asyncInt(promise) { SiteRepository.get().loadFromUrl(apiUrl, configKey) }
+
+    /** 异步加载配置文本:返回站点数量。 */
+    @LynxMethod
+    fun loadConfigTextAsync(configText: String, configKey: String?, promise: Promise) =
+        asyncInt(promise) { SiteRepository.get().loadConfig(configText, configKey) }
+
+    /** 异步首页数据。 */
+    @LynxMethod
+    fun homeContentAsync(key: String, filter: Boolean, promise: Promise) =
+        asyncStr(promise) { SiteRepository.get().home(key, filter) }
+
+    /** 异步分类数据。 */
+    @LynxMethod
+    fun categoryContentAsync(
+        key: String,
+        tid: String,
+        page: String,
+        filter: Boolean,
+        extend: String,
+        promise: Promise
+    ) = asyncStr(promise) { SiteRepository.get().category(key, tid, page, filter, extend) }
+
+    /** 异步详情数据。 */
+    @LynxMethod
+    fun detailContentAsync(key: String, ids: String, promise: Promise) =
+        asyncStr(promise) { SiteRepository.get().detail(key, ids) }
+
+    /** 异步搜索数据。 */
+    @LynxMethod
+    fun searchContentAsync(
+        key: String,
+        keyword: String,
+        quick: Boolean,
+        page: String,
+        promise: Promise
+    ) = asyncStr(promise) { SiteRepository.get().search(key, keyword, quick, page) }
+
+    /** 异步播放信息。 */
+    @LynxMethod
+    fun playerContentAsync(key: String, flag: String, id: String, vipFlags: String, promise: Promise) =
+        asyncStr(promise) { SiteRepository.get().player(key, flag, id, vipFlags) }
+
+    /** 异步首屏推荐。 */
+    @LynxMethod
+    fun getRecommendListAsync(promise: Promise) = asyncStr(promise) { buildRecommend() }
+
     /**
      * 首屏推荐:取首个站点首页数据。
      * 不再返回星际穿越等演示数据——未配置订阅时首页显示空态引导去设置。
      * 返回 {content, demo:false} 结构,content 为站点首页 JSON 或空对象。
      */
     @LynxMethod
-    fun getRecommendList(): String {
+    fun getRecommendList(): String = buildRecommend()
+
+    private fun buildRecommend(): String {
         val repo = SiteRepository.get()
         if (repo.hasSites()) {
             val firstKey = runCatching {
@@ -741,6 +834,16 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         }
     }
 
+    /** 异步通用 GET(弹幕搜索/EPG 等)。 */
+    @LynxMethod
+    fun httpGetAsync(url: String, timeoutMs: Long, promise: Promise) =
+        asyncStr(promise) { httpGet(url, timeoutMs) }
+
+    /** 异步带请求头 GET。 */
+    @LynxMethod
+    fun httpGetWithHeadersAsync(url: String, headersJson: String, timeoutMs: Long, promise: Promise) =
+        asyncStr(promise) { httpGetWithHeaders(url, headersJson, timeoutMs) }
+
     // ---- 直播 EPG 电子节目单 ----
 
     /**
@@ -783,6 +886,11 @@ class TvCoreModule(context: Context) : LynxModule(context) {
             "[]"
         }
     }
+
+    /** 异步 EPG:网络+XML 解析在后台线程,JS 不阻塞。 */
+    @LynxMethod
+    fun fetchEpgAsync(address: String, channelName: String, date: String, promise: Promise) =
+        asyncStr(promise) { fetchEpg(address, channelName, date) }
 
     /** JSON EPG:兼容 epg_data/list/data/epg_data 数组的 title/start/end 字段。 */
     private fun parseEpgJson(body: String): String {

@@ -15,6 +15,23 @@ declare global {
       parseLive(text: string): string | null;
       /** 从 URL 拉取直播源并解析,返回分组 JSON 数组字符串 */
       fetchLive(url: string): string | null;
+      /** 异步拉取直播源(Promise,后台线程执行不阻塞 JS) */
+      fetchLiveAsync(url: string): Promise<string>;
+      // ---- Promise 异步变体:网络/爬虫在原生后台线程池执行,JS 线程零阻塞 ----
+      loadSitesAsync(apiUrl: string, configKey: string | null): Promise<number>;
+      loadConfigTextAsync(configText: string, configKey: string | null): Promise<number>;
+      homeContentAsync(key: string, filter: boolean): Promise<string>;
+      categoryContentAsync(
+        key: string,
+        tid: string,
+        page: string,
+        filter: boolean,
+        extend: string
+      ): Promise<string>;
+      detailContentAsync(key: string, ids: string): Promise<string>;
+      searchContentAsync(key: string, keyword: string, quick: boolean, page: string): Promise<string>;
+      playerContentAsync(key: string, flag: string, id: string, vipFlags: string): Promise<string>;
+      getRecommendListAsync(): Promise<string>;
       /** 配置解码(AES/2423),返回明文配置 JSON */
       decodeConfig(body: string, key: string | null): string | null;
       /** M3U8 去广告,返回 {content, removedAds} */
@@ -114,6 +131,10 @@ declare global {
       /** 通用文本 GET(弹幕/EPG 接口) */
       httpGet(url: string, timeoutMs: number): string | null;
       httpGetWithHeaders(url: string, headersJson: string, timeoutMs: number): string | null;
+      /** 异步 GET/EPG(Promise,后台线程) */
+      httpGetAsync(url: string, timeoutMs: number): Promise<string>;
+      httpGetWithHeadersAsync(url: string, headersJson: string, timeoutMs: number): Promise<string>;
+      fetchEpgAsync(address: string, channelName: string, date: string): Promise<string>;
       /** 直播 EPG:返回 [{title,start,end,now}] */
       fetchEpg(address: string, channelName: string, date: string): string | null;
       /** 打开视频网页嗅探页 */

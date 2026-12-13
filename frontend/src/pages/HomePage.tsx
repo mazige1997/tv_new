@@ -80,14 +80,17 @@ export function HomePage(props: HomePageProps) {
 
   // 分类加载:与 App.applyHome 一致带懒加载重试。切换站点后 spider 可能尚未就绪,
   // 首次 categoryContent 返回空,这里延迟重试直到拿到数据(最多 6 次约 4.2s)。
+  // 异步 Promise 桥:网络在原生后台线程执行,JS 线程不阻塞,界面保持流畅。
   const loadCategory = (tid: string, targetPage: number, append: boolean) => {
     if (!props.currentSite || !tid) return;
     const siteAtCall = props.currentSite;
     setLoading(true);
-    const fetch = (attempt: number) => {
+    const fetch = async (attempt: number) => {
       // 期间用户又切了站点/分类:放弃本次重试,避免旧结果覆盖新视图。
       if (props.currentSite !== siteAtCall) return;
-      const raw = nativeCore.categoryContent(siteAtCall, tid, String(targetPage), false, '{}');
+      const raw = await nativeCore
+        .categoryContentAsync(siteAtCall, tid, String(targetPage), false, '{}')
+        .catch(() => '');
       const parsed = parseVodList(raw);
       const count = readPageCount(raw);
       if (parsed.length > 0 || attempt >= 6) {
@@ -104,17 +107,28 @@ export function HomePage(props: HomePageProps) {
 
   // 薄壳 spider 的 home 常不返回 list(服务端只有 class),推荐区会空。
   // 分类就绪且推荐为空时,延迟拉取首个分类内容填充推荐,让首页有影视海报。
+  // 防重复:catItems 已有内容就不再拉(旧实现每次 categories 变化都重复请求)。
+  const prefetchedRef = useRef('');
   useEffect(() => {
-    if (categories.length > 0 && props.items.length === 0 && props.currentSite) {
-      const timer = setTimeout(() => {
-        const raw = nativeCore.categoryContent(props.currentSite, categories[0].id, '1', false, '{}');
+    if (
+      categories.length > 0 &&
+      props.items.length === 0 &&
+      props.currentSite &&
+      catItems.length === 0 &&
+      prefetchedRef.current !== `${props.currentSite}:${categories[0]?.id}`
+    ) {
+      prefetchedRef.current = `${props.currentSite}:${categories[0]?.id}`;
+      const timer = setTimeout(async () => {
+        const raw = await nativeCore
+          .categoryContentAsync(props.currentSite, categories[0].id, '1', false, '{}')
+          .catch(() => '');
         const parsed = parseVodList(raw);
         if (parsed.length > 0) setCatItems(parsed);
       }, 300);
       return () => clearTimeout(timer);
     }
     return undefined;
-  }, [categories, props.items.length, props.currentSite]);
+  }, [categories, props.items.length, props.currentSite, catItems.length]);
 
   const selectCategory = (cat: HomeCategory) => {
     setFocused(null);

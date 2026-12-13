@@ -58,13 +58,18 @@ export function LivePage(props: LivePageProps) {
     if (!url.trim()) return;
     setSourceUrl(url);
     setLoading(true);
-    const raw = nativeCore.fetchLive(url);
-    const list = parseLiveGroups(raw);
-    setChannels(list);
-    setActive(null);
-    setGroup('');
-    setUnlocked([]);
-    setLoading(false);
+    // 异步桥:直播源下载+解析在原生后台线程,JS 不阻塞(此前整页冻结直到完成)。
+    nativeCore
+      .fetchLiveAsync(url)
+      .catch(() => '[]')
+      .then((raw) => {
+        const list = parseLiveGroups(raw);
+        setChannels(list);
+        setActive(null);
+        setGroup('');
+        setUnlocked([]);
+        setLoading(false);
+      });
   };
 
   // 设置页改动直播源后立即重新加载;未配置时用 migu 实测源。
@@ -91,12 +96,13 @@ export function LivePage(props: LivePageProps) {
 
   const isUnlocked = (groupName: string): boolean => unlocked.includes(groupName);
 
-  /** 聚焦频道时按 EPG 接口拉取节目单(对齐旧 LivePlayActivity EPG 请求)。 */
+  /** 聚焦频道时按 EPG 接口拉取节目单(对齐旧 LivePlayActivity EPG 请求)。异步桥。 */
   const loadEpg = (ch: LiveChannel): void => {
     if (!props.epgUrl) { setEpgList([]); return; }
     const epgTag = ch.epg || ch.name;
-    const list = nativeCore.fetchEpg(props.epgUrl, epgTag, todayString());
-    setEpgList(list);
+    nativeCore
+      .fetchEpgAsync(props.epgUrl, epgTag, todayString())
+      .then((list) => setEpgList(list));
   };
 
   /** 进入分组/播放频道前校验分组密码,与旧项目 isNeedInputPassword 一致。 */
