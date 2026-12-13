@@ -12,3 +12,5 @@ android/build/rust-target/
 *.iml
 .idea/
 .DS_Store
+.artifacts/
+.workbuddy/

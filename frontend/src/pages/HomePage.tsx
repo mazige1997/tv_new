@@ -163,8 +163,8 @@ export function HomePage(props: HomePageProps) {
           <image src={nativeCore.imageUrl(hero.poster)} className="hero__bg" mode="aspectFill" />
           <view className="hero__scrim" />
           <view className="hero__content">
-            <text className="hero__title">{hero.title}</text>
-            <text className="hero__desc">{hero.desc ?? hero.remarks ?? ''}</text>
+            <text className="hero__title" text-maxline="1">{hero.title}</text>
+            <text className="hero__desc" text-maxline="2">{hero.desc ?? hero.remarks ?? ''}</text>
             <TvFocusable className="hero__play" onTap={() => props.onOpenDetail(hero)}>
               <text className="hero__play-text">查看详情</text>
             </TvFocusable>

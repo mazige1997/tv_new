@@ -24,8 +24,8 @@ export function MediaCard(props: MediaCardProps) {
         <text className="media-card__badge">{props.badge ?? item.siteName}</text>
       ) : null}
       <view className="media-card__meta">
-        <text className="media-card__title">{item.title}</text>
-        <text className="media-card__sub">{sub}</text>
+        <text className="media-card__title" text-maxline="1">{item.title}</text>
+        <text className="media-card__sub" text-maxline="1">{sub}</text>
       </view>
     </TvFocusable>
   );

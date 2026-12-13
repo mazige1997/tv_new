@@ -99,17 +99,17 @@ page {
   color: #ffffff;
 }
 
-/* ---------- 首页 ---------- */
-/* Lynx 声明式布局:用 aspect-ratio 锁定比例(替代硬编码 height),
-   并限宽避免全屏 6:1 超宽条。横屏 TV 用电影横幅 2:1,手机竖屏在 form-mobile 覆盖。 */
+/* ---------- 首页 ----------
+   Hero 横幅:Lynx 默认 linear 布局下,子元素 cross-axis 会 stretch 撑满父宽,
+   此前 width:58vw + align-self:flex-start 被 stretch 覆盖 → 宽度撑满全屏,
+   再经 aspect-ratio:2/1 反推出超高(实测占 76% 屏高)。
+   改用确定性的固定高度 + width:100%(铺满内容区、视觉完整),高度绝对可控。 */
 .hero {
-  width: 58vw;
-  aspect-ratio: 2 / 1;
-  height: auto;
-  align-self: flex-start;
+  width: 100%;
+  height: 260px;
   border-radius: 16px;
   overflow: hidden;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
   justify-content: flex-end;
 }
 
@@ -127,25 +127,28 @@ page {
 }
 
 .hero__content {
-  padding: 28px;
+  padding: 22px 28px;
+  justify-content: flex-end;
 }
 
 .hero__title {
-  font-size: 38px;
+  font-size: 30px;
   font-weight: bold;
   color: #ffffff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
 }
 
+/* 简介最多两行,Lynx text-maxline 官方截断(替代 JS slice,省略号由引擎渲染)。 */
 .hero__desc {
-  font-size: 16px;
+  font-size: 15px;
   color: #d5deeb;
-  margin-top: 10px;
-  margin-bottom: 18px;
+  margin-top: 8px;
+  margin-bottom: 14px;
 }
 
 .hero__play {
-  padding: 12px 28px;
-  border-radius: 24px;
+  padding: 10px 24px;
+  border-radius: 22px;
   background-color: #2563eb;
   align-self: flex-start;
 }
@@ -167,33 +170,24 @@ page {
   margin-bottom: 28px;
 }
 
-/* 首页多行(旧 HOME_REC_STYLE):卡片更窄,一行放更多。 */
-.media-row--multi .media-card {
-  flex-basis: 10vw;
-  min-width: 90px;
-}
-
-.app-root.form-mobile .media-row--multi .media-card {
-  flex-basis: 20vw;
-  min-width: 80px;
-}
-
+/* 海报网格:Lynx display:grid + repeat(n,1fr) 官方二维网格,列宽精确等分铺满,
+   彻底消除 flex-wrap+max-width 导致的一行只放几张、右侧大片留白问题。
+   grid item 默认 stretch,卡片 width:100% 填满单元,海报用 aspect-ratio 锁定比例。 */
 .media-row__list {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  width: 100%;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
   gap: 16px;
+  width: 100%;
+  align-items: start;
 }
 
-/* 卡片流式自适应:flex:1 1 基准宽 + wrap,任意屏宽自动铺满,不再右侧大片留白。
-   海报比例按形态区分:横屏 TV 用 16/9 横版缩略图(不过高),手机竖屏用 2/3 竖版海报。
-   全部用 Lynx aspect-ratio 声明式锁定,父容器宽度变时高度自动等比,永不变形。 */
+/* 多行模式:一行更多(缩略图墙),9 列。 */
+.media-row--multi .media-row__list {
+  grid-template-columns: repeat(9, 1fr);
+}
+
 .media-card {
-  flex: 1 1 17vw;
-  max-width: 22vw;
-  min-width: 140px;
+  width: 100%;
   border-radius: 12px;
   background-color: #161e2b;
   overflow: hidden;
@@ -241,17 +235,18 @@ page {
   font-size: 15px;
 }
 
+/* 频道网格:grid 等分铺满(6 列),消除 flex-wrap 右侧留白。 */
 .channel-grid {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
+  width: 100%;
+  align-items: start;
 }
 
 .channel-card {
-  width: 210px;
+  width: 100%;
   padding: 18px;
-  margin-right: 14px;
-  margin-bottom: 14px;
   border-radius: 12px;
   background-color: #161e2b;
 }
@@ -401,15 +396,26 @@ page {
   font-weight: bold;
 }
 
+/* 搜索/收藏结果:grid 等分铺满(6 列),与首页海报网格统一。 */
 .search-results {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 14px;
   width: 100%;
+  align-items: start;
 }
 
+.app-root.form-mobile .search-results {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.app-root.screen-narrow .search-results {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* 列表视图(搜索结果列表模式):单列。 */
 .search-results--list {
+  display: flex;
   flex-direction: column;
   gap: 0;
 }
@@ -838,17 +844,24 @@ page {
   border-style: solid;
 }
 
+/* 换源结果:grid 等分铺满(8 列)。 */
 .source-grid {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 12px;
   margin-bottom: 12px;
+  width: 100%;
+  align-items: start;
+}
+.app-root.form-mobile .source-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.app-root.screen-narrow .source-grid {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .source-card {
-  width: 130px;
-  margin-right: 12px;
-  margin-bottom: 12px;
+  width: 100%;
   border-radius: 10px;
   background-color: #16202e;
   overflow: hidden;
@@ -998,9 +1011,7 @@ page {
 
 .app-root.form-mobile .hero {
   width: 100%;
-  align-self: stretch;
-  aspect-ratio: 16 / 9;
-  height: auto;
+  height: 180px;
 }
 
 .app-root.form-mobile .hero__content {
@@ -1015,14 +1026,15 @@ page {
   font-size: 13px;
 }
 
-.app-root.form-mobile .media-card {
-  flex: 1 1 28vw;
-  max-width: 46vw;
-  min-width: 100px;
-  gap: 12px;
+/* 手机竖屏 3 列网格铺满,海报改 2/3 竖版(对齐旧工程 MobileComponents 的 0.6667)。 */
+.app-root.form-mobile .media-row__list {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.app-root.form-mobile .media-row--multi .media-row__list {
+  grid-template-columns: repeat(4, 1fr);
 }
 
-/* 手机竖屏保持 2/3 竖版海报(对齐旧工程 MobileComponents 的 0.6667)。 */
 .app-root.form-mobile .media-card__poster {
   width: 100%;
   height: auto;
@@ -1037,9 +1049,16 @@ page {
   font-size: 13px;
 }
 
+.app-root.form-mobile .channel-grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.app-root.screen-narrow .channel-grid {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .app-root.form-mobile .channel-card {
-  width: 150px;
-  padding: 10px;
+  padding: 12px;
 }
 
 .app-root.form-mobile .channel-card__name {
@@ -1101,10 +1120,6 @@ page {
   margin-bottom: 8px;
 }
 
-.app-root.form-mobile .source-card {
-  width: 100px;
-}
-
 .app-root.form-mobile .source-card__poster {
   width: 100%;
   height: auto;
@@ -1119,9 +1134,10 @@ page {
    动态加 screen-narrow class(见 App.tsx) + 下方 vw 流式宽度实现。 */
 .app-root.screen-narrow .hero {
   width: 100%;
-  align-self: stretch;
-  aspect-ratio: 16 / 9;
-  height: auto;
+  height: 150px;
+}
+.app-root.screen-narrow .media-row__list {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .app-root.screen-narrow .page-title {
