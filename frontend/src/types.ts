@@ -269,7 +269,17 @@ export function buildExtend(selected: Record<string, string>): string {
 }
 
 function stripHtml(input: string): string {
-  return input.replace(/<[^>]*>/g, '').trim();
+  return input
+    .replace(/<[^>]*>/g, '')
+    // 详情接口常见 HTML 实体:Lynx text 不做浏览器实体解码,这里显式还原。
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** vod_play_url 形如 "正片$url1#url2$$预告$url3",取第一个可用直链。 */
