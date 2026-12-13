@@ -82,6 +82,7 @@ export function App() {
     setRemoteQuerySeq((n) => n + 1);
     setDetail(null);
     setTab('search');
+    nudgeRepaint();
   });
 
   useLynxGlobalEventListener('remoteConfigChanged', (key: string, value: string) => {
@@ -233,6 +234,7 @@ export function App() {
     nativeCore.addHistory(item);
     setDetailRaw('');
     setDetail({ ...item, siteKey, siteName: item.siteName });
+    nudgeRepaint();
   };
 
   // Lynx 不支持 @media,窄屏(手机竖屏等)由 JS 依据视口宽度动态加 class。
@@ -267,6 +269,23 @@ export function App() {
   const wallpaperIndex = config.wallpaper ?? 0;
   const wallpaperClass = `wallpaper-${wallpaperIndex < 0 ? 0 : wallpaperIndex % 6}`;
 
+  // 残影根治:实测(Lynx 4.2.0)切页时旧页面文本会残留在 surface 上,滚动一次
+  // 才被擦掉(脏区未失效)。切页后对内容 scroll-view 做 1px 往返滚动,强制整块
+  // 重绘;配合 page-slot 不透明背景双保险。视觉上 1px 无感。
+  const contentRef = useRef<any>(null);
+  const nudgeRepaint = () => {
+    const el = contentRef.current;
+    if (!el?.invoke) return;
+    try {
+      el.invoke({ method: 'scrollBy', params: { offset: 1 } });
+      setTimeout(() => {
+        el.invoke({ method: 'scrollBy', params: { offset: -1 } });
+      }, 60);
+    } catch {
+      // scrollBy 不可用时静默:page-slot 不透明背景仍可覆盖大部分残影。
+    }
+  };
+
   return (
     <page className={`app-root form-${profile.form} ${screenClass} ${sizeClass} ${inputClass} ${colsClass} theme-${config.theme ?? 'system'} ${wallpaperClass}`}>
       <view className="shell">
@@ -279,6 +298,7 @@ export function App() {
               onTap={() => {
                 setDetail(null);
                 setTab(t.key);
+                nudgeRepaint();
                 if (t.key === 'home' && config.homeRec === 'history') {
                   setItems(nativeCore.getHistory());
                 }
@@ -292,7 +312,7 @@ export function App() {
           <text className="nav-rail__footer">Lynx · Rust</text>
         </view>
 
-        <scroll-view className="content" scroll-y="true">
+        <scroll-view className="content" scroll-y="true" ref={contentRef}>
           {/* 页面保活:所有 tab 页常驻挂载,非活动页 display:none(Lynx 源码
               DisplayType::kNone 原生支持,display:none 节点不参与布局与焦点)。
               此前用条件渲染,切走即销毁组件,切回来重新拉数据+重建整棵树,
@@ -376,7 +396,10 @@ export function App() {
               sites={sites}
               detailRaw={detailRaw}
               widthDp={profile.widthDp}
-              onBack={() => setDetail(null)}
+              onBack={() => {
+                setDetail(null);
+                nudgeRepaint();
+              }}
             />
           ) : null}
         </scroll-view>

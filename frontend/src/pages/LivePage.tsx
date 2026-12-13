@@ -189,11 +189,16 @@ export function LivePage(props: LivePageProps) {
   };
 
   // 进直播直接播放(用户要求:不先展示频道列表):
-  // 每次进入直播 tab(页面由隐藏变可见)时,自动起播上次频道(持久化)
-  // 或第一个可用频道;播放器返回列表后不再自动起播,由用户手动选台。
+  // 页面由隐藏变可见(active false->true)时,自动起播上次频道(持久化)
+  // 或第一个可用频道;播放器按返回回到列表(active 未变)不会重复自动起播,
+  // 由用户手动选台;再次切走切回直播 tab 时重新自动起播。
   const autoStartRef = useRef(false);
   useEffect(() => {
-    if (!props.active || channels.length === 0 || autoStartRef.current) return;
+    if (!props.active) {
+      autoStartRef.current = false;
+      return;
+    }
+    if (autoStartRef.current || channels.length === 0) return;
     autoStartRef.current = true;
     const target =
       (props.lastChannel ? channels.find((c) => c.name === props.lastChannel) : null) ??

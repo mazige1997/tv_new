@@ -10,7 +10,7 @@ page {
 }
 
 /* 壁纸方案:改内容区底色,设置页"壁纸"切换即时可见(对齐旧"换张壁纸")。 */
-.app-root.wallpaper-0 .content { background-color: transparent; }
+.app-root.wallpaper-0 .content { background-color: #0d1117; } /* 不透明:透明区域会露出切页残影 */
 .app-root.wallpaper-1 .content { background-color: #141d2b; }
 .app-root.wallpaper-2 .content { background-color: #1b1526; }
 .app-root.wallpaper-3 .content { background-color: #0f201c; }
@@ -72,9 +72,13 @@ page {
 
 /* 页面保活槽位:所有 tab 页常驻挂载,非活动页 display:none。
    Lynx 源码 enum_handler.cc 确认 DisplayType::kNone 原生支持,
-   display:none 节点不参与布局/绘制/焦点遍历,切页零重载。 */
+   display:none 节点不参与布局/绘制/焦点遍历,切页零重载。
+   背景必须不透明:实测(装包 adb 截图)透明背景下切页时旧页面文本
+   残留在 surface 上(Lynx 脏区未失效,滚动一次才被擦掉)——不透明
+   背景铺满视口,切页即整帧覆盖,残影根治。 */
 .page-slot {
   width: 100%;
+  background-color: #0d1117;
 }
 .page-slot--hidden {
   display: none;
