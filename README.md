@@ -232,6 +232,22 @@ Kotlin ServerBridge.kt      OkHttp 4.9.0 + SiteRepository.proxy + Rust rewriteM3
   引入 rustls/ring 等 native 依赖;M3U8 内链重写仍由 Rust `proxy::rewrite_proxy_content` 承担。
 - 已用 `rustc --emit=metadata` 对 http/server/router 做本地类型检查(含 stub serde_json),通过。
 
+### 管理页与远程搜索(PC 浏览器 → 模拟器/真机)
+
+服务监听在**设备内部** `0.0.0.0:9978`,PC 浏览器不能直接访问设备 IP:9978
+(MuMu 是 NAT,PC 侧 9978 常被其它进程占用,实测返回 502)。用 adb 端口转发打通:
+
+```bash
+adb -s emulator-5554 forward tcp:19978 tcp:9978
+# 浏览器打开 http://127.0.0.1:19978/ 即设备管理页,搜索框输入片名点"搜索"
+# 等价于:curl -X POST -d "do=search&word=片名" http://127.0.0.1:19978/action
+```
+
+链路(已实测):管理页 `POST /action do=search&word=…` → Rust router → JNI →
+`ServerBridge.onAction` → `LynxEventBus.emit("remoteSearch", word)` →
+前端 `App.tsx` 切到搜索页并自动搜索 → 结果区顶部显示"远程搜索:片名"。
+模拟器重启后 adb forward 会失效,需重新执行上面的 forward 命令。
+
 ## 当前状态 / 下一步
 
 spider 站点数据、播放器、本地代理服务已接入;以下为待办/待真机验证项:

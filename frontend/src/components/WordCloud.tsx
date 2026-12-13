@@ -28,7 +28,9 @@ export function WordCloud(props: WordCloudProps) {
   const collapsible = props.collapsible === true;
   const words = props.limit && props.limit > 0 ? props.words.slice(0, props.limit) : props.words;
 
-  if (words.length === 0 && !props.onClear) return null;
+  // 空词组的"清空"按钮没有任何意义(历史上还会出现一个孤零零的红色按钮),
+  // 无词时整组不渲染;有词时清空按钮仍在词条区末尾。
+  if (words.length === 0) return null;
 
   const toggle = () => {
     if (collapsible) setExpanded(!expanded);

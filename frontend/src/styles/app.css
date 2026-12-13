@@ -1537,7 +1537,10 @@ page {
   color: #ffffff;
 }
 
-/* 搜索:小屏单列;平板/大屏左栏放搜索控制,右栏放结果,海报网格不再被词云压到很深。 */
+/* 搜索页:统一单栏纵向流(对齐主流视频 App)。
+   顶部搜索区全宽置顶 -> 搜索发现(未搜)/结果(已搜)全宽铺满。
+   此前的大屏双栏(左控制 320px + 右结果)实测把搜索框压窄、文字折行、词云与结果
+   互相挤占,体验差且没有主流 App 这么做;改为单栏后搜索框始终是第一行一等元素。 */
 .search-layout {
   display: flex;
   flex-direction: column;
@@ -1545,84 +1548,37 @@ page {
   align-items: stretch;
 }
 
-.search-side {
+/* 顶部搜索区:搜索框 + 紧凑搜索源,整块全宽,不参与任何分栏。 */
+.search-top {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  margin-bottom: 24px;
+}
+.app-root.size-large .search-top,
+.app-root.size-xlarge .search-top,
+.app-root.size-xxlarge .search-top {
+  max-width: 1100px;
+}
+
+.search-discover {
+  width: 100%;
+}
+.app-root.size-large .search-discover,
+.app-root.size-xlarge .search-discover,
+.app-root.size-xxlarge .search-discover {
+  max-width: 1100px;
 }
 
 .search-main {
   width: 100%;
 }
 
-.app-root.size-large .search-layout {
-  display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: 22px;
-  align-items: start;
+/* 搜索源紧凑条:标签短、当前值不折行(text 不设 flex:1,靠 flex 子项自然宽度 +
+   search-source__current 的 max-width 约束 + text-maxline 截断)。 */
+.app-root.size-large .search-source,
+.app-root.size-xlarge .search-source,
+.app-root.size-xxlarge .search-source {
+  grid-column: auto;
 }
-
-.app-root.size-xlarge .search-layout {
-  grid-template-columns: 380px 1fr;
-}
-
-.app-root.size-xxlarge .search-layout {
-  grid-template-columns: 440px 1fr;
-}
-
-/* 左栏里的搜索框改为上下堆叠：320~440px 控制栏内,
-   横排会把输入框挤到不可用;遥控器焦点顺序仍是 输入框 -> 搜索按钮。
-   按钮保持自身宽度、不整栏拉伸,靠左对齐与输入框形成自然层级。 */
-.app-root.size-large .search-side .search-bar,
-.app-root.size-xlarge .search-side .search-bar,
-.app-root.size-xxlarge .search-side .search-bar {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.app-root.size-large .search-side .search-button,
-.app-root.size-xlarge .search-side .search-button,
-.app-root.size-xxlarge .search-side .search-button {
-  align-self: flex-start;
-  margin-top: 10px;
-}
-
-/* 未搜索时的空状态:占据右侧结果区,提示可做的事。 */
-.search-empty {
-  margin-top: 24px;
-  padding: 48px 32px;
-  border-radius: 14px;
-  border-width: 1px;
-  border-color: #26334d;
-  background-color: #121a2b;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.search-empty__title {
-  color: #e2e8f0;
-  font-size: 20px;
-  font-weight: bold;
-  margin-bottom: 10px;
-}
-
-.search-empty__sub {
-  color: #7b8794;
-  font-size: 14px;
-  text-align: center;
-}
-
-.app-root.size-xlarge .search-empty__title,
-.app-root.size-xxlarge .search-empty__title { font-size: 26px; }
-.app-root.size-xlarge .search-empty__sub,
-.app-root.size-xxlarge .search-empty__sub { font-size: 18px; }
-
-/* 搜索结果在双栏里按可用宽度重新分列,避免大屏海报被挤得过窄。 */
-.app-root.size-large .search-results { grid-template-columns: repeat(3, 1fr); }
-.app-root.size-xlarge .search-results { grid-template-columns: repeat(4, 1fr); }
-.app-root.size-xxlarge .search-results { grid-template-columns: repeat(5, 1fr); }
 
 /* 字号/间距随屏幕连续分档;移动端保持紧凑,大屏信息层级更高。 */
 .app-root.size-compact .page-title { font-size: 20px; }
@@ -1788,3 +1744,36 @@ page {
 .app-root.size-compact .detail__actions .pill { min-height: 38px; }
 .app-root.size-compact .channel-card { padding: 12px; }
 .app-root.size-compact .setting-row { min-height: 52px; }
+
+/* ---------- 搜索页重做(单栏范式)补充覆盖 ---------- */
+/* 搜索源紧凑条:单行不折。toggle 固定行高,current 占剩余宽度且不换行。 */
+.search-source { margin-bottom: 14px; }
+.search-source__toggle { height: 46px; }
+.search-source__current {
+  flex: 1;
+  font-size: 15px;
+  /* 单行截断靠 JSX 的 text-maxline="1" 属性(Lynx 原生支持),CSS 不设无效属性。 */
+}
+.app-root.form-mobile .search-source__toggle { height: 42px; }
+.app-root.size-large .search-source__toggle,
+.app-root.size-xlarge .search-source__toggle,
+.app-root.size-xxlarge .search-source__toggle { height: 52px; }
+
+/* 搜索发现:词块区留白精简,作为首屏主内容自然铺排。 */
+.search-discover .word-cloud:first-child {
+  border-top-width: 0;
+  padding-top: 0;
+  margin-bottom: 24px;
+}
+.search-discover .word-cloud:first-child .word-cloud__label { font-size: 16px; }
+
+/* 搜索结果状态行:紧凑,与结果网格留白协调。 */
+.search-hint {
+  display: block;
+  margin-bottom: 14px;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+/* 已搜索:结果网格恢复按屏幕分档的全局 cols-* 列数(不再受旧双栏 3/4/5 列限制)。
+   旧的 size-large/xlarge/xxlarge 专属 3/4/5 列规则已被本段覆盖删除,统一走文件末尾 cols 档位。 */
