@@ -1,6 +1,9 @@
 import type { AppConfig, DeviceProfile, LiveChannel, MediaItem, PlayItem, SiteInfo } from '../types.js';
 import { defaultDeviceProfile, parseJson } from '../types.js';
 
+/** imageUrl 稳定缓存:原图 URL -> 本地代理 URL。保证重渲染时 src 不变。 */
+const imageUrlCache = new Map<string, string>();
+
 /**
  * JS -> Native -> Rust 的唯一入口。UI 层不直接碰 NativeModules,
  * 便于后续把实现换成 Web 预览的 mock。
@@ -295,14 +298,24 @@ export const nativeCore = {
     callVoid('exitApp');
   },
 
-  /** 图片走本地代理(带浏览器 UA,规避防盗链);空 URL 原样返回。 */
+  /** 图片走本地代理(带浏览器 UA,规避防盗链);空 URL 原样返回。
+   *  必须缓存:原生每次调用都随机选 UA,若每次渲染都生成新代理 URL,
+   *  组件任意 state 变化(如简介展开/收起)都会让 <image> src 变化,
+   *  Lynx 判定为换图重新下载,表现为封面闪一下+网络流量翻倍。 */
   imageUrl(url: string): string {
     if (!url) return url;
+    const cached = imageUrlCache.get(url);
+    if (cached) return cached;
+    let proxied = url;
     try {
-      return NativeModules.TvCoreModule.imageUrl(url) || url;
+      proxied = NativeModules.TvCoreModule.imageUrl(url) || url;
     } catch {
-      return url;
+      proxied = url;
     }
+    // 简单上限防止超长会话内存增长(条目字符串很小,一般远达不到)。
+    if (imageUrlCache.size >= 600) imageUrlCache.clear();
+    imageUrlCache.set(url, proxied);
+    return proxied;
   },
 
   copyText(text: string): void {
