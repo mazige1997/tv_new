@@ -701,6 +701,16 @@ page {
   margin-bottom: 14px;
 }
 
+/* 传输/推送地址卡片的按钮行:扫码 + 复制并排,避免各自独占一行浪费空间。 */
+.address-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.address-actions .pill { margin-right: 10px; }
+.address-actions .pill:last-child { margin-right: 0; }
+
 .transfer-head {
   display: flex;
   flex-direction: row;

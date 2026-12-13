@@ -92,6 +92,10 @@ declare global {
       deleteTransferFile(name: string): boolean;
       /** 弹出远程搜索二维码(手机扫码打开本机 Web 管理页推送搜索词) */
       showRemoteSearchQr(): void;
+      /** 弹出传输页二维码(扫码打开浏览器上传文件) */
+      showTransferQr(): void;
+      /** 弹出推送页二维码(扫码获取推送地址前缀) */
+      showPushQr(): void;
       /** 轻量工具 */
       showToast(message: string): void;
       getAppVersion(): string | null;

@@ -50,12 +50,17 @@ export function TransferPage() {
       <view className="transfer-address">
         <text className="transfer-address__label">访问地址</text>
         <text className="transfer-address__url">{address || '未获取到地址'}</text>
-        <TvFocusable className="pill" onTap={() => {
-          nativeCore.copyText(address);
-          nativeCore.showToast('地址已复制');
-        }}>
-          <text className="pill__text">复制地址</text>
-        </TvFocusable>
+        <view className="address-actions">
+          <TvFocusable className="pill" onTap={() => nativeCore.showTransferQr()}>
+            <text className="pill__text">扫码传输</text>
+          </TvFocusable>
+          <TvFocusable className="pill" onTap={() => {
+            nativeCore.copyText(address);
+            nativeCore.showToast('地址已复制');
+          }}>
+            <text className="pill__text">复制地址</text>
+          </TvFocusable>
+        </view>
       </view>
 
       {!running ? (

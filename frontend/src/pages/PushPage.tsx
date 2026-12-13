@@ -24,12 +24,17 @@ export function PushPage() {
         <text className="transfer-address__label">推送地址前缀</text>
         <text className="transfer-address__url">{prefix || '未获取到地址'}</text>
         <text className="search-hint">用法：{`${prefix}<视频URL>`}（视频URL需 urlencode）</text>
-        <TvFocusable className="pill" onTap={() => {
-          nativeCore.copyText(prefix);
-          nativeCore.showToast('前缀已复制');
-        }}>
-          <text className="pill__text">复制前缀</text>
-        </TvFocusable>
+        <view className="address-actions">
+          <TvFocusable className="pill" onTap={() => nativeCore.showPushQr()}>
+            <text className="pill__text">扫码推送</text>
+          </TvFocusable>
+          <TvFocusable className="pill" onTap={() => {
+            nativeCore.copyText(prefix);
+            nativeCore.showToast('前缀已复制');
+          }}>
+            <text className="pill__text">复制前缀</text>
+          </TvFocusable>
+        </view>
       </view>
 
       {!running ? (

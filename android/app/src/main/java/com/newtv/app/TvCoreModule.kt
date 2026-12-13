@@ -202,16 +202,13 @@ class TvCoreModule(context: Context) : LynxModule(context) {
     }
 
     /**
-     * 远程搜索二维码弹窗(对齐旧工程 RemoteDialog)。
-     * 二维码内容是本机 Web 服务管理页地址,手机扫码后在页面里输入片名,
-     * 由 /action do=search 推回前端自动搜索。Dialog 由 Activity 承载,可点外部/返回键关闭。
+     * 通用二维码弹窗:生成 address 的二维码 + 可复制地址,Dialog 由 Activity 承载。
+     * 远程搜索/传输/推送共用这一套,避免三份重复的 Dialog 构建代码。
      */
-    @LynxMethod
-    fun showRemoteSearchQr() {
+    private fun showQrDialog(title: String, address: String, hint: String, actionLabel: String) {
         val activity = com.lynx.tasm.utils.ContextUtils.getActivity(mContext) ?: return
-        val address = com.github.tvbox.kt.server.RemoteServer.getServerAddress()
         if (address.isBlank()) {
-            Log.w(TAG, "showRemoteSearchQr: empty server address")
+            Log.w(TAG, "showQrDialog($title): empty address")
             return
         }
         activity.runOnUiThread {
@@ -238,7 +235,7 @@ class TvCoreModule(context: Context) : LynxModule(context) {
                     })
                 }
                 root.addView(android.widget.TextView(activity).apply {
-                    text = "手机/电脑扫码,或浏览器访问下方地址远程搜索"
+                    text = hint
                     textSize = 14f
                     setTextColor(0xFFCBD5E1.toInt())
                     val lp = android.widget.LinearLayout.LayoutParams(
@@ -260,19 +257,50 @@ class TvCoreModule(context: Context) : LynxModule(context) {
                     layoutParams = lp
                 })
                 android.app.AlertDialog.Builder(activity)
-                    .setTitle("远程搜索")
+                    .setTitle(title)
                     .setView(root)
-                    .setPositiveButton("复制地址") { _, _ ->
+                    .setPositiveButton(actionLabel) { _, _ ->
                         copyToClipboard(activity, address)
-                        android.widget.Toast.makeText(activity, "地址已复制", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(activity, "已复制", android.widget.Toast.LENGTH_SHORT).show()
                     }
                     .setNegativeButton("关闭", null)
                     .show()
             } catch (t: Throwable) {
-                Log.w(TAG, "showRemoteSearchQr failed: ${t.message}")
+                Log.w(TAG, "showQrDialog($title) failed: ${t.message}")
             }
         }
     }
+
+    /**
+     * 远程搜索二维码弹窗(对齐旧工程 RemoteDialog)。
+     * 二维码内容是本机 Web 服务管理页地址,手机扫码后在页面里输入片名,
+     * 由 /action do=search 推回前端自动搜索。
+     */
+    @LynxMethod
+    fun showRemoteSearchQr() = showQrDialog(
+        "远程搜索",
+        com.github.tvbox.kt.server.RemoteServer.getServerAddress(),
+        "手机/电脑扫码,或浏览器访问下方地址远程搜索",
+        "复制地址"
+    )
+
+    /** 传输页二维码弹窗:扫码直接打开浏览器上传文件。 */
+    @LynxMethod
+    fun showTransferQr() = showQrDialog(
+        "扫码传输",
+        getTransferAddress(),
+        "手机/电脑扫码,或浏览器访问下方地址上传文件",
+        "复制地址"
+    )
+
+    /** 推送页二维码弹窗:扫出推送地址前缀(需再拼接视频URL使用)。 */
+    @LynxMethod
+    fun showPushQr() = showQrDialog(
+        "扫码推送",
+        getPushAddressPrefix(),
+        "扫码获取推送前缀,浏览器访问时再拼接视频URL",
+        "复制前缀"
+    )
 
     private fun copyToClipboard(activity: android.app.Activity, text: String) {
         try {

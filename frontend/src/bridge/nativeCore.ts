@@ -279,6 +279,16 @@ export const nativeCore = {
     callVoid('showRemoteSearchQr');
   },
 
+  /** 弹出传输页二维码:扫码直接用浏览器打开上传文件页面。 */
+  showTransferQr(): void {
+    callVoid('showTransferQr');
+  },
+
+  /** 弹出推送页二维码:扫码获取推送地址前缀(需再拼接视频URL)。 */
+  showPushQr(): void {
+    callVoid('showPushQr');
+  },
+
   showToast(message: string): void {
     callVoid('showToast', message);
   },
