@@ -87,6 +87,18 @@ class PlayActivity : AppCompatActivity() {
     private var nextBtn: Button? = null
     private var speedBtn: Button? = null
     private var lockBtn: Button? = null
+    // 对齐旧工程 VodController 的完整按钮组
+    private var playPauseBtn: Button? = null
+    private var retryBtn: Button? = null
+    private var refreshBtn: Button? = null
+    private var scaleBtn: Button? = null
+    private var playerBtn: Button? = null
+    private var seriesBtn: Button? = null
+    private var screenBtn: Button? = null
+    private var danmuBtn: Button? = null
+    private var introBtn: Button? = null
+    private var outroBtn: Button? = null
+    private var lineBtn: Button? = null
     private val hideControllerRunnable = Runnable { controller?.visibility = View.GONE }
 
     // ---- 播放进阶:倍速 / 屏显(网速/分辨率/时间) / 锁屏 / 片头片尾跳过 ----
@@ -98,6 +110,15 @@ class PlayActivity : AppCompatActivity() {
     private var introSkipped = false
     /** 去广告开启时,m3u8 走本地代理,由 Rust m3u8 引擎过滤广告分片。 */
     private var purifyEnabled = false
+
+    /** 当前播放内核类型:1=IJK 2=EXO 3=MDK 4=MPV(播放中可切换,对齐旧 play_player)。 */
+    private var playerType = 2
+
+    /** 画面比例(0~5,对齐 DKPlayer setScreenScaleType)。 */
+    private var scale = 0
+
+    private val scaleNames = arrayOf("默认", "16:9", "4:3", "铺满", "原始", "裁剪")
+    private val playerNames = arrayOf("", "IJK", "EXO", "MDK", "MPV")
 
     // ---- 轻量自绘弹幕(替代 DanmakuFlameMaster) ----
     private var danmakuView: DanmakuView? = null
@@ -174,7 +195,7 @@ class PlayActivity : AppCompatActivity() {
         val cfg = AppPrefs.read(this)
         // 字段名与设置页 AppConfig 对齐;兼容旧键 play_type/play_scale/auto_switch_line。
         autoSwitch = readBool(cfg, "autoSwitch", "auto_switch_line", true)
-        val playerType = readInt(cfg, "player", "play_type", 2)
+        playerType = readInt(cfg, "player", "play_type", 2)
         // 四个内置内核:1=IJK 2=EXO 3=MDK 4=MPV(对齐旧项目 PlayerHelper)。
         // 每个分支只在真正选中时才引用对应 Factory 类,避免未选中内核的 so 被提前加载。
         val factory: PlayerFactory<*> = when (playerType) {
@@ -183,7 +204,7 @@ class PlayActivity : AppCompatActivity() {
             4 -> MpvPlayerFactory.create()
             else -> ExoMediaPlayerFactory.create()
         }
-        val scale = readInt(cfg, "scale", "play_scale", 0).coerceIn(0, 5)
+        scale = readInt(cfg, "scale", "play_scale", 0).coerceIn(0, 5)
 
         // IJK 解码/边下边播/字幕配置注入(仅 IJK 内核读取;对齐旧 IjkMediaPlayer)。
         val ijkCodec = readInt(cfg, "ijkCodec", "ijk_codec", 1).coerceIn(0, 2)
@@ -289,7 +310,8 @@ class PlayActivity : AppCompatActivity() {
     /**
      * 代码构建底部控制栏(避免新增 XML 布局)。
      * 全尺寸适配:手机/平板/21~100寸电视共用一套逻辑,按屏幕 dp 自动放大
-     * 触控目标与字号;控制栏分三层:进度条 + 信息行 + 按钮行。
+     * 触控目标与字号;控制栏分四层:进度条 + 信息行 + 主操作行 + 高级行。
+     * 按钮按权重均分铺满整行(大屏按钮更宽、小屏自动收紧换行),不留右侧空白。
      * 触摸/鼠标可直接点击;按钮保持 Android 可聚焦,遥控器方向键可移动焦点。
      */
     private fun buildController(root: FrameLayout) {
@@ -310,8 +332,7 @@ class PlayActivity : AppCompatActivity() {
         fun dp(value: Float): Int = (value * targetScale * density).toInt()
         val pad = dp(12f)
         val buttonHeight = dp(46f)
-        val buttonMinWidth = dp(74f)
-        val buttonTextSize = 15f * targetScale
+        val buttonTextSize = 14f * targetScale
         val infoTextSize = 15f * scale
         val statusTextSize = 12f * scale
 
@@ -385,10 +406,6 @@ class PlayActivity : AppCompatActivity() {
         infoRow.addView(infoView)
         infoRow.addView(statusView)
 
-        val buttonRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
         fun buttonBackground(): StateListDrawable {
             fun shape(focused: Boolean): GradientDrawable = GradientDrawable().apply {
                 cornerRadius = dp(10f).toFloat()
@@ -411,42 +428,73 @@ class PlayActivity : AppCompatActivity() {
             // 不依赖 Kotlin 合成属性,避免不同 compileSdk 下的编译差异。
             setAllCaps(false)
             setMinHeight(buttonHeight)
-            minimumWidth = buttonMinWidth
+            minimumWidth = 0
             textSize = buttonTextSize
             setTextColor(Color.WHITE)
             background = buttonBackground()
-            setPadding(dp(18f), 0, dp(18f), 0)
+            setPadding(dp(6f), 0, dp(6f), 0)
             isFocusable = true
             isClickable = true
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                buttonHeight
-            ).apply { rightMargin = dp(10f) }
+            maxLines = 1
         }
 
         val back = newButton("返回")
-        prevBtn = newButton(if (isLive) "上一台" else "上一集").also {
-            it.layoutParams = (it.layoutParams as LinearLayout.LayoutParams).apply {
-                rightMargin = dp(10f)
-            }
-        }
+        prevBtn = newButton(if (isLive) "上一台" else "上一集")
         nextBtn = newButton(if (isLive) "下一台" else "下一集")
         speedBtn = newButton("倍速 ${formatSpeed(speed)}")
         lockBtn = newButton("锁定")
         subtitleBtn = newButton("字幕")
 
-        buttonRow.addView(back)
-        buttonRow.addView(prevBtn)
-        buttonRow.addView(nextBtn)
-        buttonRow.addView(speedBtn)
-        buttonRow.addView(lockBtn)
-        buttonRow.addView(subtitleBtn)
+        // 主操作行:对齐旧工程 play_btn_group。
+        playPauseBtn = newButton("暂停")
+        seriesBtn = newButton("选集")
+        // 高级行:对齐旧工程 play_advanced_group。
+        retryBtn = newButton("重试")
+        refreshBtn = newButton("刷新")
+        scaleBtn = newButton("比例 ${scaleNames[scale]}")
+        playerBtn = newButton("内核 ${playerNames.getOrElse(playerType) { "EXO" }}")
+        screenBtn = newButton(if (screenDisplay) "屏显开" else "屏显关")
+        introBtn = newButton(
+            if (introSkipSeconds > 0) "片头${introSkipSeconds}s" else "片头"
+        )
+        outroBtn = newButton(
+            if (outroSkipSeconds > 0) "片尾${outroSkipSeconds}s" else "片尾"
+        )
+        lineBtn = newButton("线路")
+
+        if (isLive) {
+            // 直播:单行铺满;弹幕/字幕/选集/片头片尾与直播无关,不展示。
+            addWeightRows(
+                bar,
+                listOf(back, prevBtn!!, nextBtn!!, lineBtn!!, refreshBtn!!, lockBtn!!),
+                buttonHeight,
+                maxPerRow = if (longDp >= 620) 6 else 3
+            )
+        } else {
+            addWeightRows(
+                bar,
+                listOf(playPauseBtn!!, prevBtn!!, nextBtn!!, seriesBtn!!, speedBtn!!, lockBtn!!, back),
+                buttonHeight,
+                maxPerRow = if (longDp >= 620) 7 else 4
+            )
+            val advanced = mutableListOf(
+                scaleBtn!!, playerBtn!!, retryBtn!!, refreshBtn!!,
+                screenBtn!!, subtitleBtn!!, introBtn!!, outroBtn!!
+            )
+            // 弹幕按钮只在弹幕视图已挂载时展示(设置页开启弹幕后进入播放才有)。
+            if (danmakuView != null) advanced.add(2, danmuBtn ?: newButton("弹幕").also { danmuBtn = it })
+            addWeightRows(bar, advanced, buttonHeight, maxPerRow = if (longDp >= 620) 8 else 4)
+        }
 
         bar.addView(progressRow)
         bar.addView(infoRow)
-        bar.addView(buttonRow)
 
         back.setOnClickListener { finish() }
+        playPauseBtn?.setOnClickListener {
+            if (videoView?.isPlaying == true) videoView?.pause() else videoView?.start()
+            updateButtonLabels()
+            showController()
+        }
         prevBtn?.setOnClickListener {
             if (isLive) switchChannel(-1) else playPrevious()
             showController()
@@ -455,16 +503,95 @@ class PlayActivity : AppCompatActivity() {
             if (isLive) switchChannel(1) else playNext(false)
             showController()
         }
+        seriesBtn?.setOnClickListener { showEpisodeDialog() }
         speedBtn?.setOnClickListener {
             // FloatArray.indexOf 在新 Kotlin 被隐藏,用 indexOfFirst 替代。
             val idx = speeds.indexOfFirst { it == speed }.let { if (it < 0) 2 else it }
             speed = speeds[(idx + 1) % speeds.size]
             videoView?.setSpeed(speed)
-            speedBtn?.text = "倍速 ${formatSpeed(speed)}"
+            persistCfg("speed" to speed)
+            updateButtonLabels()
             showController()
         }
         lockBtn?.setOnClickListener { toggleLock() }
         subtitleBtn?.setOnClickListener { openSubtitlePicker() }
+        retryBtn?.setOnClickListener {
+            // 重试:丢弃已解析地址,重新走 spider.playerContent 解析并起播(对齐旧 replay(true))。
+            resolvedMap.remove(currentIndex)
+            playCurrent()
+            showController()
+        }
+        refreshBtn?.setOnClickListener {
+            // 刷新:保持当前地址与进度重新起播(对齐旧 replay(false))。
+            videoView?.replay(false)
+            showController()
+        }
+        scaleBtn?.setOnClickListener {
+            scale = (scale + 1) % scaleNames.size
+            videoView?.setScreenScaleType(scale)
+            persistCfg("scale" to scale)
+            updateButtonLabels()
+            Toast.makeText(this, "画面比例:${scaleNames[scale]}", Toast.LENGTH_SHORT).show()
+            showController()
+        }
+        playerBtn?.setOnClickListener {
+            // 切换内核:1=IJK 2=EXO 3=MDK 4=MPV 循环;setUrl 重建播放器时使用新 Factory。
+            playerType = if (playerType in 1..3) playerType + 1 else 1
+            videoView?.setPlayerFactory(makeFactory(playerType))
+            persistCfg("player" to playerType)
+            updateButtonLabels()
+            playCurrent()
+            Toast.makeText(this, "播放内核:${playerNames.getOrElse(playerType) { "EXO" }}", Toast.LENGTH_SHORT).show()
+            showController()
+        }
+        screenBtn?.setOnClickListener {
+            screenDisplay = !screenDisplay
+            persistCfg("screenDisplay" to screenDisplay)
+            updateButtonLabels()
+            showController()
+        }
+        danmuBtn?.setOnClickListener {
+            val dm = danmakuView
+            if (dm == null) {
+                Toast.makeText(this, "请在设置中开启弹幕", Toast.LENGTH_SHORT).show()
+            } else {
+                dm.visibility = if (dm.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                updateButtonLabels()
+            }
+            showController()
+        }
+        introBtn?.setOnClickListener {
+            // 片头标记:取当前进度(仅前半段可设),对齐旧 VodController play_time_start。
+            val duration = videoView?.duration ?: 0L
+            val pos = videoView?.currentPosition ?: 0L
+            if (duration <= 0 || pos > duration / 2) {
+                Toast.makeText(this, "请在片头时段点击标记", Toast.LENGTH_SHORT).show()
+            } else {
+                introSkipSeconds = (pos / 1000L).toInt()
+                persistCfg("introSkip" to introSkipSeconds)
+                updateButtonLabels()
+                Toast.makeText(this, "片头跳过:${introSkipSeconds}s", Toast.LENGTH_SHORT).show()
+            }
+            showController()
+        }
+        outroBtn?.setOnClickListener {
+            // 片尾标记:取剩余时长(仅后半段可设),对齐旧 VodController play_time_end。
+            val duration = videoView?.duration ?: 0L
+            val pos = videoView?.currentPosition ?: 0L
+            if (duration <= 0 || pos < duration / 2) {
+                Toast.makeText(this, "请在片尾时段点击标记", Toast.LENGTH_SHORT).show()
+            } else {
+                outroSkipSeconds = ((duration - pos) / 1000L).toInt()
+                persistCfg("outroSkip" to outroSkipSeconds)
+                updateButtonLabels()
+                Toast.makeText(this, "片尾跳过:${outroSkipSeconds}s", Toast.LENGTH_SHORT).show()
+            }
+            showController()
+        }
+        lineBtn?.setOnClickListener {
+            switchLine(1, wrap = true)
+            showController()
+        }
 
         root.addView(
             bar,
@@ -475,6 +602,162 @@ class PlayActivity : AppCompatActivity() {
             )
         )
         controller = bar
+        updateButtonLabels()
+    }
+
+    /** 内核类型 -> Factory(与 onCreate 的初始化逻辑一致)。 */
+    @Suppress("UNCHECKED_CAST")
+    private fun makeFactory(type: Int): PlayerFactory<AbstractPlayer> = when (type) {
+        1 -> IjkPlayerFactory.create()
+        3 -> MdkPlayerFactory.create()
+        4 -> MpvPlayerFactory.create()
+        else -> ExoMediaPlayerFactory.create()
+    } as PlayerFactory<AbstractPlayer>
+
+    /**
+     * 按钮行:每个按钮 weight=1 等分铺满整行,超过 maxPerRow 自动换行。
+     * 大屏一行放更多、按钮更宽;小屏收紧换行,消除右侧空白。
+     */
+    private fun addWeightRows(
+        bar: LinearLayout,
+        buttons: List<Button>,
+        height: Int,
+        maxPerRow: Int
+    ) {
+        var i = 0
+        while (i < buttons.size) {
+            val chunk = buttons.subList(i, kotlin.math.min(i + maxPerRow, buttons.size))
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            chunk.forEachIndexed { idx, b ->
+                b.layoutParams = LinearLayout.LayoutParams(0, height, 1f).apply {
+                    if (idx != chunk.lastIndex) rightMargin = dp6()
+                }
+                row.addView(b)
+            }
+            bar.addView(
+                row,
+                LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp6() }
+            )
+            i += maxPerRow
+        }
+    }
+
+    private fun dp6(): Int = (6f * resources.displayMetrics.density).toInt()
+
+    /** 同步按钮文案:倍速/比例/内核/屏显/弹幕/片头片尾/播放暂停。 */
+    private fun updateButtonLabels() {
+        speedBtn?.text = "倍速 ${formatSpeed(speed)}"
+        scaleBtn?.text = "比例 ${scaleNames.getOrElse(scale) { "默认" }}"
+        playerBtn?.text = "内核 ${playerNames.getOrElse(playerType) { "EXO" }}"
+        screenBtn?.text = if (screenDisplay) "屏显开" else "屏显关"
+        danmuBtn?.text = when (danmakuView?.visibility) {
+            View.VISIBLE -> "弹幕开"
+            else -> "弹幕关"
+        }
+        introBtn?.text = if (introSkipSeconds > 0) "片头${introSkipSeconds}s" else "片头"
+        outroBtn?.text = if (outroSkipSeconds > 0) "片尾${outroSkipSeconds}s" else "片尾"
+        playPauseBtn?.text = if (videoView?.isPlaying == true) "暂停" else "播放"
+    }
+
+    /** 写回设置(键名与设置页 AppConfig 对齐),供比例/内核/倍速/片头片尾/屏显持久化。 */
+    private fun persistCfg(vararg pairs: Pair<String, Any>) {
+        try {
+            val cfg = AppPrefs.read(this)
+            for ((k, v) in pairs) {
+                when (v) {
+                    is Int -> cfg.put(k, v)
+                    is Float -> cfg.put(k, v.toDouble())
+                    is Boolean -> cfg.put(k, v)
+                    is String -> cfg.put(k, v)
+                }
+            }
+            AppPrefs.write(this, cfg)
+        } catch (_: Throwable) {
+        }
+    }
+
+    /**
+     * 选集弹窗(对齐旧工程 showEpisodeDialog):GridLayout 自适应列数,
+     * 当前集高亮,遥控器可聚焦方向键移动,触摸/鼠标直接点击。
+     */
+    private fun showEpisodeDialog() {
+        if (items.isEmpty()) {
+            Toast.makeText(this, "没有可选集数", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val config = resources.configuration
+        val longDp = kotlin.math.max(config.screenWidthDp, config.screenHeightDp)
+        val density = resources.displayMetrics.density
+        val cols = when {
+            longDp >= 1600 -> 10
+            longDp >= 1200 -> 8
+            longDp >= 900 -> 6
+            else -> 4
+        }
+        val grid = android.widget.GridLayout(this).apply {
+            columnCount = cols
+            setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
+        }
+        items.forEachIndexed { i, item ->
+            val b = Button(this).apply {
+                text = item.name
+                setAllCaps(false)
+                setMinHeight((44 * density).toInt())
+                textSize = 13f
+                maxLines = 1
+                setTextColor(if (i == currentIndex) Color.WHITE else Color.parseColor("#B8C4D9"))
+                background = GradientDrawable().apply {
+                    cornerRadius = 10f * density
+                    setColor(
+                        Color.parseColor(
+                            if (i == currentIndex) "#2E6BE6" else "#26344E"
+                        )
+                    )
+                    setStroke(
+                        (1 * density).toInt(),
+                        Color.parseColor(if (i == currentIndex) "#9FC1FF" else "#3D4E6E")
+                    )
+                }
+                isFocusable = true
+                isClickable = true
+                layoutParams = android.widget.GridLayout.LayoutParams().apply {
+                    columnSpec = android.widget.GridLayout.spec(
+                        android.widget.GridLayout.UNDEFINED, 1f
+                    )
+                    setMargins((4 * density).toInt(), (4 * density).toInt(), (4 * density).toInt(), (4 * density).toInt())
+                    width = 0
+                }
+            }
+            grid.addView(b)
+        }
+        val scroll = android.widget.ScrollView(this)
+        scroll.addView(grid)
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("选集(${currentIndex + 1}/${items.size})")
+            .setView(scroll)
+            .setNegativeButton("关闭", null)
+            .create()
+        for (i in 0 until grid.childCount) {
+            val b = grid.getChildAt(i) as Button
+            b.setOnClickListener {
+                dialog.dismiss()
+                if (i != currentIndex) {
+                    currentIndex = i
+                    playCurrent()
+                }
+            }
+        }
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.8f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.7f).toInt()
+        )
     }
 
     private fun showController() {
@@ -509,6 +792,8 @@ class PlayActivity : AppCompatActivity() {
 
     /** 屏显:进度/实时网速 / 分辨率 / 时间,对齐旧 VodController.myRunnable2。 */
     private fun updateStatus() {
+        // 播放/暂停按钮文案跟随实际播放状态(外部暂停/续播也能同步)。
+        updateButtonLabels()
         // 进度条只对点播展示;直播没有固定时长,不显示。
         if (isLive) {
             progressView?.visibility = View.GONE
