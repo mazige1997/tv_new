@@ -25,6 +25,14 @@ export const nativeCore = {
       touchscreen: profile.touchscreen ?? base.touchscreen,
       widthDp: profile.widthDp ?? base.widthDp,
       heightDp: profile.heightDp ?? base.heightDp,
+      longDp: profile.longDp ?? Math.max(
+        profile.widthDp ?? base.widthDp,
+        profile.heightDp ?? base.heightDp,
+      ),
+      shortDp: profile.shortDp ?? Math.min(
+        profile.widthDp ?? base.widthDp,
+        profile.heightDp ?? base.heightDp,
+      ),
       density: profile.density ?? base.density,
     };
   },

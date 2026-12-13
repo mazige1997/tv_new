@@ -367,6 +367,10 @@ export interface DeviceProfile {
   touchscreen: boolean;
   widthDp: number;
   heightDp: number;
+  /** 屏幕长边(dp)，用于大屏形态判定，不受初始化瞬间方向影响。 */
+  longDp: number;
+  /** 屏幕短边(dp)，用于网格列数，横竖屏切换时列数不跳变。 */
+  shortDp: number;
   density: number;
 }
 
@@ -378,6 +382,8 @@ export function defaultDeviceProfile(): DeviceProfile {
     touchscreen: true,
     widthDp: 0,
     heightDp: 0,
+    longDp: 0,
+    shortDp: 0,
     density: 1,
   };
 }

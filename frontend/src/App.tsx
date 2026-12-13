@@ -188,15 +188,15 @@ export function App() {
 
   // Lynx 不支持 @media,窄屏(手机竖屏等)由 JS 依据视口宽度动态加 class。
   // widthDp 来自原生 getDeviceProfile(),比 CSS 媒体查询可靠。
-  const isNarrow = profile.widthDp > 0 && profile.widthDp < 768;
+  const layoutDp = profile.shortDp || Math.min(profile.widthDp, profile.heightDp);
+  const isNarrow = layoutDp > 0 && layoutDp < 600;
   const screenClass = isNarrow ? 'screen-narrow' : 'screen-wide';
 
-  // Lynx 不支持 @media，网格列数按原生给出的 widthDp 动态分档：
-  // 小屏少列、大屏 5 列以上；继续用 display:grid，不用 flex-wrap。
-  // 首页推荐/影视分类/频道/搜索结果/换源共用同一档位，视觉密度保持一致。
-  const w = profile.widthDp;
-  const gridCols = w >= 1600 ? 8 : w >= 1200 ? 6 : w >= 960 ? 5 :
-    w >= 720 ? 4 : w >= 480 ? 3 : 2;
+  // Lynx 不支持 @media，网格列数按原生给出的屏幕短边动态分档：
+  // 用短边而非 widthDp，横竖屏切换时列数不跳变；小屏少列、大屏 5 列以上。
+  // 继续用 display:grid，不用 flex-wrap。首页推荐/分类/频道/搜索/换源共用档位。
+  const gridCols = layoutDp >= 1100 ? 8 : layoutDp >= 800 ? 6 : layoutDp >= 600 ? 5 :
+    layoutDp >= 480 ? 4 : layoutDp >= 360 ? 3 : 2;
   const colsClass = `cols-${gridCols}`;
 
   // 壁纸:内置几套渐变背景,索引来自设置(对齐旧"换张壁纸")。-1/未设置为默认(方案0)。
