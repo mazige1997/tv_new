@@ -5,6 +5,13 @@ import { defineConfig } from '@lynx-js/rspeedy';
 import { pluginTypeCheck } from '@rsbuild/plugin-type-check';
 
 export default defineConfig({
+  // 自定义宿主(newtv APK)走 DevTemplateProvider 的 ETag 轮询重载,
+  // 不需要 dev server 注入的 WebSocket HMR client——Lynx 运行时无全局 WebSocket,
+  // 注入它只会报 "WebSocket is not found" 并使 bundle 变大。
+  dev: {
+    hmr: false,
+    liveReload: false,
+  },
   source: {
     entry: {
       main: './src/index.tsx',
