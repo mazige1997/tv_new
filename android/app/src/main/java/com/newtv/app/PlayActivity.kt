@@ -319,7 +319,8 @@ class PlayActivity : AppCompatActivity() {
         val shortDp = kotlin.math.min(config.screenWidthDp, config.screenHeightDp)
         val longDp = kotlin.math.max(config.screenWidthDp, config.screenHeightDp)
         // 屏幕越大,目标越大:手机基准 1x;平板 1.3~1.5x;大 TV 1.7~2.0x。
-        val scale = when {
+        // 注意:局部命名 uiScale,避免遮蔽成员 scale(画面比例 0~5)导致编译错误。
+        val uiScale = when {
             longDp >= 1600 || shortDp >= 1000 -> 2.0f
             longDp >= 1200 || shortDp >= 760 -> 1.55f
             longDp >= 900 || shortDp >= 520 -> 1.25f
@@ -327,14 +328,14 @@ class PlayActivity : AppCompatActivity() {
         }
         val touch = config.touchscreen != Configuration.TOUCHSCREEN_NOTOUCH
         // 触摸设备再放大一点,保证指尖容错;遥控设备靠焦点边框+更大间距。
-        val targetScale = if (touch) scale * 1.08f else scale
+        val targetScale = if (touch) uiScale * 1.08f else uiScale
         val density = resources.displayMetrics.density
         fun dp(value: Float): Int = (value * targetScale * density).toInt()
         val pad = dp(12f)
         val buttonHeight = dp(46f)
         val buttonTextSize = 14f * targetScale
-        val infoTextSize = 15f * scale
-        val statusTextSize = 12f * scale
+        val infoTextSize = 15f * uiScale
+        val statusTextSize = 12f * uiScale
 
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -462,6 +463,9 @@ class PlayActivity : AppCompatActivity() {
         )
         lineBtn = newButton("线路")
 
+        bar.addView(progressRow)
+        bar.addView(infoRow)
+
         if (isLive) {
             // 直播:单行铺满;弹幕/字幕/选集/片头片尾与直播无关,不展示。
             addWeightRows(
@@ -485,9 +489,6 @@ class PlayActivity : AppCompatActivity() {
             if (danmakuView != null) advanced.add(2, danmuBtn ?: newButton("弹幕").also { danmuBtn = it })
             addWeightRows(bar, advanced, buttonHeight, maxPerRow = if (longDp >= 620) 8 else 4)
         }
-
-        bar.addView(progressRow)
-        bar.addView(infoRow)
 
         back.setOnClickListener { finish() }
         playPauseBtn?.setOnClickListener {
