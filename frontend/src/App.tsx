@@ -151,15 +151,23 @@ export function App() {
   const onConfigSaved = (next: AppConfig) => {
     setConfig(next);
     let loaded = nativeCore.getSites();
-    // 只有配置地址变化才重新拉站点,改主题/缩放等设置不应触发网络重载。
-    if (next.apiUrl && next.apiUrl !== config.apiUrl) {
+    // 只有配置地址变化才重新拉站点,改播放器/主题/缩放等设置不应触发网络重载。
+    const apiChanged = Boolean(next.apiUrl && next.apiUrl !== config.apiUrl);
+    if (apiChanged && next.apiUrl) {
       nativeCore.loadSites(next.apiUrl, null);
       loaded = nativeCore.getSites();
     }
     setSites(loaded);
-    const firstKey = loaded[0]?.key ?? currentSite;
-    if (firstKey) setCurrentSite(firstKey);
-    applyHome(next, firstKey);
+    // 关键:保持用户当前站点。只有配置地址变化(站点列表重建)或当前站点已不在新列表
+    // 时才回退到第一站。否则改播放器等任意设置都会把站点静默重置成 boju(第一站),
+    // 而 boju 当前首页/分类数据源为空,表现为"换播放器后首页分类无数据"。
+    let siteKey = currentSite;
+    if (apiChanged || !loaded.some((s) => s.key === siteKey)) {
+      siteKey = loaded[0]?.key ?? '';
+    }
+    if (siteKey) setCurrentSite(siteKey);
+    // 站点真变了或配置地址变了才重拉首页;单纯改播放器不动首页,避免无谓清空+重试。
+    if (siteKey && (apiChanged || siteKey !== currentSite)) applyHome(next, siteKey);
   };
 
   // 打开详情:聚合搜索结果用 item.siteKey,普通情况用当前站点。
