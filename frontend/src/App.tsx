@@ -219,20 +219,14 @@ export function App() {
     reload();
   };
 
-  // 打开详情:聚合搜索结果用 item.siteKey,普通情况用当前站点。
+  // 打开详情:立即切页(用条目自带海报/标题渲染占位),详情数据由 DetailPage
+  // 挂载后经 detailContentAsync 后台线程拉取。此前这里同步调 detailContent
+  // 阻塞 JS 线程,spider 网络返回前整个界面无响应(实测点海报卡顿数秒)。
   const openDetail = (item: MediaItem) => {
     const siteKey = item.siteKey || currentSite;
-    let resolved = item;
-    let raw = '';
-    if (siteKey && item.id) {
-      raw = nativeCore.detailContent(siteKey, [item.id]);
-      // 先尝试用详情结果补充海报/简介;线路在 DetailPage 内复用同一份 raw 解析。
-      const found = parseVodList(raw)[0];
-      if (found) resolved = { ...found, siteKey, siteName: item.siteName };
-    }
-    nativeCore.addHistory(resolved);
-    setDetailRaw(raw);
-    setDetail({ ...resolved, siteKey, siteName: item.siteName });
+    nativeCore.addHistory(item);
+    setDetailRaw('');
+    setDetail({ ...item, siteKey, siteName: item.siteName });
   };
 
   // Lynx 不支持 @media,窄屏(手机竖屏等)由 JS 依据视口宽度动态加 class。

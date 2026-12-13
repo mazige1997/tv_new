@@ -16,6 +16,17 @@ class MpvMediaPlayer(context: Context) : MpvPlayer(context) {
         mMpvLib.setOptionString("demuxer-lavf-o", "fflags=+nobuffer")
         mMpvLib.setOptionString("demuxer-lavf-analyzeduration", "10000")
         mMpvLib.setOptionString("demuxer-lavf-probesize", "1000")
+        // 内置 libmpv 的 curl 缺系统 CA(实测 vid.dbokutv.com GTS 证书报
+        // "SSL peer certificate ... was not OK"),公源证书参差不齐,
+        // 对齐 TVBox 类应用惯例关闭严格校验;仅 https 走 mpv 的场景受影响。
+        try {
+            mMpvLib.setOptionString("tls-verify", "no")
+        } catch (_: Throwable) {
+        }
+        try {
+            mMpvLib.setOptionString("network-timeout", "15")
+        } catch (_: Throwable) {
+        }
     }
 
     override fun setDataSource(path: String, headers: MutableMap<String, String>?) {
