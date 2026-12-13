@@ -53,11 +53,16 @@ export function LivePage(props: LivePageProps) {
   const [passwordError, setPasswordError] = useState<string>('');
   // 当前聚焦频道的 EPG 节目单。
   const [epgList, setEpgList] = useState<EpgProgram[]>([]);
+  // 分批渲染:migu 等源可达数百频道,一次性渲染几百张频道卡会让 Lynx
+  // 布局线程长时间阻塞。先渲首批,其余点"加载更多"。
+  const RENDER_BATCH = 100;
+  const [shownCount, setShownCount] = useState(RENDER_BATCH);
 
   const loadSource = (url: string) => {
     if (!url.trim()) return;
     setSourceUrl(url);
     setLoading(true);
+    setShownCount(RENDER_BATCH);
     // 异步桥:直播源下载+解析在原生后台线程,JS 不阻塞(此前整页冻结直到完成)。
     nativeCore
       .fetchLiveAsync(url)
@@ -214,7 +219,7 @@ export function LivePage(props: LivePageProps) {
       ) : null}
 
       <view className="channel-grid">
-        {visible.map((ch) => (
+        {visible.slice(0, shownCount).map((ch) => (
           <TvFocusable
             key={`${ch.group}-${ch.name}`}
             className={`channel-card ${active?.name === ch.name ? 'is-active' : ''}`}
@@ -226,6 +231,11 @@ export function LivePage(props: LivePageProps) {
           </TvFocusable>
         ))}
       </view>
+      {visible.length > shownCount ? (
+        <TvFocusable className="load-more" onTap={() => setShownCount((n) => n + RENDER_BATCH)}>
+          <text className="load-more__text">{`加载更多频道（${shownCount}/${visible.length}）`}</text>
+        </TvFocusable>
+      ) : null}
       {channels.length === 0 && !loading ? (
         <text className="empty-hint">加载失败或源为空,请检查直播源设置或重启应用。</text>
       ) : null}

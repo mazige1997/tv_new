@@ -4,15 +4,15 @@ import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
 import type { MediaItem } from '../types.js';
 
-/** 观看历史页:对齐旧工程 HistoryActivity。 */
-export function HistoryPage(props: { onOpenDetail: (item: MediaItem) => void }) {
+/** 观看历史页:对齐旧工程 HistoryActivity。
+ *  保活挂载:App 中常驻(display:none 切换),active 变化时刷新,
+ *  保证看片后切回历史页能看到最新记录。 */
+export function HistoryPage(props: { active?: boolean; onOpenDetail: (item: MediaItem) => void }) {
   const [items, setItems] = useState<MediaItem[]>([]);
 
-  const refresh = () => setItems(nativeCore.getHistory());
-
   useEffect(() => {
-    refresh();
-  }, []);
+    if (props.active) setItems(nativeCore.getHistory());
+  }, [props.active]);
 
   return (
     <view className="page history-page">

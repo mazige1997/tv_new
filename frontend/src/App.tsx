@@ -293,16 +293,11 @@ export function App() {
         </view>
 
         <scroll-view className="content" scroll-y="true">
-          {detail ? (
-            <DetailPage
-              item={detail}
-              siteKey={detail.siteKey ?? currentSite}
-              sites={sites}
-              detailRaw={detailRaw}
-              widthDp={profile.widthDp}
-              onBack={() => setDetail(null)}
-            />
-          ) : tab === 'home' ? (
+          {/* 页面保活:所有 tab 页常驻挂载,非活动页 display:none(Lynx 源码
+              DisplayType::kNone 原生支持,display:none 节点不参与布局与焦点)。
+              此前用条件渲染,切走即销毁组件,切回来重新拉数据+重建整棵树,
+              是"切个页签像卡了一下"的主要来源;保活后切页零重载、滚动位置保留。 */}
+          <view className={`page-slot${!detail && tab === 'home' ? '' : ' page-slot--hidden'}`}>
             <HomePage
               items={items}
               sites={sites}
@@ -316,12 +311,14 @@ export function App() {
               onOpenDetail={openDetail}
               onNavigate={(t) => setTab(t)}
             />
-          ) : tab === 'live' ? (
+          </view>
+          <view className={`page-slot${!detail && tab === 'live' ? '' : ' page-slot--hidden'}`}>
             <LivePage
               sourceUrl={config.liveUrl || DEFAULT_LIVE_URL}
               epgUrl={config.epgUrl || ''}
             />
-          ) : tab === 'search' ? (
+          </view>
+          <view className={`page-slot${!detail && tab === 'search' ? '' : ' page-slot--hidden'}`}>
             <SearchPage
               sites={sites}
               currentSite={currentSite}
@@ -332,13 +329,17 @@ export function App() {
               onSwitchSite={switchSite}
               onOpenDetail={openDetail}
             />
-          ) : tab === 'history' ? (
-            <HistoryPage onOpenDetail={openDetail} />
-          ) : tab === 'push' ? (
+          </view>
+          <view className={`page-slot${!detail && tab === 'history' ? '' : ' page-slot--hidden'}`}>
+            <HistoryPage active={!detail && tab === 'history'} onOpenDetail={openDetail} />
+          </view>
+          <view className={`page-slot${!detail && tab === 'push' ? '' : ' page-slot--hidden'}`}>
             <PushPage />
-          ) : tab === 'transfer' ? (
+          </view>
+          <view className={`page-slot${!detail && tab === 'transfer' ? '' : ' page-slot--hidden'}`}>
             <TransferPage />
-          ) : tab === 'favorites' ? (
+          </view>
+          <view className={`page-slot${!detail && tab === 'favorites' ? '' : ' page-slot--hidden'}`}>
             <view className="page favorites-page">
               <text className="page-title">我的收藏</text>
               <view className="search-results">
@@ -356,7 +357,8 @@ export function App() {
                 </TvFocusable>
               ) : null}
             </view>
-          ) : (
+          </view>
+          <view className={`page-slot${!detail && tab === 'settings' ? '' : ' page-slot--hidden'}`}>
             <SettingsPage
               config={config}
               sites={sites}
@@ -364,7 +366,17 @@ export function App() {
               onSwitchSite={switchSite}
               onSaved={onConfigSaved}
             />
-          )}
+          </view>
+          {detail ? (
+            <DetailPage
+              item={detail}
+              siteKey={detail.siteKey ?? currentSite}
+              sites={sites}
+              detailRaw={detailRaw}
+              widthDp={profile.widthDp}
+              onBack={() => setDetail(null)}
+            />
+          ) : null}
         </scroll-view>
       </view>
     </page>

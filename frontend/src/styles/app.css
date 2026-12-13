@@ -70,6 +70,16 @@ page {
   /* Lynx 无 CSS overflow 滚动:滚动由 <scroll-view scroll-y> 承担(见 App.tsx)。 */
 }
 
+/* 页面保活槽位:所有 tab 页常驻挂载,非活动页 display:none。
+   Lynx 源码 enum_handler.cc 确认 DisplayType::kNone 原生支持,
+   display:none 节点不参与布局/绘制/焦点遍历,切页零重载。 */
+.page-slot {
+  width: 100%;
+}
+.page-slot--hidden {
+  display: none;
+}
+
 .page {
   width: 100%;
 }
