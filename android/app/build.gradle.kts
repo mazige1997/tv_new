@@ -258,6 +258,8 @@ dependencies {
     implementation("com.facebook.fresco:animated-webp:2.3.0")
     implementation("com.facebook.fresco:webpsupport:2.3.0")
     implementation("com.squareup.okhttp3:okhttp:4.9.0")
+    // 远程搜索/配置二维码:复用旧工程验证过的 zxing core(纯 Java,无 Android 依赖)。
+    implementation("com.google.zxing:core:3.3.0")
 
     // ---- spider 爬虫引擎依赖 ----
     // QuickJS Java 包装层(AAR):Rust so 提供 com.whl.quickjs.wrapper.QuickJSContext 的 JNI 实现

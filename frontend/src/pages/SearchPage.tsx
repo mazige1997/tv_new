@@ -177,6 +177,9 @@ export function SearchPage(props: SearchPageProps) {
       <TvFocusable className="search-button" onTap={() => searchWord(keyword)}>
         <text className="search-button__text">搜索</text>
       </TvFocusable>
+      <TvFocusable className="remote-search-button" onTap={() => nativeCore.showRemoteSearchQr()}>
+        <text className="remote-search-button__text">远程搜索</text>
+      </TvFocusable>
     </view>
   );
 

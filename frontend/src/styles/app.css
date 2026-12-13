@@ -1777,3 +1777,33 @@ page {
 
 /* 已搜索:结果网格恢复按屏幕分档的全局 cols-* 列数(不再受旧双栏 3/4/5 列限制)。
    旧的 size-large/xlarge/xxlarge 专属 3/4/5 列规则已被本段覆盖删除,统一走文件末尾 cols 档位。 */
+
+/* ---------- 远程搜索入口按钮(搜索框右侧) ---------- */
+.remote-search-button {
+  min-width: 108px;
+  border-radius: 10px;
+  background-color: #334155;
+  align-items: center;
+  justify-content: center;
+  margin-left: 10px;
+}
+.remote-search-button__text {
+  color: #cbd5e1;
+  font-size: 15px;
+  font-weight: bold;
+}
+/* 竖屏窄屏:搜索框 + 搜索 + 远程搜索三者同排,收紧按钮宽度给输入框留空间。 */
+.app-root.screen-narrow .search-button,
+.app-root.screen-narrow .search-button__text { }
+.app-root.screen-narrow .search-button {
+  width: 92px;
+  min-width: 92px;
+}
+.app-root.screen-narrow .search-button__text { font-size: 15px; }
+.app-root.screen-narrow .remote-search-button {
+  min-width: 92px;
+  margin-left: 8px;
+}
+.app-root.screen-narrow .remote-search-button__text { font-size: 14px; }
+.app-root.screen-narrow .search-input { margin-right: 8px; }
+.app-root.form-mobile.screen-narrow .search-input { padding: 8px 12px; }

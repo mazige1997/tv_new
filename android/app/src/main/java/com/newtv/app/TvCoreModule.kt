@@ -201,6 +201,88 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         }
     }
 
+    /**
+     * 远程搜索二维码弹窗(对齐旧工程 RemoteDialog)。
+     * 二维码内容是本机 Web 服务管理页地址,手机扫码后在页面里输入片名,
+     * 由 /action do=search 推回前端自动搜索。Dialog 由 Activity 承载,可点外部/返回键关闭。
+     */
+    @LynxMethod
+    fun showRemoteSearchQr() {
+        val activity = com.lynx.tasm.utils.ContextUtils.getActivity(mContext) ?: return
+        val address = com.github.tvbox.kt.server.RemoteServer.getServerAddress()
+        if (address.isBlank()) {
+            Log.w(TAG, "showRemoteSearchQr: empty server address")
+            return
+        }
+        activity.runOnUiThread {
+            try {
+                val qrPx = 480
+                val bitmap = QRCodeGen.generateBitmap(address, qrPx, qrPx)
+                val dip = { px: Int -> (px * activity.resources.displayMetrics.density).toInt() }
+                val root = android.widget.LinearLayout(activity).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    gravity = android.view.Gravity.CENTER_HORIZONTAL
+                    setPadding(dip(24), dip(20), dip(24), dip(12))
+                }
+                if (bitmap != null) {
+                    root.addView(android.widget.ImageView(activity).apply {
+                        setImageBitmap(bitmap)
+                        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                        layoutParams = android.widget.LinearLayout.LayoutParams(dip(240), dip(240))
+                        setBackgroundColor(0xFFFFFFFF.toInt())
+                    })
+                } else {
+                    root.addView(android.widget.TextView(activity).apply {
+                        text = "二维码生成失败,请用浏览器手动输入下方地址"
+                        textSize = 15f
+                    })
+                }
+                root.addView(android.widget.TextView(activity).apply {
+                    text = "手机/电脑扫码,或浏览器访问下方地址远程搜索"
+                    textSize = 14f
+                    setTextColor(0xFFCBD5E1.toInt())
+                    val lp = android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                    lp.topMargin = dip(14)
+                    layoutParams = lp
+                })
+                root.addView(android.widget.TextView(activity).apply {
+                    text = address
+                    textSize = 15f
+                    setTextColor(0xFF60A5FA.toInt())
+                    val lp = android.widget.LinearLayout.LayoutParams(
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                        android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                    lp.topMargin = dip(6)
+                    layoutParams = lp
+                })
+                android.app.AlertDialog.Builder(activity)
+                    .setTitle("远程搜索")
+                    .setView(root)
+                    .setPositiveButton("复制地址") { _, _ ->
+                        copyToClipboard(activity, address)
+                        android.widget.Toast.makeText(activity, "地址已复制", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    .setNegativeButton("关闭", null)
+                    .show()
+            } catch (t: Throwable) {
+                Log.w(TAG, "showRemoteSearchQr failed: ${t.message}")
+            }
+        }
+    }
+
+    private fun copyToClipboard(activity: android.app.Activity, text: String) {
+        try {
+            val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("remote-search-address", text))
+        } catch (t: Throwable) {
+            Log.w(TAG, "copyToClipboard failed: ${t.message}")
+        }
+    }
+
     @LynxMethod
     fun getAppVersion(): String = try {
         mContext.packageManager.getPackageInfo(mContext.packageName, 0).versionName ?: ""

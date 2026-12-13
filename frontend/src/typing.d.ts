@@ -90,6 +90,8 @@ declare global {
       isTransferServerRunning(): boolean;
       getTransferFiles(): string;
       deleteTransferFile(name: string): boolean;
+      /** 弹出远程搜索二维码(手机扫码打开本机 Web 管理页推送搜索词) */
+      showRemoteSearchQr(): void;
       /** 轻量工具 */
       showToast(message: string): void;
       getAppVersion(): string | null;

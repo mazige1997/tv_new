@@ -274,6 +274,11 @@ export const nativeCore = {
     }
   },
 
+  /** 弹出远程搜索二维码:扫码后在手机浏览器输入片名,推送到本 App 搜索。 */
+  showRemoteSearchQr(): void {
+    callVoid('showRemoteSearchQr');
+  },
+
   showToast(message: string): void {
     callVoid('showToast', message);
   },
