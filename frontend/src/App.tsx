@@ -316,6 +316,8 @@ export function App() {
             <LivePage
               sourceUrl={config.liveUrl || DEFAULT_LIVE_URL}
               epgUrl={config.epgUrl || ''}
+              active={!detail && tab === 'live'}
+              lastChannel={config.liveLastChannel}
             />
           </view>
           <view className={`page-slot${!detail && tab === 'search' ? '' : ' page-slot--hidden'}`}>

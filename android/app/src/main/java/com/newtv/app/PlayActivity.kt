@@ -462,6 +462,11 @@ class PlayActivity : AppCompatActivity() {
             if (outroSkipSeconds > 0) "片尾${outroSkipSeconds}s" else "片尾"
         )
         lineBtn = newButton("线路")
+        // 弹幕按钮:只在弹幕视图已挂载时创建(设置页开启弹幕后进入播放才有),
+        // 展示位置在"更多"高级设置弹窗内。
+        if (danmakuView != null && danmuBtn == null) {
+            danmuBtn = newButton("弹幕")
+        }
 
         bar.addView(progressRow)
         bar.addView(infoRow)
@@ -475,19 +480,23 @@ class PlayActivity : AppCompatActivity() {
                 maxPerRow = if (longDp >= 620) 6 else 3
             )
         } else {
+            // 主操作行:用户明确要求只保留常用项(上一集/下一集/暂停/选集/重播),
+            // 返回+更多收尾;其余全部收进"更多"高级弹窗(showAdvancedDialog)。
+            val replayBtn = newButton("重播")
+            replayBtn.setOnClickListener {
+                // 重播:从头播放当前集(区别于高级面板里的"刷新"保进度重载)。
+                videoView?.seekTo(0L)
+                videoView?.start()
+                showController()
+            }
+            val moreBtn = newButton("更多")
+            moreBtn.setOnClickListener { showAdvancedDialog() }
             addWeightRows(
                 bar,
-                listOf(playPauseBtn!!, prevBtn!!, nextBtn!!, seriesBtn!!, speedBtn!!, lockBtn!!, back),
+                listOf(playPauseBtn!!, prevBtn!!, nextBtn!!, seriesBtn!!, replayBtn, back, moreBtn),
                 buttonHeight,
                 maxPerRow = if (longDp >= 620) 7 else 4
             )
-            val advanced = mutableListOf(
-                scaleBtn!!, playerBtn!!, retryBtn!!, refreshBtn!!,
-                screenBtn!!, subtitleBtn!!, introBtn!!, outroBtn!!
-            )
-            // 弹幕按钮只在弹幕视图已挂载时展示(设置页开启弹幕后进入播放才有)。
-            if (danmakuView != null) advanced.add(2, danmuBtn ?: newButton("弹幕").also { danmuBtn = it })
-            addWeightRows(bar, advanced, buttonHeight, maxPerRow = if (longDp >= 620) 8 else 4)
         }
 
         back.setOnClickListener { finish() }
@@ -619,6 +628,48 @@ class PlayActivity : AppCompatActivity() {
      * 按钮行:每个按钮 weight=1 等分铺满整行,超过 maxPerRow 自动换行。
      * 大屏一行放更多、按钮更宽;小屏收紧换行,消除右侧空白。
      */
+    /**
+     * 高级设置弹窗:倍速/比例/内核/重试/刷新/屏显/字幕/弹幕/片头/片尾/锁定。
+     * 用户要求主操作行只留常用项,其余收纳于此;按钮对象复用 buildController
+     * 创建的实例(监听/文案更新逻辑不变),打开时从控制栏挪进弹窗网格。
+     */
+    private fun showAdvancedDialog() {
+        val density = resources.displayMetrics.density
+        val longDp = kotlin.math.max(
+            resources.configuration.screenWidthDp,
+            resources.configuration.screenHeightDp
+        )
+        val advanced = mutableListOf(
+            speedBtn!!, scaleBtn!!, playerBtn!!, retryBtn!!, refreshBtn!!,
+            screenBtn!!, subtitleBtn!!, introBtn!!, outroBtn!!, lockBtn!!
+        )
+        // 弹幕按钮只在弹幕视图已挂载时展示(设置页开启弹幕后进入播放才有)。
+        if (danmakuView != null) danmuBtn?.let { advanced.add(it) }
+        val grid = android.widget.GridLayout(this).apply {
+            columnCount = if (longDp >= 620) 4 else 3
+            setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), 0)
+        }
+        for (b in advanced) {
+            (b.parent as? android.view.ViewGroup)?.removeView(b)
+            b.layoutParams = android.widget.GridLayout.LayoutParams().apply {
+                columnSpec = android.widget.GridLayout.spec(
+                    android.widget.GridLayout.UNDEFINED, 1f
+                )
+                width = 0
+                setMargins(
+                    (4 * density).toInt(), (4 * density).toInt(),
+                    (4 * density).toInt(), (4 * density).toInt()
+                )
+            }
+            grid.addView(b)
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("高级设置")
+            .setView(grid)
+            .setNegativeButton("关闭", null)
+            .show()
+    }
+
     private fun addWeightRows(
         bar: LinearLayout,
         buttons: List<Button>,

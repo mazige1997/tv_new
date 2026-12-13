@@ -436,6 +436,27 @@ page {
   grid-template-columns: repeat(2, 1fr);
 }
 
+/* 远程搜索提示行(左栏顶部,原生 /action do=search 下发后立即可见)。 */
+.remote-hint {
+  color: #7cb8ff;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+/* 手机竖屏搜索页紧凑化:控制区元素过大导致输入框被推到半屏以下(实测截图)。 */
+.app-root.form-mobile .word-chip {
+  padding: 7px 14px;
+  margin-right: 8px;
+  margin-bottom: 8px;
+}
+.app-root.form-mobile .search-source__toggle {
+  padding: 10px 14px;
+}
+.app-root.form-mobile .search-empty {
+  padding: 28px 20px;
+  margin-top: 16px;
+}
+
 /* 列表视图(搜索结果列表模式):单列。 */
 .search-results--list {
   display: flex;

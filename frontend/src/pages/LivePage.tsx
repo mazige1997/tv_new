@@ -10,6 +10,10 @@ interface LivePageProps {
   sourceUrl?: string;
   /** 来自设置项“EPG节目单接口”,空则不展示节目单。 */
   epgUrl?: string;
+  /** 页面是否处于活动状态(保活挂载,App 传 !detail && tab==='live')。 */
+  active?: boolean;
+  /** 上次播放的频道名(持久化),进直播自动起播它,无则第一个频道。 */
+  lastChannel?: string;
 }
 
 /** 本地日期 yyyy-MM-dd(EPG 接口 date 参数)。 */
@@ -166,6 +170,11 @@ export function LivePage(props: LivePageProps) {
       });
       const items = playable.map((c) => ({ name: c.name, urls: c.urls }));
       const index = Math.max(0, playable.findIndex((c) => c.name === ch.name && c.group === ch.group));
+      // 记忆上次频道:下次进直播自动起播(持久化到 AppConfig,重启保持)。
+      const cfg = nativeCore.getConfig();
+      if (cfg.liveLastChannel !== ch.name) {
+        nativeCore.saveConfig({ ...cfg, liveLastChannel: ch.name });
+      }
       nativeCore.openPlayer(
         url,
         ch.name,
@@ -178,6 +187,19 @@ export function LivePage(props: LivePageProps) {
       );
     });
   };
+
+  // 进直播直接播放(用户要求:不先展示频道列表):
+  // 每次进入直播 tab(页面由隐藏变可见)时,自动起播上次频道(持久化)
+  // 或第一个可用频道;播放器返回列表后不再自动起播,由用户手动选台。
+  const autoStartRef = useRef(false);
+  useEffect(() => {
+    if (!props.active || channels.length === 0 || autoStartRef.current) return;
+    autoStartRef.current = true;
+    const target =
+      (props.lastChannel ? channels.find((c) => c.name === props.lastChannel) : null) ??
+      channels[0];
+    playChannel(target);
+  }, [props.active, channels.length]);
 
   return (
     <view className="page live-page">

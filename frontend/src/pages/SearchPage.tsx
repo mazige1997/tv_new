@@ -183,6 +183,12 @@ export function SearchPage(props: SearchPageProps) {
               ) : null}
             </view>
 
+            {/* 远程搜索反馈:原生 /action do=search 下发词后,状态就地可见,
+                不再需要滚动到下方结果区才知道是否触发(实测痛点)。 */}
+            {props.externalQuerySeq && props.externalQuerySeq > 0 ? (
+              <text className="remote-hint">{`远程搜索:${props.externalQuery ?? ''}`}</text>
+            ) : null}
+            {searched ? <text className="search-hint">{status}</text> : null}
             <view className="search-bar">
               <input
                 className="search-input"

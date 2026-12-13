@@ -300,6 +300,8 @@ export interface AppConfig {
   apiUrl?: string;
   /** 直播源地址 */
   liveUrl?: string;
+  /** 上次播放的直播频道名:进直播页自动起播上次频道(重启保持) */
+  liveLastChannel?: string;
   /** 主题模式:跟随系统 / 浅色 / 深色 */
   theme?: 'system' | 'light' | 'dark';
   /** 播放器:1=IJK,2=EXO,3=MDK,4=MPV(对齐旧项目 4 个内置内核) */
