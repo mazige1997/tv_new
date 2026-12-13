@@ -53,9 +53,18 @@ export function SearchPage(props: SearchPageProps) {
   // 猜你想搜:历史词派生(如"流浪地球"->"流浪地球2")+ 内置热词,去重取前 10。
   const guessWords = buildGuessWords(history);
 
+  // 搜索代际:连续搜索(词A未完成又搜词B)时,A 的迟到响应会用旧闭包 merged
+  // 覆盖 B 的结果。每次 searchWord 递增,响应回来先校验,过期即弃。
+  const searchSeqRef = useRef(0);
+  // 分批渲染:快速搜索 12 站 × 多词可达数百条,一次性渲染数百张海报卡
+  // (image+text+命中层)会让 Lynx 布局线程长时间阻塞。先渲首批,其余点"加载更多"。
+  const RENDER_BATCH = 60;
+  const [shownCount, setShownCount] = useState(RENDER_BATCH);
+
   const searchWord = (word: string) => {
     const w = word.trim();
     if (!w) return;
+    const seq = ++searchSeqRef.current;
     setKeyword(w);
     nativeCore.addSearchWord(w);
     setHistory(nativeCore.getSearchWords());
@@ -76,10 +85,27 @@ export function SearchPage(props: SearchPageProps) {
     // 旧实现串行同步阻塞,12 站 × 多词一次点击能卡住界面十几秒。
     const pairs = terms.flatMap((term) => targets.map((target) => ({ term, target })));
     let done = 0;
+    let lastFlush = 0;
     setSearched(true);
     setResults([]);
     setStatus(`正在搜索 0/${pairs.length} …`);
+    setShownCount(RENDER_BATCH);
     const merged: MediaItem[] = [];
+    // 刷新节流:旧实现每完成一个任务就全量排序+setResults,
+    // 数百条结果 × 数十个任务 = 数十次全列表重渲染。节流到 400ms 一次。
+    const flush = (force: boolean) => {
+      if (seq !== searchSeqRef.current) return;
+      const now = Date.now();
+      if (!force && now - lastFlush < 400) return;
+      lastFlush = now;
+      const sorted = sortSearchResults(merged, w);
+      setResults(sorted);
+      setStatus(
+        done >= pairs.length
+          ? `找到 ${sorted.length} 条结果 · ${targets.length} 个站点`
+          : `正在搜索 ${done}/${pairs.length} …`
+      );
+    };
     const jobs = pairs.map(({ term, target }) =>
       nativeCore
         .searchContentAsync(target.key, term, isFast, '1')
@@ -91,20 +117,13 @@ export function SearchPage(props: SearchPageProps) {
         })
         .finally(() => {
           done += 1;
-          // 相关性排序:完全匹配/前缀优先,全部结果保留;每完成一批就刷新一次列表。
-          const sorted = sortSearchResults(merged, w);
-          setResults(sorted);
-          setStatus(
-            done >= pairs.length
-              ? `找到 ${sorted.length} 条结果 · ${targets.length} 个站点`
-              : `正在搜索 ${done}/${pairs.length} …`
-          );
+          flush(false);
         })
     );
     Promise.all(jobs).then(() => {
-      const sorted = sortSearchResults(merged, w);
-      setResults(sorted);
-      setStatus(`找到 ${sorted.length} 条结果 · ${targets.length} 个站点`);
+      done = pairs.length;
+      // 相关性排序:完全匹配/前缀优先,全部结果保留;终态强制刷新一次。
+      flush(true);
     });
   };
 
@@ -233,7 +252,7 @@ export function SearchPage(props: SearchPageProps) {
               </view>
             ) : null}
             <view className={props.searchThumb ? 'search-results' : 'search-results search-results--list'}>
-              {results.map((item) => (
+              {results.slice(0, shownCount).map((item) => (
                 props.searchThumb ? (
                   <MediaCard
                     key={`${item.siteKey}:${item.id}`}
@@ -253,6 +272,14 @@ export function SearchPage(props: SearchPageProps) {
                 )
               ))}
             </view>
+            {results.length > shownCount ? (
+              <TvFocusable
+                className="load-more"
+                onTap={() => setShownCount((n) => n + RENDER_BATCH)}
+              >
+                <text className="load-more__text">{`加载更多（${shownCount}/${results.length}）`}</text>
+              </TvFocusable>
+            ) : null}
             {searched && results.length === 0 ? (
               <text className="empty-hint">没有找到相关内容</text>
             ) : null}

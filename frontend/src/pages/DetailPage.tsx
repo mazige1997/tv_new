@@ -44,8 +44,12 @@ export function DetailPage(props: DetailPageProps) {
   const [hint, setHint] = useState('');
   const [descOpen, setDescOpen] = useState(false);
 
+  // 展示条目:换源/详情解析后 detail.item 带完整海报/简介/演员,
+  // 直接用挂载时的 props.item 会显示换源前的旧片信息。
+  const shown = detail?.item ?? item;
+
   // 简介默认折叠为一行:Lynx 不支持 -webkit-line-clamp,按视口宽度估算字符数截断。
-  const fullDesc = item.desc ?? '暂无简介';
+  const fullDesc = shown.desc ?? '暂无简介';
   const oneLineChars = Math.max(24, Math.floor((props.widthDp ?? 960) / 16));
   const descCollapsed = fullDesc.length > oneLineChars;
   const shownDesc =
@@ -114,13 +118,13 @@ export function DetailPage(props: DetailPageProps) {
       parse = String(result.parse ?? '0');
     }
     if (url) {
-      nativeCore.addHistory({ ...item, siteKey: sourceKey, playUrl: url, playFrom: line?.flag });
+      nativeCore.addHistory({ ...shown, siteKey: sourceKey, playUrl: url, playFrom: line?.flag });
       // 列表用当前(可能已倒序)的剧集顺序;播放器内上/下集按此顺序切换。
       const items = episodes.map((ep) => ({ name: ep.name, url: ep.url }));
       const index = Math.max(0, episodes.findIndex((ep) => ep.url === epUrl));
       nativeCore.openPlayer(
         url,
-        `${item.title} ${epName}`,
+        `${shown.title} ${epName}`,
         headers,
         parse,
         false,
@@ -152,10 +156,10 @@ export function DetailPage(props: DetailPageProps) {
     const merged: MediaItem[] = [];
     const searches = candidates.map(async (s) => {
       const raw = await nativeCore
-        .searchContentAsync(s.key, item.title, false, '1')
+        .searchContentAsync(s.key, shown.title, false, '1')
         .catch(() => '');
       for (const found of parseVodDetailList(raw)) {
-        if (isSameTitle(found.title, item.title)) {
+        if (isSameTitle(found.title, shown.title)) {
           merged.push({ ...found, siteKey: s.key, siteName: s.name });
         }
       }
@@ -181,27 +185,29 @@ export function DetailPage(props: DetailPageProps) {
       setReversed(false);
       setSourceOpen(false);
       setHint(`已切换到 ${candidate.siteName ?? candidate.siteKey}`);
+      // 收藏状态跟随新片(换源后旧片的收藏标记对新片无效)。
+      setFavorite(nativeCore.isFavorite(candidate.id));
     }
   };
 
   const toggleFavorite = () => {
-    nativeCore.toggleFavorite({ ...item, siteKey: sourceKey });
+    nativeCore.toggleFavorite({ ...shown, siteKey: sourceKey });
     setFavorite(nativeCore.isFavorite(item.id));
   };
 
   return (
     <view className="page detail-page">
       <view className="detail__banner">
-        <image src={nativeCore.imageUrl(item.poster)} className="detail__poster" mode="aspectFill" />
+        <image src={nativeCore.imageUrl(shown.poster)} className="detail__poster" mode="aspectFill" />
         <view className="detail__info">
-          <text className="detail__title">{item.title}</text>
+          <text className="detail__title">{shown.title}</text>
           <text className="detail__meta">
-            {[item.year, item.category, item.area, item.score ? `${item.score} 分` : '', item.remarks]
+            {[shown.year, shown.category, shown.area, shown.score ? `${shown.score} 分` : '', shown.remarks]
               .filter(Boolean)
               .join(' · ')}
           </text>
-          {item.actor ? <text className="detail__meta">主演：{item.actor}</text> : null}
-          {item.director ? <text className="detail__meta">导演：{item.director}</text> : null}
+          {shown.actor ? <text className="detail__meta">主演：{shown.actor}</text> : null}
+          {shown.director ? <text className="detail__meta">导演：{shown.director}</text> : null}
           <TvFocusable className="detail__desc-row" onTap={() => setDescOpen(!descOpen)}>
             <text className="detail__desc">{shownDesc}</text>
             {descCollapsed ? (

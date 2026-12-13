@@ -1,4 +1,4 @@
-import { useEffect, useState } from '@lynx-js/react';
+import { useEffect, useRef, useState } from '@lynx-js/react';
 import { useLynxGlobalEventListener } from '@lynx-js/react';
 import './styles/app.css';
 
@@ -110,7 +110,11 @@ export function App() {
   // 关键:spider 是懒加载(每个约 1s),首次调 homeContent 时 JS 引擎尚未
   // 装载该站点,会返回空。这里带重试拉取,直到拿到含 class/list 的有效数据。
   // 全程走 Promise 异步桥:网络在原生后台线程执行,JS 线程不阻塞。
+  // 首页代际计数:applyHome 每次调用递增。重试链(最多 8 次 × 700ms)期间用户
+  // 再切站点时,旧链的迟到响应会覆盖新站点数据——每次回来先校验代际,过期即弃。
+  const homeGenRef = useRef(0);
   const applyHome = (cfg: AppConfig, siteKey: string) => {
+    const gen = ++homeGenRef.current;
     // 切站点/重载时立即清空旧站点数据,杜绝旧分类残留被拿去查新站点。
     setHomeRaw('');
     setHomeRawSite('');
@@ -121,9 +125,11 @@ export function App() {
     }
     if (!siteKey) return;
     const fetch = async (attempt: number) => {
+      if (gen !== homeGenRef.current) return;
       const raw = await nativeCore
         .homeContentAsync(siteKey, false)
         .catch(() => '');
+      if (gen !== homeGenRef.current) return;
       const parsed = parseVodList(raw);
       const hasClass = /"class"\s*:/.test(raw) && !/"class"\s*:\s*\[\s*\]/.test(raw);
       if ((hasClass || parsed.length > 0) && attempt > 0) {
@@ -138,7 +144,7 @@ export function App() {
         setHomeRawSite(siteKey);
         setItems(parsed);
       }
-      if (attempt < 8) {
+      if (attempt < 8 && gen === homeGenRef.current) {
         setTimeout(() => fetch(attempt + 1), 700);
       }
     };
@@ -304,10 +310,9 @@ export function App() {
               homeRaw={homeRaw}
               homeRawSite={homeRawSite}
               multiRow={config.homeMultiRow === true}
-              onSwitchSite={(key) => {
-                setCurrentSite(key);
-                if (config.homeRec !== 'history') applyHome(config, key);
-              }}
+              // 统一走 switchSite:落盘 homeSite + setConfig + applyHome。
+              // 此前这里内联了一个不落盘的轻量版本,首页切站点重启即丢。
+              onSwitchSite={switchSite}
               onOpenDetail={openDetail}
               onNavigate={(t) => setTab(t)}
             />

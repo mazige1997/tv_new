@@ -1,4 +1,4 @@
-import { useEffect, useState } from '@lynx-js/react';
+import { useEffect, useRef, useState } from '@lynx-js/react';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
 import type { EpgProgram } from '../bridge/nativeCore.js';
@@ -96,13 +96,25 @@ export function LivePage(props: LivePageProps) {
 
   const isUnlocked = (groupName: string): boolean => unlocked.includes(groupName);
 
-  /** 聚焦频道时按 EPG 接口拉取节目单(对齐旧 LivePlayActivity EPG 请求)。异步桥。 */
+  /** 聚焦频道时按 EPG 接口拉取节目单(对齐旧 LivePlayActivity EPG 请求)。异步桥。
+   *  防抖 300ms + 代际守卫:遥控器快速扫过频道列表时,每个频道都发一次 EPG
+   *  网络请求既浪费也乱序(旧响应覆盖新频道),防抖后只请求停留的最终频道。 */
+  const epgTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const epgSeqRef = useRef(0);
   const loadEpg = (ch: LiveChannel): void => {
-    if (!props.epgUrl) { setEpgList([]); return; }
+    const epgBase = props.epgUrl;
+    if (!epgBase) { setEpgList([]); return; }
+    if (epgTimerRef.current) clearTimeout(epgTimerRef.current);
+    const seq = ++epgSeqRef.current;
     const epgTag = ch.epg || ch.name;
-    nativeCore
-      .fetchEpgAsync(props.epgUrl, epgTag, todayString())
-      .then((list) => setEpgList(list));
+    epgTimerRef.current = setTimeout(() => {
+      nativeCore
+        .fetchEpgAsync(epgBase, epgTag, todayString())
+        .then((list) => {
+          if (seq === epgSeqRef.current) setEpgList(list);
+        })
+        .catch(() => {});
+    }, 300);
   };
 
   /** 进入分组/播放频道前校验分组密码,与旧项目 isNeedInputPassword 一致。 */
@@ -187,7 +199,7 @@ export function LivePage(props: LivePageProps) {
           <view className="live-lines__list">
             {active.urls.map((u, i) => (
               <TvFocusable
-                key={u}
+                key={`${u}-${i}`}
                 className="line-chip"
                 onTap={() => playChannel(active, i)}
               >

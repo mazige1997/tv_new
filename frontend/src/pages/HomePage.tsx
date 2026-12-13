@@ -45,6 +45,9 @@ export function HomePage(props: HomePageProps) {
   // 站点切换:才重置选中分类与内容(这是用户主动切换,应回到推荐)。
   // 注意不要把 homeRaw 放进依赖:App.applyHome 的重试会多次写 homeRaw,
   // 若每次都重置,用户刚点开的分类会被弹回推荐并清空 → 表现为"分类加载不出来"。
+  // 分类请求代际:selectCategory/站点切换时递增。重试链(6 次 × 700ms)期间
+  // 用户再切分类/站点,旧请求迟到会用旧 tid 的数据覆盖当前视图——回来先校验。
+  const catGenRef = useRef(0);
   const prevSiteRef = useRef<string>('');
   const catSigRef = useRef<string>('');
   useEffect(() => {
@@ -52,6 +55,8 @@ export function HomePage(props: HomePageProps) {
     prevSiteRef.current = props.currentSite;
     // 切站点立即清空分类:旧站点分类(如 boju 的推荐/连续剧)绝不能用在新站点,
     // 否则 tid 不匹配导致 categoryContent 返回空。等新站点的 homeRaw 到位再重建。
+    // 递增分类代际:作废进行中的旧站点分类/推荐请求(迟到响应覆盖新站点数据)。
+    ++catGenRef.current;
     setActiveCat('__rec__');
     setCategories([]);
     catSigRef.current = '';
@@ -81,16 +86,21 @@ export function HomePage(props: HomePageProps) {
   // 分类加载:与 App.applyHome 一致带懒加载重试。切换站点后 spider 可能尚未就绪,
   // 首次 categoryContent 返回空,这里延迟重试直到拿到数据(最多 6 次约 4.2s)。
   // 异步 Promise 桥:网络在原生后台线程执行,JS 线程不阻塞,界面保持流畅。
+  // 分类加载:与 App.applyHome 一致带懒加载重试。切换站点后 spider 可能尚未就绪,
+  // 首次 categoryContent 返回空,这里延迟重试直到拿到数据(最多 6 次约 4.2s)。
+  // 异步 Promise 桥:网络在原生后台线程执行,JS 线程不阻塞,界面保持流畅。
   const loadCategory = (tid: string, targetPage: number, append: boolean) => {
     if (!props.currentSite || !tid) return;
     const siteAtCall = props.currentSite;
+    const gen = ++catGenRef.current;
     setLoading(true);
     const fetch = async (attempt: number) => {
       // 期间用户又切了站点/分类:放弃本次重试,避免旧结果覆盖新视图。
-      if (props.currentSite !== siteAtCall) return;
+      if (gen !== catGenRef.current) return;
       const raw = await nativeCore
         .categoryContentAsync(siteAtCall, tid, String(targetPage), false, '{}')
         .catch(() => '');
+      if (gen !== catGenRef.current) return;
       const parsed = parseVodList(raw);
       const count = readPageCount(raw);
       if (parsed.length > 0 || attempt >= 6) {
@@ -117,11 +127,15 @@ export function HomePage(props: HomePageProps) {
       catItems.length === 0 &&
       prefetchedRef.current !== `${props.currentSite}:${categories[0]?.id}`
     ) {
+      const genAtStart = catGenRef.current;
       prefetchedRef.current = `${props.currentSite}:${categories[0]?.id}`;
       const timer = setTimeout(async () => {
+        // 期间切了站点/分类:旧站点的推荐数据不得写入新视图。
+        if (genAtStart !== catGenRef.current) return;
         const raw = await nativeCore
           .categoryContentAsync(props.currentSite, categories[0].id, '1', false, '{}')
           .catch(() => '');
+        if (genAtStart !== catGenRef.current) return;
         const parsed = parseVodList(raw);
         if (parsed.length > 0) setCatItems(parsed);
       }, 300);

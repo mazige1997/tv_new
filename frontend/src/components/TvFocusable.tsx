@@ -1,5 +1,3 @@
-import { useState } from '@lynx-js/react';
-
 interface TvFocusableProps {
   className?: string;
   children?: any;
@@ -8,33 +6,18 @@ interface TvFocusableProps {
 }
 
 /**
- * TV 可聚焦控件统一封装:焦点视觉走 CSS :focus(由 Lynx focus engine 驱动),
- * bindfocus 回调供页面同步业务焦点状态(例如直播行高亮)。
+ * TV 可聚焦控件统一封装。
+ * 性能关键:焦点视觉完全由 Lynx focus engine + CSS :focus 驱动(app.css 内
+ * .tv-focusable:focus 系列规则),组件自身不持有 focus state——否则遥控器
+ * 每移动一格都会触发一次 setState 重渲染(整页 MediaCard 列表滚动时开销显著)。
+ * bindfocus 回调仅用于页面业务联动(如直播频道 EPG 拉取、首页 hero 预览)。
  */
 export function TvFocusable(props: TvFocusableProps) {
-  const [focused, setFocused] = useState(false);
-
-  const handleFocus = () => {
-    setFocused(true);
-    props.onFocus?.();
-  };
-
-  const handleBlur = () => setFocused(false);
-
-  const cls = [
-    'tv-focusable',
-    props.className ?? '',
-    focused ? 'is-focused' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
   return (
     <view
-      className={cls}
+      className={props.className ? `tv-focusable ${props.className}` : 'tv-focusable'}
       bindtap={props.onTap}
-      bindfocus={handleFocus}
-      bindblur={handleBlur}
+      bindfocus={props.onFocus}
     >
       {props.children}
       {/* 命中层:Lynx Android 上点在 text/image 子元素不会冒泡到父级 bindtap,
