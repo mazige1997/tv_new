@@ -359,8 +359,10 @@ class PlayActivity : AppCompatActivity() {
         }
         fun newButton(text: String): Button = Button(this).apply {
             this.text = text
-            allCaps = false
-            minHeight = buttonHeight
+            // setAllCaps/setMinHeight 显式调用:部分 TextView setter 没有对应 getter,
+            // 不依赖 Kotlin 合成属性,避免不同 compileSdk 下的编译差异。
+            setAllCaps(false)
+            setMinHeight(buttonHeight)
             minimumWidth = buttonMinWidth
             textSize = buttonTextSize
             isFocusable = true
