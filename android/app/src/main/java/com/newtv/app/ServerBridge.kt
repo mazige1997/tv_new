@@ -231,7 +231,7 @@ object ServerBridge {
 
     /**
      * 本地 Web 服务 /action 收到的遥控指令。对齐旧工程 ControlManager.DataReceiver:
-     * search -> 前端切到搜索页并搜索; api/liveApi/danmuApi -> 更新配置并通知前端刷新。
+     * search -> 前端切到搜索页并搜索; api/liveApi/danmuApi/site -> 更新配置并通知前端刷新。
      * 前端通过 LynxEventBus 下发的全局事件监听(useLynxGlobalEventListener)。
      */
     private fun onAction(payload: String) {
@@ -249,6 +249,8 @@ object ServerBridge {
                 }
                 // 点播配置地址:更新 app_config.apiUrl 并通知前端重新加载站点。
                 "api" -> updateConfig(ctx, "apiUrl", params.optString("url", "").trim())
+                // 首页站源:更新 app_config.homeSite，前端经全局事件切换并持久化。
+                "site" -> updateConfig(ctx, "homeSite", params.optString("key", "").trim())
                 // 直播源地址。
                 "liveApi" -> updateConfig(ctx, "liveUrl", params.optString("url", "").trim())
                 // 弹幕搜索接口。

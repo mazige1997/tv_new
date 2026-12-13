@@ -1,4 +1,4 @@
-import { useState } from '@lynx-js/react';
+import { useEffect, useState } from '@lynx-js/react';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
 import { DEFAULT_LIVE_URL } from '../types.js';
@@ -96,8 +96,8 @@ function SettingRow(props: SettingRowProps) {
       className={props.disabled ? 'setting-row setting-row--disabled' : 'setting-row'}
       onTap={props.disabled ? () => {} : props.onTap}
     >
-      <text className="setting-label">{props.label}</text>
-      <text className="setting-value">{props.value ?? ''}</text>
+      <text className="setting-label" text-maxline="1">{props.label}</text>
+      <text className="setting-value" text-maxline="1">{props.value ?? ''}</text>
     </TvFocusable>
   );
 }
@@ -131,6 +131,13 @@ export function SettingsPage(props: SettingsPageProps) {
   const [danmuApiDraft, setDanmuApiDraft] = useState(props.config.danmuApi ?? '');
   const [epgDraft, setEpgDraft] = useState(props.config.epgUrl ?? '');
 
+  // 原生/遥控接口改了 homeSite 时同步草稿，避免下一次保存把旧站源写回去。
+  useEffect(() => {
+    setDraft((prev) => (
+      prev.homeSite === props.config.homeSite ? prev : { ...prev, homeSite: props.config.homeSite }
+    ));
+  }, [props.config.homeSite]);
+
   const persist = (next: AppConfig) => {
     const ok = nativeCore.saveConfig(next);
     setDraft(next);
@@ -163,6 +170,8 @@ export function SettingsPage(props: SettingsPageProps) {
 
   const chooseSite = (key: string) => {
     props.onSwitchSite(key);
+    // App 会落盘 homeSite；这里同步本地 draft，避免下一次设置保存覆盖它。
+    setDraft((prev) => ({ ...prev, homeSite: key }));
     setSheet(null);
   };
 
@@ -232,14 +241,22 @@ export function SettingsPage(props: SettingsPageProps) {
       {sheet === 'site' ? (
         <view className="settings-sheet">
           <text className="settings-sheet__title">首页站源</text>
-          {props.sites.map((site) => (
-            <SettingRow
-              key={site.key}
-              label={site.name}
-              value={site.key === props.currentSite ? '当前' : ''}
-              onTap={() => chooseSite(site.key)}
-            />
-          ))}
+          {/* Lynx list: 动态站点可长可短，用稳定 item-key + 固定行高获得可回收滚动列表。 */}
+          <list className="settings-sheet__list" scroll-y="true">
+            {props.sites.map((site) => (
+              <list-item
+                key={site.key}
+                item-key={site.key}
+                className="settings-sheet__list-item"
+              >
+                <SettingRow
+                  label={site.name}
+                  value={site.key === props.currentSite ? '当前' : ''}
+                  onTap={() => chooseSite(site.key)}
+                />
+              </list-item>
+            ))}
+          </list>
           {props.sites.length === 0 ? <text className="empty-hint">请先设置配置地址</text> : null}
           <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
         </view>

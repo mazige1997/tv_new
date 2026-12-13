@@ -1180,6 +1180,20 @@ page {
   margin-bottom: 12px;
 }
 
+/* 动态站点列表用 Lynx list 承载：高度确定、item-key 稳定、行高可预测。 */
+.settings-sheet__list {
+  height: 320px;
+  margin-bottom: 8px;
+}
+
+.settings-sheet__list-item {
+  height: 58px;
+}
+
+.settings-sheet__list-item .setting-row {
+  margin-bottom: 6px;
+}
+
 .settings-sheet__text {
   color: #cbd5e1;
   font-size: 14px;
@@ -1202,6 +1216,14 @@ page {
 
 .app-root.form-mobile .settings-sheet {
   padding: 12px;
+}
+
+.app-root.form-mobile .settings-sheet__list {
+  height: 260px;
+}
+
+.app-root.form-mobile .settings-sheet__list-item {
+  height: 86px;
 }
 
 /* ---------- 主题模式:浅色 ---------- */

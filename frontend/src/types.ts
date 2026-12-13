@@ -300,6 +300,8 @@ export interface AppConfig {
   autoSwitch?: boolean;
   /** 首页数据:站点推荐 / 观看历史(对齐旧工程 HOME_REC 的站点/历史) */
   homeRec?: 'site' | 'history';
+  /** 首页站源站点 key:通过原生配置桥持久化,启动/重载时优先使用。 */
+  homeSite?: string;
   /** 聚合搜索:遍历所有可搜索站点 */
   fastSearch?: boolean;
   /** 配置地址历史 */

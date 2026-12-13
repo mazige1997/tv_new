@@ -29,6 +29,16 @@ const TABS: Array<{ key: Tab; label: string }> = [
   { key: 'settings', label: '设置' },
 ];
 
+/**
+ * 首页站源解析:配置里持久化的 homeSite 优先；站点失效时退回当前会话站点，
+ * 再退回第一站。LynxView 启动时不能假设任何页面状态，只能依赖原生持久化配置。
+ */
+function resolveSiteKey(cfg: AppConfig, sites: SiteInfo[], preferred?: string): string {
+  if (cfg.homeSite && sites.some((s) => s.key === cfg.homeSite)) return cfg.homeSite;
+  if (preferred && sites.some((s) => s.key === preferred)) return preferred;
+  return sites[0]?.key ?? '';
+}
+
 export function App() {
   const [tab, setTab] = useState<Tab>('home');
   const [detail, setDetail] = useState<MediaItem | null>(null);
@@ -60,17 +70,18 @@ export function App() {
     if (!key) return;
     const next = nativeCore.getConfig();
     setConfig(next);
-    // apiUrl 远程变更:重新加载站点,刷新首页。
-    if (key === 'apiUrl') {
+    // apiUrl/homeSite 远程变更都要重新解析当前站点。
+    // 这里走 Lynx 全局事件，和原生 /action 遥控接口共用一条配置刷新链路。
+    if (key === 'apiUrl' || key === 'homeSite') {
       let loaded = nativeCore.getSites();
-      if (next.apiUrl) {
+      if (next.apiUrl && (key === 'apiUrl' || loaded.length === 0)) {
         nativeCore.loadSites(next.apiUrl, null);
         loaded = nativeCore.getSites();
       }
       setSites(loaded);
-      const firstKey = loaded[0]?.key ?? '';
-      setCurrentSite(firstKey);
-      applyHome(next, firstKey);
+      const siteKey = resolveSiteKey(next, loaded, currentSite);
+      setCurrentSite(siteKey);
+      if (siteKey && (key === 'apiUrl' || key === 'homeSite')) applyHome(next, siteKey);
     }
   });
 
@@ -132,9 +143,10 @@ export function App() {
       loaded = nativeCore.getSites();
     }
     setSites(loaded);
-    const firstKey = loaded[0]?.key ?? '';
-    setCurrentSite(firstKey);
-    applyHome(cfg, firstKey);
+    // 首页站源来自持久化配置，不再固定第一站；站点从订阅中消失时自动回退第一站。
+    const siteKey = resolveSiteKey(cfg, loaded);
+    setCurrentSite(siteKey);
+    applyHome(cfg, siteKey);
     setFavorites(nativeCore.getFavorites());
   }, []);
 
@@ -143,8 +155,12 @@ export function App() {
   // HomePage 的切站点 effect 会清空分类,必须由 applyHome 重新拉 homeContent 回填,
   // 否则从设置页切站点后首页影视分类永久消失。
   const switchSite = (key: string) => {
+    // 首页/搜索/设置三处切换都在这里落盘，重启后才能保持用户选择。
+    const next = { ...config, homeSite: key };
+    nativeCore.saveConfig(next);
+    setConfig(next);
     setCurrentSite(key);
-    if (config.homeRec !== 'history') applyHome(config, key);
+    if (config.homeRec !== 'history') applyHome(next, key);
   };
 
   // 设置页每次修改都会落盘并回调这里;apiUrl 变更时重新加载站点。
@@ -161,8 +177,9 @@ export function App() {
     // 关键:保持用户当前站点。只有配置地址变化(站点列表重建)或当前站点已不在新列表
     // 时才回退到第一站。否则改播放器等任意设置都会把站点静默重置成 boju(第一站),
     // 而 boju 当前首页/分类数据源为空,表现为"换播放器后首页分类无数据"。
-    let siteKey = currentSite;
-    if (apiChanged || !loaded.some((s) => s.key === siteKey)) {
+    // homeSite 是持久化的用户选择；apiChanged 后站点列表重建，仍优先恢复它。
+    let siteKey = resolveSiteKey(next, loaded, currentSite);
+    if (apiChanged && !siteKey) {
       siteKey = loaded[0]?.key ?? '';
     }
     if (siteKey) setCurrentSite(siteKey);
