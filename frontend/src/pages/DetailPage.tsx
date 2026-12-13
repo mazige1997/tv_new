@@ -50,7 +50,8 @@ export function DetailPage(props: DetailPageProps) {
 
   // 简介:CSS text-maxline 折叠为一行,点击整行展开。descOpen 时去掉行数限制。
   // 仅用长度阈值判断是否显示"展开"入口(CSS 截断本身不需要 JS 参与)。
-  const fullDesc = shown.desc ?? '暂无简介';
+  // 空串也要兜底(源站字段常返回 ""),否则右栏只剩一行标题、下方大片空白。
+  const fullDesc = shown.desc || '暂无简介';
   // Lynx 的 text-maxline 对超长中文在窄容器里不稳定(实测竖排溢出到按钮区),
   // 未展开时用 JS 按字符硬截断,展开态显示全文。DESC_LIMIT 按竖屏右栏宽度估算。
   const DESC_LIMIT = 60;

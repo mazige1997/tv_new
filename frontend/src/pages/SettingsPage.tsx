@@ -43,6 +43,9 @@ interface SettingsPageProps {
   currentSite: string;
   onSwitchSite: (key: string) => void;
   onSaved: (config: AppConfig) => void;
+  /** 是否为当前页。切走时关闭弹层:Lynx display:none 不清除 absolute text 绘制层,
+   *  关掉 sheet 让节点卸载,根治左上角"配置历史"等弹层标题残影。 */
+  active?: boolean;
 }
 
 const SCALE_LABELS = ['默认', '16:9', '4:3', '填充', '原始', '裁剪'];
@@ -137,6 +140,12 @@ export function SettingsPage(props: SettingsPageProps) {
       prev.homeSite === props.config.homeSite ? prev : { ...prev, homeSite: props.config.homeSite }
     ));
   }, [props.config.homeSite]);
+
+  // 切走设置页即关闭任何弹层。Lynx 4.2 的 display:none 只归零布局、不清 absolute text
+  // 绘制层,弹层标题会残留在下一页左上角(实测"配置历史")。卸载节点最彻底。
+  useEffect(() => {
+    if (props.active === false) setSheet(null);
+  }, [props.active]);
 
   const persist = (next: AppConfig) => {
     const ok = nativeCore.saveConfig(next);

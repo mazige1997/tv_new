@@ -97,6 +97,7 @@ page {
 }
 
 .page-title {
+  color: #f8fafc;
   font-size: 30px;
   font-weight: bold;
   margin-bottom: 20px;
@@ -2032,6 +2033,50 @@ page {
   background-color: #1e293b;
 }
 .app-root.form-tv .settings-sheet .save-button { margin-top: 14px; }
+
+/* ============================================================
+ * 大屏 TV 第二轮严格审计修正(2026-12-13)
+ * 逐页实测截图定位的问题,只作用 form-tv,不影响手机布局。
+ * ============================================================ */
+
+/* --- P0:页面标题黑色不可见(根因:.page-title 无 color,Lynx text 不继承 page 的 color)。
+       已在本文件基础规则补 color:#f8fafc;此处仅统一大屏字阶与间距。 --- */
+.app-root.form-tv .page-title { font-size: 38px; margin-bottom: 10px; }
+.app-root.form-tv .settings-subtitle { margin-bottom: 18px; }
+
+/* --- P1:详情页右栏信息区。源站常返回空 score/year/desc,右侧只剩一行标题显得空旷。
+       放大标题/元信息字阶,补全行间距,让信息区纵向更饱满、对齐大屏阅读距离。 --- */
+.app-root.form-tv .detail__title { font-size: 46px; line-height: 1.25; }
+.app-root.form-tv .detail__score-row { min-height: 34px; margin-top: 18px; }
+.app-root.form-tv .detail__score { font-size: 24px; }
+.app-root.form-tv .detail__meta-inline,
+.app-root.form-tv .detail__meta { font-size: 20px; margin-top: 12px; }
+.app-root.form-tv .detail__desc-row { margin-top: 22px; }
+.app-root.form-tv .detail__desc { font-size: 20px; line-height: 1.6; }
+.app-root.form-tv .detail__desc-toggle { font-size: 18px; }
+/* 海报随信息区字阶同步放大,避免左小右空的比例失衡。 */
+.app-root.form-tv .detail__poster { width: 300px; height: 440px; }
+/* 兜底"暂无简介"与线路空提示:字号提升,避免小字挤在按钮下方。 */
+.app-root.form-tv .detail-content .empty-hint { font-size: 20px; margin-top: 24px; }
+
+/* --- P1:首页首屏。banner 高 320 在 1080p 上占比偏小、卡片标题 16px 偏小。
+       加大 banner 与卡片标题字阶,让大屏首屏信息密度接近主流 TV App。 --- */
+.app-root.form-tv .hero { height: 380px; }
+.app-root.form-tv .hero__title { font-size: 48px; }
+.app-root.form-tv .hero__desc { font-size: 22px; }
+.app-root.form-tv .media-card__title { font-size: 19px; }
+.app-root.form-tv .media-card__sub { font-size: 15px; }
+.app-root.form-tv .media-row { margin-bottom: 34px; }
+
+/* --- P1:分类页/搜索结果卡片标题折行(中文长标题 text-maxline 不稳),
+       拉开 meta 内边距与行高,让两行标题也有稳定高度。 --- */
+.app-root.form-tv .media-card__meta { padding: 12px 14px; }
+
+/* --- P1:设置项行高与字阶,匹配大屏遥控器阅读距离。 --- */
+.app-root.form-tv .setting-row { min-height: 66px; }
+.app-root.form-tv .setting-label { font-size: 21px; }
+.app-root.form-tv .setting-value { font-size: 20px; }
+.app-root.form-tv .settings-group-title { font-size: 23px; }
 
 /* ============================================================
  * 手机 (form-mobile) 设置弹层:修复 setting-row 竖排导致的超高间距

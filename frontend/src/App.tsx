@@ -388,6 +388,7 @@ export function App() {
               currentSite={currentSite}
               onSwitchSite={switchSite}
               onSaved={onConfigSaved}
+              active={!detail && tab === 'settings'}
             />
           </view>
           {detail ? (
