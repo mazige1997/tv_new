@@ -21,6 +21,8 @@ interface HomePageProps {
   homeRawSite?: string;
   /** 首页多行紧凑布局(对齐旧 HOME_REC_STYLE) */
   multiRow?: boolean;
+  /** 是否 TV 大屏:大屏分类栏用普通 view(flex 均分铺满),手机用 scroll-view(横向滚动) */
+  isTv?: boolean;
   onSwitchSite: (key: string) => void;
   onOpenDetail: (item: MediaItem) => void;
   onNavigate: (tab: 'live' | 'search' | 'history' | 'favorites' | 'push' | 'transfer' | 'settings') => void;
@@ -164,26 +166,51 @@ export function HomePage(props: HomePageProps) {
       {/* 影视分类 tab:来自 homeContent 的 class,每站数量不等(4/5/6)。
           flex 均分铺满整行,消除最后一项右侧留白(借鉴设置页导航解法)。 */}
       {categories.length > 0 ? (
-        <scroll-view className="category-bar" scroll-x="true">
-          <TvFocusable
-            className={`category-chip ${isRecommend ? 'category-chip--active' : ''}`}
-            onTap={() => {
-              setActiveCat('__rec__');
-              setFocused(null);
-            }}
-          >
-            <text className="category-chip__text">精选</text>
-          </TvFocusable>
-          {categories.map((cat) => (
+        props.isTv ? (
+          /* 大屏:普通 view 下 flex:1 均分生效,分类铺满整行、无右侧留白 */
+          <view className="category-bar">
             <TvFocusable
-              key={cat.id}
-              className={`category-chip ${activeCat === cat.id ? 'category-chip--active' : ''}`}
-              onTap={() => selectCategory(cat)}
+              className={`category-chip ${isRecommend ? 'category-chip--active' : ''}`}
+              onTap={() => {
+                setActiveCat('__rec__');
+                setFocused(null);
+              }}
             >
-              <text className="category-chip__text">{cat.name}</text>
+              <text className="category-chip__text">精选</text>
             </TvFocusable>
-          ))}
-        </scroll-view>
+            {categories.map((cat) => (
+              <TvFocusable
+                key={cat.id}
+                className={`category-chip ${activeCat === cat.id ? 'category-chip--active' : ''}`}
+                onTap={() => selectCategory(cat)}
+              >
+                <text className="category-chip__text">{cat.name}</text>
+              </TvFocusable>
+            ))}
+          </view>
+        ) : (
+          /* 手机:scroll-view 横向滚动,chip 按内容宽度排布,全部分类可滑动访问 */
+          <scroll-view className="category-bar" scroll-x="true">
+            <TvFocusable
+              className={`category-chip ${isRecommend ? 'category-chip--active' : ''}`}
+              onTap={() => {
+                setActiveCat('__rec__');
+                setFocused(null);
+              }}
+            >
+              <text className="category-chip__text">精选</text>
+            </TvFocusable>
+            {categories.map((cat) => (
+              <TvFocusable
+                key={cat.id}
+                className={`category-chip ${activeCat === cat.id ? 'category-chip--active' : ''}`}
+                onTap={() => selectCategory(cat)}
+              >
+                <text className="category-chip__text">{cat.name}</text>
+              </TvFocusable>
+            ))}
+          </scroll-view>
+        )
       ) : null}
 
       {isRecommend && hero ? (

@@ -325,6 +325,7 @@ export function App() {
               homeRaw={homeRaw}
               homeRawSite={homeRawSite}
               multiRow={config.homeMultiRow === true}
+              isTv={profile.form === 'tv'}
               // 统一走 switchSite:落盘 homeSite + setConfig + applyHome。
               // 此前这里内联了一个不落盘的轻量版本,首页切站点重启即丢。
               onSwitchSite={switchSite}

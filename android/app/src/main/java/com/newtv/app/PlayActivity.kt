@@ -599,7 +599,8 @@ class PlayActivity : AppCompatActivity() {
             showController()
         }
         lineBtn?.setOnClickListener {
-            switchLine(1, wrap = true)
+            // 直播线路改为弹窗点选(对齐点播"选集"),而非静默切下一条——用户能看到全部线路并主动选择。
+            showLineDialog()
             showController()
         }
 
@@ -802,6 +803,76 @@ class PlayActivity : AppCompatActivity() {
                 if (i != currentIndex) {
                     currentIndex = i
                     playCurrent()
+                }
+            }
+        }
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.8f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.7f).toInt()
+        )
+    }
+
+    /** 直播:线路选择弹窗(对齐 showEpisodeDialog),列出当前台全部线路供点选。 */
+    private fun showLineDialog() {
+        val urls = items.getOrNull(currentIndex)?.urls.orEmpty()
+        if (urls.isEmpty()) {
+            Toast.makeText(this, "当前频道暂无可选线路", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val config = resources.configuration
+        val longDp = kotlin.math.max(config.screenWidthDp, config.screenHeightDp)
+        val density = resources.displayMetrics.density
+        val cols = when {
+            longDp >= 1600 -> 10
+            longDp >= 1200 -> 8
+            longDp >= 900 -> 6
+            else -> 4
+        }
+        val grid = android.widget.GridLayout(this).apply {
+            columnCount = cols
+            setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
+        }
+        urls.forEachIndexed { i, _ ->
+            val b = Button(this).apply {
+                text = "线路${i + 1}"
+                setAllCaps(false)
+                setMinHeight((44 * density).toInt())
+                textSize = 13f
+                maxLines = 1
+                setTextColor(if (i == lineIndex) Color.WHITE else Color.parseColor("#B8C4D9"))
+                background = GradientDrawable().apply {
+                    cornerRadius = 10f * density
+                    setColor(Color.parseColor(if (i == lineIndex) "#2E6BE6" else "#26344E"))
+                    setStroke((1 * density).toInt(), Color.parseColor(if (i == lineIndex) "#9FC1FF" else "#3D4E6E"))
+                }
+                isFocusable = true
+                isClickable = true
+                layoutParams = android.widget.GridLayout.LayoutParams().apply {
+                    columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
+                    setMargins((4 * density).toInt(), (4 * density).toInt(), (4 * density).toInt(), (4 * density).toInt())
+                    width = 0
+                }
+            }
+            grid.addView(b)
+        }
+        val scroll = android.widget.ScrollView(this)
+        scroll.addView(grid)
+        val name = items.getOrNull(currentIndex)?.name.orEmpty()
+        val dialog = androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("线路 · $name")
+            .setView(scroll)
+            .setNegativeButton("关闭", null)
+            .create()
+        for (i in 0 until grid.childCount) {
+            val b = grid.getChildAt(i) as Button
+            b.setOnClickListener {
+                dialog.dismiss()
+                if (i != lineIndex) {
+                    handler.removeCallbacks(retryRunnable)
+                    lineIndex = i
+                    playCurrent()
+                    showController()
                 }
             }
         }
@@ -1150,6 +1221,9 @@ class PlayActivity : AppCompatActivity() {
             Toast.makeText(this, "没有其他频道", Toast.LENGTH_SHORT).show()
             return
         }
+        // 手动切台:先撤销 autoSwitch 挂起的自动换线,否则它会紧接着 switchLine()
+        // 再次 playCurrent(),与本次切台的异步 prepare 竞争,导致画面停在旧帧(用户感觉"卡住")。
+        handler.removeCallbacks(retryRunnable)
         val currentName = items.getOrNull(currentIndex)?.name.orEmpty()
         var idx = currentIndex
         val guard = items.size
@@ -1164,8 +1238,9 @@ class PlayActivity : AppCompatActivity() {
         showController()
     }
 
-    /** 直播:切同台线路(左右键)。 */
-    private fun switchLine(direction: Int, wrap: Boolean) {
+    /** 直播:切同台线路(左右键/自动重试共用)。manual=true 表示用户主动切,撤销挂起的重试防竞争。 */
+    private fun switchLine(direction: Int, wrap: Boolean, manual: Boolean = false) {
+        if (manual) handler.removeCallbacks(retryRunnable)
         val urls = items.getOrNull(currentIndex)?.urls.orEmpty()
         if (urls.size < 2) return
         val next = lineIndex + direction
@@ -1296,7 +1371,7 @@ class PlayActivity : AppCompatActivity() {
             }
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> {
                 if (isLive) {
-                    switchLine(if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, wrap = false)
+                    switchLine(if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, wrap = false, manual = true)
                 } else {
                     val delta = if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -10_000L else 10_000L
                     val target = (videoView?.currentPosition ?: 0L) + delta

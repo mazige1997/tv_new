@@ -780,7 +780,9 @@ page {
 }
 
 .category-chip {
-  flex: 1 1 0;
+  /* Lynx 4.2:flex:1 单值展开为 1 1 0%(铺满);三值 flex:1 1 0 的无单位 0 会被误解析为 flex 值,
+     导致 chip 退化为内容宽度、不铺满整行(官方 flex 文档明确要求 basis 的 0 带单位)。 */
+  flex: 1;
   padding: 8px 6px;
   margin-right: 8px;
   border-radius: 18px;
@@ -2175,3 +2177,13 @@ page {
   line-height: 20px;
 }
 .app-root.form-mobile .media-card__meta { height: 48px; }
+
+/* 大屏分类栏:容器已从 scroll-view 改回普通 view(见 HomePage isTv 分支),
+   flex:1 均分天然生效铺满整行;这里只补 chip 间距与高度,让大屏分类更舒展。 */
+.app-root.form-tv .category-bar {
+  width: 100%;
+}
+.app-root.form-tv .category-chip {
+  margin-right: 12px;
+  padding: 10px 6px;
+}
