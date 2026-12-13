@@ -1441,6 +1441,23 @@ page {
   grid-template-columns: 440px 1fr;
 }
 
+/* 左栏里的搜索框改为上下堆叠：320~440px 控制栏内,
+   横排会把输入框挤到不可用;遥控器焦点顺序仍是 输入框 -> 搜索按钮。 */
+.app-root.size-large .search-side .search-bar,
+.app-root.size-xlarge .search-side .search-bar,
+.app-root.size-xxlarge .search-side .search-bar {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.app-root.size-large .search-side .search-button,
+.app-root.size-xlarge .search-side .search-button,
+.app-root.size-xxlarge .search-side .search-button {
+  width: 100%;
+  min-width: 0;
+  margin-top: 10px;
+}
+
 /* 搜索结果在双栏里按可用宽度重新分列,避免大屏海报被挤得过窄。 */
 .app-root.size-large .search-results { grid-template-columns: repeat(3, 1fr); }
 .app-root.size-xlarge .search-results { grid-template-columns: repeat(4, 1fr); }
@@ -1492,9 +1509,10 @@ page {
 }
 
 .app-root.size-small .detail__actions { grid-template-columns: repeat(3, 1fr); }
-.app-root.size-medium .detail__actions { grid-template-columns: repeat(4, 1fr); }
-.app-root.size-large .detail__actions { grid-template-columns: repeat(5, 1fr); }
-.app-root.size-xlarge .detail__actions,
+.app-root.size-medium .detail__actions { grid-template-columns: repeat(3, 1fr); }
+/* 大屏用 3/4 列,保证中文按钮文案不截断;100寸宽屏可到6列。 */
+.app-root.size-large .detail__actions { grid-template-columns: repeat(3, 1fr); }
+.app-root.size-xlarge .detail__actions { grid-template-columns: repeat(4, 1fr); }
 .app-root.size-xxlarge .detail__actions { grid-template-columns: repeat(6, 1fr); }
 
 .detail__actions .hero__play,
