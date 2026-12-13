@@ -2131,3 +2131,37 @@ page {
   padding: 8px 12px;
 }
 .app-root.form-mobile .settings-sheet > .setting-row .setting-label { width: auto; margin-bottom: 0; flex: 1; }
+
+/* ============================================================
+ * 手机小屏严格审计修正(对齐主流视频 App 范式)
+ * ============================================================ */
+
+/* P0 分类条中文竖排根治:flex:1 均分把 8 个 chip 压到 ~45dp,中文逐字竖排。
+   改为单行横向 scroll-view:chip 不伸缩、按内容宽度、文字 nowrap,
+   单行紧凑且全部分类可滑动访问(对齐爱奇艺/腾讯视频手机端分类栏)。 */
+.app-root.form-mobile.screen-narrow .category-bar {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+.app-root.form-mobile.screen-narrow .category-chip {
+  flex: 0 0 auto;
+  min-width: 76px;
+  padding: 8px 14px;
+  margin-right: 10px;
+}
+.app-root.form-mobile.screen-narrow .category-chip__text {
+  font-size: 15px;
+  white-space: nowrap;
+  line-height: 22px;
+}
+
+/* P1 卡片标题/副标题长中文折行重叠:text-maxline 对长中文不可靠,
+   用 nowrap + ellipsis 强制单行截断,避免压住副标题/溢出卡片。 */
+.app-root.form-mobile .media-card__title,
+.app-root.form-mobile .media-card__sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 20px;
+}
+.app-root.form-mobile .media-card__meta { height: 48px; }

@@ -164,7 +164,7 @@ export function HomePage(props: HomePageProps) {
       {/* 影视分类 tab:来自 homeContent 的 class,每站数量不等(4/5/6)。
           flex 均分铺满整行,消除最后一项右侧留白(借鉴设置页导航解法)。 */}
       {categories.length > 0 ? (
-        <view className="category-bar">
+        <scroll-view className="category-bar" scroll-x="true">
           <TvFocusable
             className={`category-chip ${isRecommend ? 'category-chip--active' : ''}`}
             onTap={() => {
@@ -183,7 +183,7 @@ export function HomePage(props: HomePageProps) {
               <text className="category-chip__text">{cat.name}</text>
             </TvFocusable>
           ))}
-        </view>
+        </scroll-view>
       ) : null}
 
       {isRecommend && hero ? (
