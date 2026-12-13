@@ -341,7 +341,8 @@ class PlayActivity : AppCompatActivity() {
                 override fun onProgressChanged(sb: SeekBar?, value: Int, fromUser: Boolean) {
                     if (!fromUser) return
                     val duration = videoView?.duration ?: 0L
-                    if (duration > 0) videoView?.seekTo((duration.toLong() * value / 1000L).toInt())
+                    // DKPlayer VideoView.seekTo 参数是 Long(毫秒),与播放器内部时间单位一致。
+                    if (duration > 0) videoView?.seekTo(duration * value / 1000L)
                     showController()
                 }
 
