@@ -13,7 +13,7 @@ import { PushPage } from './pages/PushPage.js';
 import { SearchPage } from './pages/SearchPage.js';
 import { SettingsPage } from './pages/SettingsPage.js';
 import { TransferPage } from './pages/TransferPage.js';
-import { DEFAULT_LIVE_URL, defaultDeviceProfile, parseVodList } from './types.js';
+import { DEFAULT_LIVE_URL, defaultDeviceProfile, parseJson, parseVodList } from './types.js';
 import type { AppConfig, DeviceProfile, MediaItem, SiteInfo } from './types.js';
 
 type Tab = 'home' | 'live' | 'search' | 'history' | 'favorites' | 'push' | 'transfer' | 'settings';
@@ -57,6 +57,24 @@ export function App() {
   // seq 保证同一个词重复下发也能触发(仅靠字符串相等不会更新 state)。
   const [remoteQuery, setRemoteQuery] = useState('');
   const [remoteQuerySeq, setRemoteQuerySeq] = useState(0);
+
+  // 手机/平板旋转、分屏尺寸变化时,原生 onConfigurationChanged 推送最新 profile。
+  useLynxGlobalEventListener('deviceProfileChanged', (profileJson: string) => {
+    const next = parseJson<Partial<DeviceProfile>>(profileJson, {});
+    if (!next.widthDp && !next.heightDp) return;
+    const base = defaultDeviceProfile();
+    const form = next.form === 'tv' || next.isTv === true ? 'tv' : 'mobile';
+    setProfile({
+      form,
+      isTv: form === 'tv',
+      touchscreen: next.touchscreen ?? base.touchscreen,
+      widthDp: next.widthDp ?? base.widthDp,
+      heightDp: next.heightDp ?? base.heightDp,
+      longDp: next.longDp ?? Math.max(next.widthDp ?? base.widthDp, next.heightDp ?? base.heightDp),
+      shortDp: next.shortDp ?? Math.min(next.widthDp ?? base.widthDp, next.heightDp ?? base.heightDp),
+      density: next.density ?? base.density,
+    });
+  });
 
   useLynxGlobalEventListener('remoteSearch', (word: string) => {
     if (!word || !word.trim()) return;
@@ -209,6 +227,21 @@ export function App() {
   const isNarrow = layoutDp > 0 && layoutDp < 600;
   const screenClass = isNarrow ? 'screen-narrow' : 'screen-wide';
 
+  // 全尺寸分档:同一个 APK 覆盖手机、10/13寸平板、21~100寸电视。
+  // Lynx 没有 @media,这里由原生 profile 生成稳定 class;
+  // TV/大屏用长边(初始化瞬间可能仍是竖屏),手机用当前宽度保证横竖屏都合理。
+  const sizeDp = profile.form === 'tv'
+    ? profile.longDp || Math.max(profile.widthDp, profile.heightDp)
+    : profile.widthDp || profile.longDp;
+  const sizeClass = sizeDp >= 1600 ? 'size-xxlarge'
+    : sizeDp >= 1200 ? 'size-xlarge'
+    : sizeDp >= 900 ? 'size-large'
+    : sizeDp >= 640 ? 'size-medium'
+    : sizeDp >= 440 ? 'size-small'
+    : 'size-compact';
+  // 遥控器焦点引擎始终可用;触摸屏另加 input-touch 提供更大的点击目标。
+  const inputClass = profile.touchscreen ? 'input-touch input-remote' : 'input-remote';
+
   // Lynx 不支持 @media，网格列数按原生给出的屏幕短边动态分档：
   // 用短边而非 widthDp，横竖屏切换时列数不跳变；小屏少列、大屏 5 列以上。
   // 继续用 display:grid，不用 flex-wrap。首页推荐/分类/频道/搜索/换源共用档位。
@@ -221,7 +254,7 @@ export function App() {
   const wallpaperClass = `wallpaper-${wallpaperIndex < 0 ? 0 : wallpaperIndex % 6}`;
 
   return (
-    <page className={`app-root form-${profile.form} ${screenClass} ${colsClass} theme-${config.theme ?? 'system'} ${wallpaperClass}`}>
+    <page className={`app-root form-${profile.form} ${screenClass} ${sizeClass} ${inputClass} ${colsClass} theme-${config.theme ?? 'system'} ${wallpaperClass}`}>
       <view className="shell">
         <view className="nav-rail">
           <text className="brand">NEW TV</text>

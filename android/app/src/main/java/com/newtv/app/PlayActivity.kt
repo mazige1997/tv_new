@@ -2,6 +2,7 @@ package com.newtv.app
 
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
@@ -13,6 +14,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -75,6 +77,7 @@ class PlayActivity : AppCompatActivity() {
 
     /** 轻量原生控制栏:手机点击 + TV 遥控器共用,对应旧工程 VodController 的上/下集、上/下台 */
     private var controller: LinearLayout? = null
+    private var progressView: ProgressBar? = null
     private var infoView: TextView? = null
     private var statusView: TextView? = null
     private var prevBtn: Button? = null
@@ -280,64 +283,115 @@ class PlayActivity : AppCompatActivity() {
         handler.postDelayed(statusRunnable, 1000L)
     }
 
-    /** 代码构建底部控制栏(避免新增 XML 布局):上一项/下一项 + 当前项信息 + 返回。 */
+    /**
+     * 代码构建底部控制栏(避免新增 XML 布局)。
+     * 全尺寸适配:手机/平板/21~100寸电视共用一套逻辑,按屏幕 dp 自动放大
+     * 触控目标与字号;控制栏分三层:进度条 + 信息行 + 按钮行。
+     * 触摸/鼠标可直接点击;按钮保持 Android 可聚焦,遥控器方向键可移动焦点。
+     */
     private fun buildController(root: FrameLayout) {
+        val config = resources.configuration
+        val shortDp = kotlin.math.min(config.screenWidthDp, config.screenHeightDp)
+        val longDp = kotlin.math.max(config.screenWidthDp, config.screenHeightDp)
+        // 屏幕越大,目标越大:手机基准 1x;平板 1.3~1.5x;大 TV 1.7~2.0x。
+        val scale = when {
+            longDp >= 1600 || shortDp >= 1000 -> 2.0f
+            longDp >= 1200 || shortDp >= 760 -> 1.55f
+            longDp >= 900 || shortDp >= 520 -> 1.25f
+            else -> 1.0f
+        }
+        val touch = config.touchscreen != Configuration.TOUCHSCREEN_NOTOUCH
+        // 触摸设备再放大一点,保证指尖容错;遥控设备靠焦点边框+更大间距。
+        val targetScale = if (touch) scale * 1.08f else scale
+        val density = resources.displayMetrics.density
+        fun dp(value: Float): Int = (value * targetScale * density).toInt()
+        val pad = dp(12f)
+        val buttonHeight = dp(46f)
+        val buttonMinWidth = dp(74f)
+        val buttonTextSize = 15f * targetScale
+        val infoTextSize = 15f * scale
+        val statusTextSize = 12f * scale
+
         val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.parseColor("#B3000000"))
-            val pad = (resources.displayMetrics.density * 12).toInt()
+            setBackgroundColor(Color.parseColor("#CC07101D"))
             setPadding(pad, pad, pad, pad)
         }
-        val btnParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { rightMargin = (resources.displayMetrics.density * 12).toInt() }
 
-        val back = Button(this).apply { text = "返回" }
-        prevBtn = Button(this).apply {
-            text = if (isLive) "上一台" else "上一集"
-            layoutParams = btnParams
+        // 点播显示进度条;直播隐藏,保持界面干净。
+        progressView = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000
+            progress = 0
+            visibility = if (isLive) View.GONE else View.VISIBLE
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8f) }
         }
-        nextBtn = Button(this).apply {
-            text = if (isLive) "下一台" else "下一集"
-            layoutParams = btnParams
-        }
-        speedBtn = Button(this).apply {
-            text = "倍速 ${formatSpeed(speed)}"
-            layoutParams = btnParams
-        }
-        lockBtn = Button(this).apply {
-            text = "锁定"
-            layoutParams = btnParams
-        }
-        subtitleBtn = Button(this).apply {
-            text = "字幕"
-            layoutParams = btnParams
+
+        val infoRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
         infoView = TextView(this).apply {
             setTextColor(Color.WHITE)
-            textSize = 16f
+            textSize = infoTextSize
+            maxLines = 1
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                .apply { leftMargin = (resources.displayMetrics.density * 8).toInt() }
+                .apply { rightMargin = dp(8f) }
         }
         statusView = TextView(this).apply {
             setTextColor(Color.parseColor("#FFD54F"))
-            textSize = 13f
+            textSize = statusTextSize
+            maxLines = 1
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
         }
+        infoRow.addView(infoView)
+        infoRow.addView(statusView)
 
-        bar.addView(back)
-        bar.addView(prevBtn)
-        bar.addView(nextBtn)
-        bar.addView(speedBtn)
-        bar.addView(lockBtn)
-        bar.addView(subtitleBtn)
-        bar.addView(infoView)
-        bar.addView(statusView)
+        val buttonRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fun newButton(text: String): Button = Button(this).apply {
+            this.text = text
+            allCaps = false
+            minHeight = buttonHeight
+            minimumWidth = buttonMinWidth
+            textSize = buttonTextSize
+            isFocusable = true
+            isClickable = true
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                buttonHeight
+            ).apply { rightMargin = dp(10f) }
+        }
+
+        val back = newButton("返回")
+        prevBtn = newButton(if (isLive) "上一台" else "上一集").also {
+            it.layoutParams = (it.layoutParams as LinearLayout.LayoutParams).apply {
+                rightMargin = dp(10f)
+            }
+        }
+        nextBtn = newButton(if (isLive) "下一台" else "下一集")
+        speedBtn = newButton("倍速 ${formatSpeed(speed)}")
+        lockBtn = newButton("锁定")
+        subtitleBtn = newButton("字幕")
+
+        buttonRow.addView(back)
+        buttonRow.addView(prevBtn)
+        buttonRow.addView(nextBtn)
+        buttonRow.addView(speedBtn)
+        buttonRow.addView(lockBtn)
+        buttonRow.addView(subtitleBtn)
+
+        bar.addView(progressView)
+        bar.addView(infoRow)
+        bar.addView(buttonRow)
 
         back.setOnClickListener { finish() }
         prevBtn?.setOnClickListener {
@@ -375,6 +429,8 @@ class PlayActivity : AppCompatActivity() {
         updateControllerInfo()
         handler.removeCallbacks(hideControllerRunnable)
         handler.postDelayed(hideControllerRunnable, 5000L)
+        // 遥控器唤醒控制栏时,焦点落回第一个操作按钮;触摸/鼠标点击不受影响。
+        if (controller?.findFocus() == null) prevBtn?.requestFocus()
     }
 
     private fun toggleController() {
@@ -398,8 +454,22 @@ class PlayActivity : AppCompatActivity() {
         infoView?.text = info
     }
 
-    /** 屏显:实时网速 / 分辨率 / 时间,对齐旧 VodController.myRunnable2。 */
+    /** 屏显:进度/实时网速 / 分辨率 / 时间,对齐旧 VodController.myRunnable2。 */
     private fun updateStatus() {
+        // 进度条只对点播展示;直播没有固定时长,不显示。
+        if (isLive) {
+            progressView?.visibility = View.GONE
+        } else {
+            val duration = videoView?.duration ?: 0L
+            val position = videoView?.currentPosition ?: 0L
+            if (duration > 0) {
+                progressView?.visibility = if (controller?.visibility == View.VISIBLE) View.VISIBLE else View.GONE
+                progressView?.max = duration.toInt().coerceAtLeast(1)
+                progressView?.progress = position.toInt().coerceIn(0, duration.toInt())
+            } else {
+                progressView?.visibility = View.GONE
+            }
+        }
         if (!screenDisplay) {
             statusView?.visibility = View.GONE
             return
@@ -846,6 +916,7 @@ class PlayActivity : AppCompatActivity() {
         DanmakuLoader.cancel()
         danmakuView?.stop()
         danmakuView = null
+        progressView = null
         videoView?.release()
         videoView = null
         super.onDestroy()

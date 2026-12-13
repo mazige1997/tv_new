@@ -55,6 +55,15 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    /**
+     * 手机/平板旋转或分屏尺寸变化时,Lynx 不重建 bundle;
+     * 这里把最新 deviceProfile 推给前端,让 size-* / cols-N 根 class 实时更新。
+     */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        LynxEventBus.emit("deviceProfileChanged", DeviceProfileProvider.read(this))
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         // TV 上返回键优先退出到桌面,避免 LynxView 持有导致黑屏

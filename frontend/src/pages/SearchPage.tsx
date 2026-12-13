@@ -105,129 +105,135 @@ export function SearchPage(props: SearchPageProps) {
   return (
     <view className="page search-page">
       {props.sites.length > 0 ? (
-        <view className="search-source">
-          <TvFocusable className="search-source__toggle" onTap={() => setSourceOpen(!sourceOpen)}>
-            <text className="search-source__label">{isFast ? '模式' : '搜索源'}</text>
-            <text className="search-source__current">{sourceLabel}</text>
-            <text className="search-source__arrow">{sourceOpen ? '▴' : '▾'}</text>
-          </TvFocusable>
-          {sourceOpen ? (
-            <view className="search-source__list">
-              <TvFocusable
-                className={`site-chip ${isFast ? 'site-chip--active' : ''}`}
-                onTap={() => {
-                  setSourceMode('__all__');
-                  setSearched(false);
-                  setSourceOpen(false);
-                }}
-              >
-                <text className="site-chip__text">快速搜索（全部站点）</text>
+        <view className="search-layout">
+          {/* 搜索控制区:大屏左栏,小屏全宽;状态/结果区始终在右/下方 */}
+          <view className="search-side">
+            <view className="search-source">
+              <TvFocusable className="search-source__toggle" onTap={() => setSourceOpen(!sourceOpen)}>
+                <text className="search-source__label">{isFast ? '模式' : '搜索源'}</text>
+                <text className="search-source__current" text-maxline="1">{sourceLabel}</text>
+                <text className="search-source__arrow">{sourceOpen ? '▴' : '▾'}</text>
               </TvFocusable>
-              {searchableSites.map((s) => (
-                <TvFocusable
-                  key={s.key}
-                  className={`site-chip ${!isFast && siteKey === s.key ? 'site-chip--active' : ''}`}
-                  onTap={() => {
-                    setSourceMode(s.key);
-                    props.onSwitchSite(s.key);
-                    setSearched(false);
-                    setSourceOpen(false);
-                  }}
-                >
-                  <text className="site-chip__text">{s.name}</text>
-                </TvFocusable>
+              {sourceOpen ? (
+                <view className="search-source__list">
+                  <TvFocusable
+                    className={`site-chip ${isFast ? 'site-chip--active' : ''}`}
+                    onTap={() => {
+                      setSourceMode('__all__');
+                      setSearched(false);
+                      setSourceOpen(false);
+                    }}
+                  >
+                    <text className="site-chip__text" text-maxline="1">快速搜索（全部站点）</text>
+                  </TvFocusable>
+                  {searchableSites.map((s) => (
+                    <TvFocusable
+                      key={s.key}
+                      className={`site-chip ${!isFast && siteKey === s.key ? 'site-chip--active' : ''}`}
+                      onTap={() => {
+                        setSourceMode(s.key);
+                        props.onSwitchSite(s.key);
+                        setSearched(false);
+                        setSourceOpen(false);
+                      }}
+                    >
+                      <text className="site-chip__text" text-maxline="1">{s.name}</text>
+                    </TvFocusable>
+                  ))}
+                </view>
+              ) : null}
+            </view>
+
+            <view className="search-bar">
+              <input
+                className="search-input"
+                placeholder="输入片名搜索"
+                default-value={keyword}
+                bindinput={(e: any) => setKeyword(e.detail?.value ?? '')}
+                bindconfirm={() => searchWord(keyword)}
+              />
+              <TvFocusable className="search-button" onTap={() => searchWord(keyword)}>
+                <text className="search-button__text">搜索</text>
+              </TvFocusable>
+            </view>
+
+            {history.length > 0 ? (
+              <view className="word-cloud">
+                <text className="word-cloud__label">历史</text>
+                <view className="word-cloud__items">
+                  {history.slice(0, 12).map((h, i) => (
+                    <TvFocusable key={`${h}-${i}`} className="word-chip" onTap={() => searchWord(h)}>
+                      <text className="word-chip__text" text-maxline="1">{h}</text>
+                    </TvFocusable>
+                  ))}
+                  <TvFocusable className="word-chip word-chip--clear" onTap={() => {
+                    nativeCore.clearSearchWords();
+                    setHistory([]);
+                  }}>
+                    <text className="word-chip__text">清空</text>
+                  </TvFocusable>
+                </view>
+              </view>
+            ) : null}
+
+            {guessWords.length > 0 ? (
+              <view className="word-cloud">
+                <text className="word-cloud__label">猜你想搜</text>
+                <view className="word-cloud__items">
+                  {guessWords.map((g, i) => (
+                    <TvFocusable key={`guess-${g}-${i}`} className="word-chip word-chip--guess" onTap={() => searchWord(g)}>
+                      <text className="word-chip__text" text-maxline="1">{g}</text>
+                    </TvFocusable>
+                  ))}
+                </view>
+              </view>
+            ) : null}
+
+            {words.length > 0 ? (
+              <view className="word-cloud">
+                <text className="word-cloud__label">分词</text>
+                <view className="word-cloud__items">
+                  {words.map((w, i) => (
+                    <TvFocusable key={`${w}-${i}`} className="word-chip" onTap={() => searchWord(w)}>
+                      <text className="word-chip__text" text-maxline="1">{w}</text>
+                    </TvFocusable>
+                  ))}
+                </view>
+              </view>
+            ) : null}
+          </view>
+
+          <view className="search-main">
+            {searched ? <text className="search-hint">{status}</text> : null}
+            <view className={props.searchThumb ? 'search-results' : 'search-results search-results--list'}>
+              {results.map((item) => (
+                props.searchThumb ? (
+                  <MediaCard
+                    key={`${item.siteKey}:${item.id}`}
+                    item={item}
+                    badge={item.siteName}
+                    onTap={props.onOpenDetail}
+                  />
+                ) : (
+                  <TvFocusable
+                    key={`${item.siteKey}:${item.id}`}
+                    className="search-list-row"
+                    onTap={() => props.onOpenDetail(item)}
+                  >
+                    <text className="search-list-row__title" text-maxline="1">{item.title}</text>
+                    <text className="search-list-row__sub" text-maxline="1">{item.remarks || item.year || item.siteName || ''}</text>
+                  </TvFocusable>
+                )
               ))}
             </view>
-          ) : null}
+            {searched && results.length === 0 ? (
+              <text className="empty-hint">没有找到相关内容</text>
+            ) : null}
+          </view>
         </view>
       ) : (
         <text className="empty-hint">请先在设置中配置订阅地址</text>
       )}
-
-      <view className="search-bar">
-        <input
-          className="search-input"
-          placeholder="输入片名搜索"
-          default-value={keyword}
-          bindinput={(e: any) => setKeyword(e.detail?.value ?? '')}
-          bindconfirm={() => searchWord(keyword)}
-        />
-        <TvFocusable className="search-button" onTap={() => searchWord(keyword)}>
-          <text className="search-button__text">搜索</text>
-        </TvFocusable>
-      </view>
-
-      {history.length > 0 ? (
-        <view className="word-cloud">
-          <text className="word-cloud__label">历史</text>
-          <view className="word-cloud__items">
-            {history.slice(0, 12).map((h, i) => (
-              <TvFocusable key={`${h}-${i}`} className="word-chip" onTap={() => searchWord(h)}>
-                <text className="word-chip__text">{h}</text>
-              </TvFocusable>
-            ))}
-            <TvFocusable className="word-chip word-chip--clear" onTap={() => {
-              nativeCore.clearSearchWords();
-              setHistory([]);
-            }}>
-              <text className="word-chip__text">清空</text>
-            </TvFocusable>
-          </view>
-        </view>
-      ) : null}
-
-      {guessWords.length > 0 ? (
-        <view className="word-cloud">
-          <text className="word-cloud__label">猜你想搜</text>
-          <view className="word-cloud__items">
-            {guessWords.map((g, i) => (
-              <TvFocusable key={`guess-${g}-${i}`} className="word-chip word-chip--guess" onTap={() => searchWord(g)}>
-                <text className="word-chip__text">{g}</text>
-              </TvFocusable>
-            ))}
-          </view>
-        </view>
-      ) : null}
-
-      {words.length > 0 ? (
-        <view className="word-cloud">
-          <text className="word-cloud__label">分词</text>
-          <view className="word-cloud__items">
-            {words.map((w, i) => (
-              <TvFocusable key={`${w}-${i}`} className="word-chip" onTap={() => searchWord(w)}>
-                <text className="word-chip__text">{w}</text>
-              </TvFocusable>
-            ))}
-          </view>
-        </view>
-      ) : null}
-
-      {searched ? <text className="search-hint">{status}</text> : null}
-
-      <view className={props.searchThumb ? 'search-results' : 'search-results search-results--list'}>
-        {results.map((item) => (
-          props.searchThumb ? (
-            <MediaCard
-              key={`${item.siteKey}:${item.id}`}
-              item={item}
-              badge={item.siteName}
-              onTap={props.onOpenDetail}
-            />
-          ) : (
-            <TvFocusable
-              key={`${item.siteKey}:${item.id}`}
-              className="search-list-row"
-              onTap={() => props.onOpenDetail(item)}
-            >
-              <text className="search-list-row__title">{item.title}</text>
-              <text className="search-list-row__sub">{item.remarks || item.year || item.siteName || ''}</text>
-            </TvFocusable>
-          )
-        ))}
-      </view>
-      {searched && results.length === 0 ? (
-        <text className="empty-hint">没有找到相关内容</text>
-      ) : null}
     </view>
   );
 }

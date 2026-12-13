@@ -1,10 +1,8 @@
 package com.newtv.app
 
-import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.net.Uri
 import android.util.Log
 import com.lynx.jsbridge.LynxMethod
@@ -27,42 +25,10 @@ class TvCoreModule(context: Context) : LynxModule(context) {
 
     /**
      * 运行时设备形态:同一个 APK 在手机和电视上都用这份 UI。
-     * TV 判定优先用系统 feature/uiMode；此外，屏幕长边 >=960dp 即使带触摸、
-     * 也没有 FEATURE_TELEVISION(典型如 MuMu 模拟器/部分盒子)，也按 TV 布局处理。
-     * 用长边而非 widthDp，是因为 LynxView 初始化时 Activity 可能尚未转到横屏。
-     * 否则会被误判成 mobile，套用固定 3 列 + 2/3 竖版海报，在大屏上表现为
-     * “海报太宽太高、grid 像坏了一样”。JS 侧据此加 form-tv / form-mobile 根 class。
+     * 计算统一放在 DeviceProfileProvider,方向变化时 MainActivity 会推送同名 profile。
      */
     @LynxMethod
-    fun getDeviceProfile(): String {
-        val config = mContext.resources.configuration
-        val uiMode = mContext.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
-        val largeNoTouch = config.touchscreen == Configuration.TOUCHSCREEN_NOTOUCH &&
-            (config.screenLayout and Configuration.SCREENLAYOUT_SIZE_MASK) >= Configuration.SCREENLAYOUT_SIZE_LARGE
-        val widthDp = config.screenWidthDp
-        val heightDp = config.screenHeightDp
-        // LynxView 初始化时 Activity 可能还没转到横屏，config 仍是竖屏；
-        // 因此用长/短边而不是 width/height 判定，避免方向变化导致形态和列数跳变。
-        val longDp = maxOf(widthDp, heightDp)
-        val shortDp = minOf(widthDp, heightDp)
-        val largeScreen = longDp >= 960
-        val isTv = mContext.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION) ||
-            uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
-            largeNoTouch || largeScreen
-        val profile = JSONObject()
-            .put("form", if (isTv) "tv" else "mobile")
-            .put("isTv", isTv)
-            .put("touchscreen", config.touchscreen != Configuration.TOUCHSCREEN_NOTOUCH)
-            .put("widthDp", widthDp)
-            .put("heightDp", heightDp)
-            .put("longDp", longDp)
-            .put("shortDp", shortDp)
-            .put("largeScreen", largeScreen)
-            .put("density", mContext.resources.displayMetrics.density.toDouble())
-            .toString()
-        Log.d("TvCoreModule", "getDeviceProfile $profile")
-        return profile
-    }
+    fun getDeviceProfile(): String = DeviceProfileProvider.read(mContext)
 
     @LynxMethod
     fun md5Hex(input: String): String {

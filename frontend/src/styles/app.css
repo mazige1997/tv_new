@@ -1369,3 +1369,243 @@ page {
 .app-root.cols-8 .search-results,
 .app-root.cols-8 .source-grid { grid-template-columns: repeat(8, 1fr); }
 .app-root.cols-8 .media-row--multi .media-row__list { grid-template-columns: repeat(10, 1fr); }
+
+/* ---------- 全尺寸分档与输入适配 ----------
+ * 由 App.tsx 依据 DeviceProfileProvider 加 size-compact/small/medium/large/xlarge/xxlarge
+ * 和 input-touch/input-remote。覆盖手机、10/13寸平板、21~100寸电视。
+ * 所有触控目标同时保持 TvFocusable/bindtap:遥控焦点、触摸与鼠标点击共用。
+ */
+.input-touch .pill,
+.input-touch .word-chip,
+.input-touch .site-chip,
+.input-touch .line-chip,
+.input-touch .episode-chip,
+.input-touch .nav-item,
+.input-touch .quick-action {
+  min-height: 46px;
+}
+
+.input-touch .search-button,
+.input-touch .search-list-row {
+  min-height: 50px;
+}
+
+.input-touch .channel-card,
+.input-touch .setting-row {
+  min-height: 58px;
+}
+
+.input-remote .tv-focusable:focus {
+  border-width: 3px;
+  border-color: #7cc4ff;
+  background-color: #153a68;
+}
+
+.input-remote .tv-focusable:focus .pill__text,
+.input-remote .tv-focusable:focus .word-chip__text,
+.input-remote .tv-focusable:focus .site-chip__text,
+.input-remote .tv-focusable:focus .line-chip__text,
+.input-remote .tv-focusable:focus .episode-chip__text,
+.input-remote .tv-focusable:focus .setting-value {
+  color: #ffffff;
+}
+
+/* 搜索:小屏单列;平板/大屏左栏放搜索控制,右栏放结果,海报网格不再被词云压到很深。 */
+.search-layout {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  align-items: stretch;
+}
+
+.search-side {
+  width: 100%;
+}
+
+.search-main {
+  width: 100%;
+}
+
+.app-root.size-large .search-layout {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.app-root.size-xlarge .search-layout {
+  grid-template-columns: 380px 1fr;
+}
+
+.app-root.size-xxlarge .search-layout {
+  grid-template-columns: 440px 1fr;
+}
+
+/* 搜索结果在双栏里按可用宽度重新分列,避免大屏海报被挤得过窄。 */
+.app-root.size-large .search-results { grid-template-columns: repeat(3, 1fr); }
+.app-root.size-xlarge .search-results { grid-template-columns: repeat(4, 1fr); }
+.app-root.size-xxlarge .search-results { grid-template-columns: repeat(5, 1fr); }
+
+/* 字号/间距随屏幕连续分档;移动端保持紧凑,大屏信息层级更高。 */
+.app-root.size-compact .page-title { font-size: 20px; }
+.app-root.size-small .page-title { font-size: 24px; }
+.app-root.size-medium .page-title { font-size: 28px; }
+.app-root.size-large .page-title { font-size: 30px; }
+.app-root.size-xlarge .page-title { font-size: 34px; }
+.app-root.size-xxlarge .page-title { font-size: 40px; }
+
+.app-root.size-compact .search-input { height: 46px; font-size: 15px; }
+.app-root.size-small .search-input { height: 52px; font-size: 16px; }
+.app-root.size-medium .search-input { height: 60px; font-size: 18px; }
+.app-root.size-large .search-input { height: 64px; font-size: 20px; }
+.app-root.size-xlarge .search-input { height: 72px; font-size: 23px; }
+.app-root.size-xxlarge .search-input { height: 82px; font-size: 27px; }
+
+.app-root.size-compact .search-button { width: 104px; min-width: 104px; }
+.app-root.size-small .search-button { width: 120px; min-width: 120px; }
+.app-root.size-medium .search-button { width: 144px; min-width: 144px; }
+.app-root.size-large .search-button { width: 168px; min-width: 168px; }
+.app-root.size-xlarge .search-button { width: 196px; min-width: 196px; }
+.app-root.size-xxlarge .search-button { width: 224px; min-width: 224px; }
+
+.app-root.size-xlarge .search-button__text,
+.app-root.size-xxlarge .search-button__text { font-size: 22px; }
+
+.app-root.size-large .word-cloud__label,
+.app-root.size-xlarge .word-cloud__label,
+.app-root.size-xxlarge .word-cloud__label { font-size: 18px; }
+
+.app-root.size-large .word-chip,
+.app-root.size-xlarge .word-chip,
+.app-root.size-xxlarge .word-chip { padding: 12px 22px; }
+
+.app-root.size-xlarge .word-chip__text,
+.app-root.size-xxlarge .word-chip__text { font-size: 18px; }
+
+/* 详情:大屏海报更高、信息字号更大;操作行改成等宽 grid,不再 flex 挤压或溢出。 */
+.detail__actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  width: 100%;
+  align-items: start;
+}
+
+.app-root.size-small .detail__actions { grid-template-columns: repeat(3, 1fr); }
+.app-root.size-medium .detail__actions { grid-template-columns: repeat(4, 1fr); }
+.app-root.size-large .detail__actions { grid-template-columns: repeat(5, 1fr); }
+.app-root.size-xlarge .detail__actions,
+.app-root.size-xxlarge .detail__actions { grid-template-columns: repeat(6, 1fr); }
+
+.detail__actions .hero__play,
+.detail__actions .pill {
+  margin: 0;
+  width: 100%;
+  align-self: stretch;
+}
+
+.detail__actions .pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+}
+
+.app-root.size-xlarge .detail__actions .pill,
+.app-root.size-xxlarge .detail__actions .pill { min-height: 58px; }
+
+.app-root.size-medium .detail__title { font-size: 38px; }
+.app-root.size-large .detail__title { font-size: 42px; }
+.app-root.size-xlarge .detail__title { font-size: 48px; }
+.app-root.size-xxlarge .detail__title { font-size: 56px; }
+
+.app-root.size-large .detail__poster { width: 320px; }
+.app-root.size-xlarge .detail__poster { width: 380px; }
+.app-root.size-xxlarge .detail__poster { width: 440px; }
+
+/* 选集:改用 Lynx grid 等分,按屏幕从 3 列到 12 列;遥控焦点和触摸点击一致。 */
+.episode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  align-items: start;
+}
+
+.app-root.size-small .episode-grid { grid-template-columns: repeat(4, 1fr); }
+.app-root.size-medium .episode-grid { grid-template-columns: repeat(6, 1fr); }
+.app-root.size-large .episode-grid { grid-template-columns: repeat(8, 1fr); }
+.app-root.size-xlarge .episode-grid { grid-template-columns: repeat(10, 1fr); }
+.app-root.size-xxlarge .episode-grid { grid-template-columns: repeat(12, 1fr); }
+
+.episode-chip {
+  margin: 0;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-root.size-xlarge .episode-chip,
+.app-root.size-xxlarge .episode-chip {
+  min-height: 58px;
+  border-radius: 12px;
+}
+
+.app-root.size-xlarge .episode-chip__text,
+.app-root.size-xxlarge .episode-chip__text { font-size: 18px; }
+
+/* 直播:大屏频道卡与分组按钮更易读,仍由 cols-N 控制网格列数。 */
+.app-root.size-xlarge .channel-card,
+.app-root.size-xxlarge .channel-card {
+  padding: 26px;
+  border-radius: 16px;
+}
+
+.app-root.size-xlarge .channel-card__name,
+.app-root.size-xxlarge .channel-card__name { font-size: 26px; }
+
+.app-root.size-xlarge .channel-card__group,
+.app-root.size-xxlarge .channel-card__group { font-size: 18px; }
+
+.app-root.size-xlarge .pill,
+.app-root.size-xxlarge .pill {
+  padding: 12px 24px;
+  min-height: 52px;
+}
+
+.app-root.size-xlarge .pill__text,
+.app-root.size-xxlarge .pill__text { font-size: 19px; }
+
+/* 设置:大屏行高/字号放大,输入框更易点;列表弹层保持 Lynx list。 */
+.app-root.size-xlarge .setting-row,
+.app-root.size-xxlarge .setting-row {
+  padding: 20px 22px;
+  min-height: 68px;
+  border-radius: 14px;
+}
+
+.app-root.size-xlarge .setting-label,
+.app-root.size-xxlarge .setting-label { font-size: 22px; width: 190px; }
+
+.app-root.size-xlarge .setting-value,
+.app-root.size-xxlarge .setting-value { font-size: 20px; }
+
+.app-root.size-xlarge .setting-input,
+.app-root.size-xxlarge .setting-input {
+  height: 62px;
+  font-size: 20px;
+  border-radius: 12px;
+}
+
+.app-root.size-xlarge .settings-sheet__list { height: 420px; }
+.app-root.size-xxlarge .settings-sheet__list { height: 520px; }
+
+.app-root.size-xlarge .settings-sheet__list-item,
+.app-root.size-xxlarge .settings-sheet__list-item { height: 76px; }
+
+/* 手机竖屏仍然紧凑:避免小尺寸被大屏档位误伤。 */
+.app-root.size-compact .episode-chip { min-height: 38px; }
+.app-root.size-compact .detail__actions .pill { min-height: 38px; }
+.app-root.size-compact .channel-card { padding: 12px; }
+.app-root.size-compact .setting-row { min-height: 52px; }

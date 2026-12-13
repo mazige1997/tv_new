@@ -168,7 +168,7 @@ export function LivePage(props: LivePageProps) {
               className="pill"
               onTap={() => requireGroup(g, () => setGroup(group === g ? '' : g))}
             >
-              <text className="pill__text">{`${g}${passwordOf(g) ? (isUnlocked(g) ? ' 🔓' : ' 🔒') : ''}`}</text>
+              <text className="pill__text" text-maxline="1">{`${g}${passwordOf(g) ? (isUnlocked(g) ? ' 🔓' : ' 🔒') : ''}`}</text>
             </TvFocusable>
           ))}
         </view>
@@ -185,7 +185,7 @@ export function LivePage(props: LivePageProps) {
                 className="line-chip"
                 onTap={() => playChannel(active, i)}
               >
-                <text className="line-chip__text">{`线路 ${i + 1}`}</text>
+                <text className="line-chip__text" text-maxline="1">{`线路 ${i + 1}`}</text>
               </TvFocusable>
             ))}
           </view>
@@ -203,8 +203,8 @@ export function LivePage(props: LivePageProps) {
             onTap={() => playChannel(ch)}
             onFocus={() => { setActive(ch); loadEpg(ch); }}
           >
-            <text className="channel-card__name">{ch.name}</text>
-            <text className="channel-card__group">{`${ch.group} · ${ch.urls.length} 线路`}</text>
+            <text className="channel-card__name" text-maxline="1">{ch.name}</text>
+            <text className="channel-card__group" text-maxline="1">{`${ch.group} · ${ch.urls.length} 线路`}</text>
           </TvFocusable>
         ))}
       </view>
@@ -217,10 +217,10 @@ export function LivePage(props: LivePageProps) {
         <view className="epg-panel">
           <text className="epg-panel__title">{`${active!.name} · 节目单`}</text>
           {nowProgram ? (
-            <text className="epg-panel__now">{`正在播出: ${nowProgram.title}`}</text>
+            <text className="epg-panel__now" text-maxline="1">{`正在播出: ${nowProgram.title}`}</text>
           ) : null}
           {nextProgram ? (
-            <text className="epg-panel__next">{`接下来: ${nextProgram.title}`}</text>
+            <text className="epg-panel__next" text-maxline="1">{`接下来: ${nextProgram.title}`}</text>
           ) : null}
         </view>
       ) : null}
@@ -234,7 +234,7 @@ export function LivePage(props: LivePageProps) {
             placeholder="输入频道分组密码"
             bindinput={(e: any) => setPasswordDraft(e?.detail?.value ?? '')}
           />
-          {passwordError ? <text className="settings-sheet__text">{passwordError}</text> : null}
+          {passwordError ? <text className="settings-sheet__text" text-maxline="1">{passwordError}</text> : null}
           <TvFocusable className="pill" onTap={submitPassword}>
             <text className="pill__text">确定</text>
           </TvFocusable>

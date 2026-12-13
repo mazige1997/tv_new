@@ -185,24 +185,24 @@ export function DetailPage(props: DetailPageProps) {
           </TvFocusable>
           <view className="detail__actions">
             {line && line.episodes.length > 0 ? (
-              <TvFocusable className="hero__play" onTap={() => playEpisode(line.episodes[0].url, line.episodes[0].name)}>
-                <text className="hero__play-text">播放{line.episodes[0].name}</text>
+              <TvFocusable className="hero__play detail-action--primary" onTap={() => playEpisode(line.episodes[0].url, line.episodes[0].name)}>
+                <text className="hero__play-text" text-maxline="1">播放{line.episodes[0].name}</text>
               </TvFocusable>
             ) : null}
             <TvFocusable className="pill" onTap={toggleFavorite}>
-              <text className="pill__text">{favorite ? '取消收藏' : '加入收藏'}</text>
+              <text className="pill__text" text-maxline="1">{favorite ? '取消收藏' : '加入收藏'}</text>
             </TvFocusable>
             <TvFocusable className="pill" onTap={openSources}>
-              <text className="pill__text">换源</text>
+              <text className="pill__text" text-maxline="1">换源</text>
             </TvFocusable>
             <TvFocusable className="pill" onTap={() => setReversed(!reversed)}>
-              <text className="pill__text">{reversed ? '正序' : '倒序'}</text>
+              <text className="pill__text" text-maxline="1">{reversed ? '正序' : '倒序'}</text>
             </TvFocusable>
             <TvFocusable className="pill" onTap={() => nativeCore.copyText(line?.episodes[0]?.url ?? item.playUrl ?? '')}>
-              <text className="pill__text">复制地址</text>
+              <text className="pill__text" text-maxline="1">复制地址</text>
             </TvFocusable>
             <TvFocusable className="pill" onTap={props.onBack}>
-              <text className="pill__text">返回</text>
+              <text className="pill__text" text-maxline="1">返回</text>
             </TvFocusable>
           </view>
         </view>
@@ -218,7 +218,7 @@ export function DetailPage(props: DetailPageProps) {
                 className={`line-chip ${index === lineIndex ? 'line-chip--active' : ''}`}
                 onTap={() => switchLine(index)}
               >
-                <text className="line-chip__text">{l.flag}</text>
+                <text className="line-chip__text" text-maxline="1">{l.flag}</text>
               </TvFocusable>
             ))}
           </view>
@@ -240,7 +240,7 @@ export function DetailPage(props: DetailPageProps) {
                       className="episode-chip"
                       onTap={() => playEpisode(ep.url, ep.name)}
                     >
-                      <text className="episode-chip__text">{ep.name}</text>
+                      <text className="episode-chip__text" text-maxline="1">{ep.name}</text>
                     </TvFocusable>
                   ))}
                 </view>
@@ -254,7 +254,7 @@ export function DetailPage(props: DetailPageProps) {
                   className="episode-chip"
                   onTap={() => playEpisode(ep.url, ep.name)}
                 >
-                  <text className="episode-chip__text">{ep.name}</text>
+                  <text className="episode-chip__text" text-maxline="1">{ep.name}</text>
                 </TvFocusable>
               ))}
             </view>
@@ -275,8 +275,8 @@ export function DetailPage(props: DetailPageProps) {
                 onTap={() => applySource(c)}
               >
                 <image src={nativeCore.imageUrl(c.poster)} className="source-card__poster" mode="aspectFill" />
-                <text className="source-card__title">{c.title}</text>
-                <text className="source-card__site">{c.siteName ?? ''}</text>
+                <text className="source-card__title" text-maxline="1">{c.title}</text>
+                <text className="source-card__site" text-maxline="1">{c.siteName ?? ''}</text>
               </TvFocusable>
             ))}
           </view>
