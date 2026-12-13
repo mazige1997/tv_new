@@ -1906,3 +1906,183 @@ page {
   font-size: 15px;
   white-space: nowrap;
 }
+
+/* ============================================================
+ * 大屏 TV (form-tv) 布局精修 — 对齐主流大厂 TV 视频 App 范式
+ * 只作用于 form-tv,不影响已多轮实测的 form-mobile 竖屏布局。
+ * ============================================================ */
+
+/* ---------- 详情页:定高海报(不撑满屏)+播放主按钮独立一行+次要按钮一行铺满 ---------- */
+.app-root.form-tv .detail__banner { align-items: flex-start; }
+.app-root.form-tv .detail__poster {
+  width: 260px;
+  height: 380px;
+  aspect-ratio: auto;       /* 去掉 0.6667 比例锁定,防 aspect×width 把高度撑到近全屏 */
+  flex-shrink: 0;
+  margin-right: 32px;
+}
+.app-root.form-tv .detail__info { flex: 1; }
+.app-root.form-tv .detail__score-row { margin-top: 14px; }
+.app-root.form-tv .detail__desc-row { margin-top: 14px; }
+/* 5 列:播放按钮独占首行,5 个次要操作铺满次行,文字均单行不折。 */
+.app-root.form-tv .detail__actions {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-top: 24px;
+}
+.app-root.form-tv .detail__actions .detail-action--primary { grid-column: 1 / 6; }
+.app-root.form-tv .detail__actions .hero__play-text { font-size: 22px; white-space: nowrap; }
+.app-root.form-tv .detail__actions .pill { min-height: 54px; }
+.app-root.form-tv .detail__actions .pill__text { font-size: 18px; white-space: nowrap; }
+
+/* ---------- 设置页:限宽 + 标签左/值右对齐,消除右侧大块空白 ---------- */
+.app-root.form-tv .setting-row {
+  max-width: 880px;
+  min-height: 58px;
+  padding: 15px 22px;
+  margin-bottom: 10px;
+}
+.app-root.form-tv .setting-label { width: 240px; font-size: 19px; }
+.app-root.form-tv .setting-value { flex: 1; text-align: right; font-size: 18px; }
+.app-root.form-tv .settings-group-title { font-size: 19px; margin-top: 22px; }
+.app-root.form-tv .settings-subtitle { font-size: 15px; }
+
+/* ---------- 首页:大屏 Hero 加高 + 字号层级;海报行标题更清晰 ---------- */
+.app-root.form-tv .hero { height: 320px; margin-bottom: 26px; }
+.app-root.form-tv .hero__title { font-size: 40px; }
+.app-root.form-tv .hero__desc { font-size: 19px; margin-top: 10px; margin-bottom: 16px; }
+.app-root.form-tv .hero__play-text { font-size: 20px; }
+.app-root.form-tv .section-title { font-size: 26px; margin-bottom: 16px; }
+.app-root.form-tv .category-bar { margin-bottom: 22px; }
+.app-root.form-tv .category-chip__text { font-size: 19px; }
+
+/* ---------- 搜索页:大屏热词/发现字号与间距适配 ---------- */
+.app-root.form-tv .word-chip__text { font-size: 17px; }
+.app-root.size-large .word-chip__text { font-size: 17px; }
+.app-root.form-tv .search-discover .word-cloud:first-child { margin-bottom: 28px; }
+
+/* ---------- 直播页:大屏频道卡字号适配(网格列数由 cols-N 控制) ---------- */
+.app-root.size-large .channel-card { padding: 20px; }
+.app-root.size-large .channel-card__name { font-size: 22px; }
+.app-root.size-large .channel-card__group { font-size: 15px; }
+
+/* ============================================================
+ * 大屏 TV 设置弹层:从内联卡片改为居中模态框 + 紧凑列表
+ * ============================================================ */
+/* 内容区作为定位参照,让 sheet 浮在设置列表之上(不改 JSX,覆盖 20+ 个 sheet 分支)。 */
+.app-root.form-tv .settings-page { position: relative; }
+.app-root.form-tv .settings-sheet {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  margin-left: -390px;      /* 宽 780 居中 */
+  width: 780px;
+  max-height: 78%;
+  z-index: 100;
+  padding: 24px 28px 20px;
+  background-color: #151e2d;
+  border-width: 2px;
+  border-color: #3b82f6;
+  border-radius: 18px;
+}
+.app-root.form-tv .settings-sheet__title {
+  font-size: 26px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom-width: 1px;
+  border-bottom-color: #2a3852;
+  border-bottom-style: solid;
+}
+.app-root.form-tv .settings-sheet__text { font-size: 16px; line-height: 1.5; }
+
+/* 站点列表:大屏每行列更高但间距紧凑,list 高度够显示 6-7 项。 */
+.app-root.form-tv .settings-sheet__list {
+  height: 440px;
+  margin-bottom: 14px;
+}
+.app-root.form-tv .settings-sheet__list-item {
+  height: 62px;
+}
+/* 关键:list-item 内嵌的 setting-row 去掉 form-tv 的 min-height/max-width/flex 值,
+   否则双重 padding+margin 把每行撑到 90px+、间距巨大。 */
+.app-root.form-tv .settings-sheet__list-item .setting-row {
+  min-height: 0;
+  max-width: none;
+  height: 56px;
+  margin: 0;
+  padding: 8px 16px;
+}
+.app-root.form-tv .settings-sheet__list-item .setting-label {
+  width: 300px;
+  font-size: 19px;
+}
+.app-root.form-tv .settings-sheet__list-item .setting-value {
+  font-size: 17px;
+}
+
+/* 弹层内的普通 SettingRow(关闭/选项):限宽、紧凑、统一对齐。 */
+.app-root.form-tv .settings-sheet > .setting-row {
+  max-width: none;
+  min-height: 52px;
+  margin-bottom: 8px;
+}
+/* "关闭"行:视觉区分(次要按钮色 + 居中感),放在弹层底部。 */
+.app-root.form-tv .settings-sheet > .setting-row:last-child {
+  margin-top: 10px;
+  background-color: #1e293b;
+}
+.app-root.form-tv .settings-sheet .save-button { margin-top: 14px; }
+
+/* ============================================================
+ * 手机 (form-mobile) 设置弹层:修复 setting-row 竖排导致的超高间距
+ * 根因:.form-mobile .setting-row { flex-direction:column } 全局误伤弹层内的行,
+ *      使每个站点项 label/value 上下堆叠、行高 86px、间距巨大。
+ * ============================================================ */
+.app-root.form-mobile .settings-page { position: relative; }
+.app-root.form-mobile .settings-sheet {
+  position: absolute;
+  top: 50px;
+  left: 0;
+  width: 100%;
+  z-index: 100;
+  padding: 16px;
+  background-color: #151e2d;
+  border-width: 2px;
+  border-color: #3b82f6;
+  border-radius: 14px;
+}
+.app-root.form-mobile .settings-sheet__title {
+  font-size: 20px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom-width: 1px;
+  border-bottom-color: #2a3852;
+  border-bottom-style: solid;
+}
+/* 列表项改回横排 + 紧凑高度(覆盖 column + 86px)。 */
+.app-root.form-mobile .settings-sheet__list { height: 300px; }
+.app-root.form-mobile .settings-sheet__list-item { height: 54px; }
+.app-root.form-mobile .settings-sheet__list-item .setting-row {
+  flex-direction: row;
+  align-items: center;
+  min-height: 0;
+  height: 50px;
+  margin: 0;
+  padding: 6px 12px;
+}
+.app-root.form-mobile .settings-sheet__list-item .setting-label {
+  width: auto;
+  margin-bottom: 0;
+  font-size: 16px;
+  flex: 1;
+}
+.app-root.form-mobile .settings-sheet__list-item .setting-value { font-size: 15px; }
+/* 弹层内普通行(关闭/选项)也改回横排,避免竖排超高。 */
+.app-root.form-mobile .settings-sheet > .setting-row {
+  flex-direction: row;
+  align-items: center;
+  min-height: 48px;
+  margin-bottom: 6px;
+  padding: 8px 12px;
+}
+.app-root.form-mobile .settings-sheet > .setting-row .setting-label { width: auto; margin-bottom: 0; flex: 1; }
