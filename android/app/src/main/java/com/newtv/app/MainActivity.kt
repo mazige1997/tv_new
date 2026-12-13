@@ -1,6 +1,8 @@
 package com.newtv.app
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
@@ -13,12 +15,30 @@ import com.lynx.xelement.XElementBehaviors
 class MainActivity : AppCompatActivity() {
 
     private var lynxView: LynxView? = null
+    private var devProvider: DevTemplateProvider? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var devPolling = false
+
+    /** 开发模式定时检查 dev bundle 的 ETag,变化则重新 loadTemplate(整页刷新)。 */
+    private val devPollTask = object : Runnable {
+        override fun run() {
+            if (!devPolling) return
+            devProvider?.checkForUpdateAsync { changed ->
+                if (changed && devPolling) {
+                    Log.i(TAG, "dev bundle changed -> reload")
+                    reloadTemplate()
+                }
+            }
+            mainHandler.postDelayed(this, DevTemplateProvider.POLL_INTERVAL_MS)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val provider = DevTemplateProvider(this).also { devProvider = it }
         val view = LynxViewBuilder()
-            .setTemplateProvider(AssetsTemplateProvider(this))
+            .setTemplateProvider(provider)
             // 注册 input/textarea 等内置元素,否则设置页输入框无法创建、点击无反应。
             .addBehaviors(XElementBehaviors().create())
             .build(this)
@@ -42,13 +62,28 @@ class MainActivity : AppCompatActivity() {
             )
         )
 
+        reloadTemplate()
+
+        // dev_server.txt 存在时开启 ETag 轮询,实现 PC 改代码 -> MuMu 自动刷新。
+        if (provider.isDevMode()) {
+            devPolling = true
+            mainHandler.post(devPollTask)
+            Log.i(TAG, "dev mode ON: poll dev bundle every ${DevTemplateProvider.POLL_INTERVAL_MS}ms")
+        }
+    }
+
+    /** 首次加载与热重载共用;loadTemplate(meta) 每次都会重新走 Provider 拉模板。 */
+    private fun reloadTemplate() {
+        val view = lynxView ?: return
         val meta = LynxLoadMeta.Builder().apply {
-            setUrl("main.lynx.bundle")
+            setUrl(DevTemplateProvider.BUNDLE_URL)
         }.build()
         view.loadTemplate(meta)
     }
 
     override fun onDestroy() {
+        devPolling = false
+        mainHandler.removeCallbacks(devPollTask)
         LynxEventBus.unregister(lynxView)
         lynxView?.destroy()
         lynxView = null

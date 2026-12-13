@@ -50,6 +50,33 @@ API 核对依据(`LynxView`/`LynxLoadMeta`/`LynxModule`/`AbsTemplateProvider` �
 若你要求把引擎本身也改为本地源码编译,可在 `android/settings.gradle` 中照搬
 `explorer/android/settings.gradle` 的模块列表,那是另一条重构建链路。
 
+## 实时预览(改代码即时看效果,无需重编 APK)
+
+前端 UI 改动可走 Rspeedy dev server + 本 App 宿主热重载,秒级看到效果,且
+`TvCoreModule`(spider/Rust/播放器)全部在位——这是官方 Lynx Explorer 沙盒做不到的。
+
+```bash
+# 1) PC 上启动 dev server(监听 0.0.0.0:3000,会打印二维码与 bundle URL)
+cd E:/new_tv/frontend
+npm run dev                     # 例:http://192.168.6.164:3000/main.lynx.bundle
+```
+
+在 MuMu(或真机)里写一个外部配置文件指向该 URL,App 启动即进入开发模式,
+每 1.5s 用 HEAD 比对 bundle 的 ETag,变化则自动 `loadTemplate` 重载整页:
+
+```bash
+# PC IP 换成 dev server 实际打印的地址;LinMu/真机需与 PC 同网段
+adb shell "echo -n 'http://192.168.6.164:3000/main.lynx.bundle' > /sdcard/Android/data/com.newtv.app/files/dev_server.txt"
+# 改任意 frontend/src 下的 TSX/CSS -> 保存 -> App 自动刷新(整页 reload,状态重置)
+# 关闭开发模式(恢复读 APK 内置 bundle):
+adb shell rm /sdcard/Android/data/com.newtv.app/files/dev_server.txt
+```
+
+实现位置:`android/.../app/DevTemplateProvider.kt`(HTTP 拉取 + ETag 轮询)与
+`MainActivity.kt`(轮询触发 reload)。`dev_server.txt` 不存在时行为与发布版完全一致,
+不影响 CI / 正式包。注意:热重载是**整页刷新**(JS runtime 重建),不是组件级 HMR,
+当前所在页面会回到首页;数据链路页面因走本 App 宿主,能拿到真实 spider 数据。
+
 ## 构建
 
 ```bash
