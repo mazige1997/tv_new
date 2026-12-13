@@ -379,6 +379,8 @@ page {
   color: #ffffff;
   font-size: 17px;
   margin-right: 12px;
+  /* Lynx input 占位符用 -x- 前缀属性;默认继承文本色导致深底上几乎不可见。 */
+  -x-placeholder-color: #8b95a5;
 }
 
 .search-button {
@@ -1442,7 +1444,8 @@ page {
 }
 
 /* 左栏里的搜索框改为上下堆叠：320~440px 控制栏内,
-   横排会把输入框挤到不可用;遥控器焦点顺序仍是 输入框 -> 搜索按钮。 */
+   横排会把输入框挤到不可用;遥控器焦点顺序仍是 输入框 -> 搜索按钮。
+   按钮保持自身宽度、不整栏拉伸,靠左对齐与输入框形成自然层级。 */
 .app-root.size-large .search-side .search-bar,
 .app-root.size-xlarge .search-side .search-bar,
 .app-root.size-xxlarge .search-side .search-bar {
@@ -1453,10 +1456,40 @@ page {
 .app-root.size-large .search-side .search-button,
 .app-root.size-xlarge .search-side .search-button,
 .app-root.size-xxlarge .search-side .search-button {
-  width: 100%;
-  min-width: 0;
+  align-self: flex-start;
   margin-top: 10px;
 }
+
+/* 未搜索时的空状态:占据右侧结果区,提示可做的事。 */
+.search-empty {
+  margin-top: 24px;
+  padding: 48px 32px;
+  border-radius: 14px;
+  border-width: 1px;
+  border-color: #26334d;
+  background-color: #121a2b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.search-empty__title {
+  color: #e2e8f0;
+  font-size: 20px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.search-empty__sub {
+  color: #7b8794;
+  font-size: 14px;
+  text-align: center;
+}
+
+.app-root.size-xlarge .search-empty__title,
+.app-root.size-xxlarge .search-empty__title { font-size: 26px; }
+.app-root.size-xlarge .search-empty__sub,
+.app-root.size-xxlarge .search-empty__sub { font-size: 18px; }
 
 /* 搜索结果在双栏里按可用宽度重新分列,避免大屏海报被挤得过窄。 */
 .app-root.size-large .search-results { grid-template-columns: repeat(3, 1fr); }

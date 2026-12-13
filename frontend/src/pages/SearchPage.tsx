@@ -148,6 +148,7 @@ export function SearchPage(props: SearchPageProps) {
               <input
                 className="search-input"
                 placeholder="输入片名搜索"
+                placeholder-color="#8B95A5"
                 default-value={keyword}
                 bindinput={(e: any) => setKeyword(e.detail?.value ?? '')}
                 bindconfirm={() => searchWord(keyword)}
@@ -205,6 +206,12 @@ export function SearchPage(props: SearchPageProps) {
 
           <view className="search-main">
             {searched ? <text className="search-hint">{status}</text> : null}
+            {!searched && results.length === 0 ? (
+              <view className="search-empty">
+                <text className="search-empty__title">输入片名开始搜索</text>
+                <text className="search-empty__sub">默认快速搜索全部站点；点历史词或“猜你想搜”可直接搜索</text>
+              </view>
+            ) : null}
             <view className={props.searchThumb ? 'search-results' : 'search-results search-results--list'}>
               {results.map((item) => (
                 props.searchThumb ? (

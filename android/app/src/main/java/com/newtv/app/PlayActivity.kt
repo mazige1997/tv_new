@@ -4,6 +4,8 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,7 +16,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ProgressBar
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
@@ -77,7 +79,8 @@ class PlayActivity : AppCompatActivity() {
 
     /** 轻量原生控制栏:手机点击 + TV 遥控器共用,对应旧工程 VodController 的上/下集、上/下台 */
     private var controller: LinearLayout? = null
-    private var progressView: ProgressBar? = null
+    private var progressView: SeekBar? = null
+    private var timeView: TextView? = null
     private var infoView: TextView? = null
     private var statusView: TextView? = null
     private var prevBtn: Button? = null
@@ -315,20 +318,48 @@ class PlayActivity : AppCompatActivity() {
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(Color.parseColor("#CC07101D"))
-            setPadding(pad, pad, pad, pad)
+            // 底部渐变遮罩:由深到透明,不生硬遮挡画面。
+            background = GradientDrawable(
+                GradientDrawable.Orientation.BOTTOM_TOP,
+                intArrayOf(Color.parseColor("#F2050B18"), Color.parseColor("#00050B18"))
+            )
+            setPadding(pad, dp(20f), pad, pad)
         }
 
-        // 点播显示进度条;直播隐藏,保持界面干净。
-        progressView = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+        // 进度行:SeekBar(可鼠标/触摸拖动) + 时间文本;直播隐藏整行。
+        val progressRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        progressView = SeekBar(this).apply {
             max = 1000
             progress = 0
             visibility = if (isLive) View.GONE else View.VISIBLE
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8f) }
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { rightMargin = dp(10f) }
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, value: Int, fromUser: Boolean) {
+                    if (!fromUser) return
+                    val duration = videoView?.duration ?: 0L
+                    if (duration > 0) videoView?.seekTo((duration.toLong() * value / 1000L).toInt())
+                    showController()
+                }
+
+                override fun onStartTrackingTouch(sb: SeekBar?) = showController()
+                override fun onStopTrackingTouch(sb: SeekBar?) = showController()
+            })
         }
+        timeView = TextView(this).apply {
+            setTextColor(Color.parseColor("#B8C4D9"))
+            textSize = statusTextSize
+            maxLines = 1
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+        progressRow.addView(progressView)
+        progressRow.addView(timeView)
 
         val infoRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -357,6 +388,22 @@ class PlayActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
+        fun buttonBackground(): StateListDrawable {
+            fun shape(focused: Boolean): GradientDrawable = GradientDrawable().apply {
+                cornerRadius = dp(10f).toFloat()
+                setColor(Color.parseColor(if (focused) "#2E6BE6" else "#26344E"))
+                setStroke(
+                    dp(1f),
+                    Color.parseColor(if (focused) "#9FC1FF" else "#3D4E6E")
+                )
+            }
+            return StateListDrawable().apply {
+                addState(intArrayOf(android.R.attr.state_focused), shape(true))
+                addState(intArrayOf(android.R.attr.state_pressed), shape(true))
+                addState(intArrayOf(), shape(false))
+            }
+        }
+
         fun newButton(text: String): Button = Button(this).apply {
             this.text = text
             // setAllCaps/setMinHeight 显式调用:部分 TextView setter 没有对应 getter,
@@ -365,6 +412,9 @@ class PlayActivity : AppCompatActivity() {
             setMinHeight(buttonHeight)
             minimumWidth = buttonMinWidth
             textSize = buttonTextSize
+            setTextColor(Color.WHITE)
+            background = buttonBackground()
+            setPadding(dp(18f), 0, dp(18f), 0)
             isFocusable = true
             isClickable = true
             layoutParams = LinearLayout.LayoutParams(
@@ -391,7 +441,7 @@ class PlayActivity : AppCompatActivity() {
         buttonRow.addView(lockBtn)
         buttonRow.addView(subtitleBtn)
 
-        bar.addView(progressView)
+        bar.addView(progressRow)
         bar.addView(infoRow)
         bar.addView(buttonRow)
 
@@ -461,15 +511,21 @@ class PlayActivity : AppCompatActivity() {
         // 进度条只对点播展示;直播没有固定时长,不显示。
         if (isLive) {
             progressView?.visibility = View.GONE
+            timeView?.visibility = View.GONE
         } else {
             val duration = videoView?.duration ?: 0L
             val position = videoView?.currentPosition ?: 0L
+            val show = controller?.visibility == View.VISIBLE
+            progressView?.visibility = if (show) View.VISIBLE else View.GONE
+            timeView?.visibility = progressView?.visibility ?: View.GONE
             if (duration > 0) {
-                progressView?.visibility = if (controller?.visibility == View.VISIBLE) View.VISIBLE else View.GONE
-                progressView?.max = duration.toInt().coerceAtLeast(1)
-                progressView?.progress = position.toInt().coerceIn(0, duration.toInt())
+                progressView?.max = 1000
+                progressView?.progress = ((position * 1000L) / duration).toInt().coerceIn(0, 1000)
+                timeView?.text = "${formatTime(position)} / ${formatTime(duration)}"
             } else {
-                progressView?.visibility = View.GONE
+                // 流尚未就绪:保持进度条占位,时间显示占位符避免布局跳动。
+                progressView?.progress = 0
+                timeView?.text = "--:-- / --:--"
             }
         }
         if (!screenDisplay) {
@@ -491,6 +547,16 @@ class PlayActivity : AppCompatActivity() {
         val pos = videoView?.currentPosition ?: 0L
         danmakuView?.setMediaPosition(pos)
         subtitleView?.update(pos)
+    }
+
+    /** 毫秒 -> "HH:MM:SS" 或 "MM:SS"。 */
+    private fun formatTime(ms: Long): String {
+        val total = ms / 1000
+        val h = total / 3600
+        val m = (total % 3600) / 60
+        val s = total % 60
+        return if (h > 0) String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, s)
+        else String.format(java.util.Locale.US, "%02d:%02d", m, s)
     }
 
     /** 播放速度展示:IJK/EXO 返回的 getSpeed 单位与设置一致,统一格式化为 x 倍。 */
@@ -919,6 +985,7 @@ class PlayActivity : AppCompatActivity() {
         danmakuView?.stop()
         danmakuView = null
         progressView = null
+        timeView = null
         videoView?.release()
         videoView = null
         super.onDestroy()
