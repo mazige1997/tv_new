@@ -3578,3 +3578,7 @@ page {
 .app-root .detail__lang { margin-left: 0; }
 /* 图标行/选集区也相应贴左 */
 .app-root.form-mobile.screen-narrow .detail-content { padding-left: 10px; padding-right: 10px; }
+
+/* 标题区再下移:加大与视频区的留白(18→34px) */
+.app-root.form-mobile.screen-narrow .detail-hero .detail__banner { padding-top: 34px; }
+.app-root.form-tv .detail-hero .detail__banner { padding-top: 40px; }
