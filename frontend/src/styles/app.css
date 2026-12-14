@@ -3541,3 +3541,16 @@ page {
   padding: 12px 14px 6px;
 }
 .app-root.form-mobile.screen-narrow .detail__title { font-size: 20px; line-height: 26px; }
+
+/* 恢复图标文字标签(收藏/分享等),首个改"剧集"避免与下方"选集"重复 */
+.app-root .detail-icon-action__label { display: flex; }
+.app-root.form-mobile.screen-narrow .detail-icon-action__label {
+  display: flex;
+  color: #cbd5e1;
+  font-size: 12px;
+  margin-top: 6px;
+  text-align: center;
+}
+.app-root.theme-light .detail-icon-action__label { color: #475569; }
+.app-root.form-mobile.screen-narrow .detail-icon-action { height: 76px; }
+.app-root.form-mobile.screen-narrow .detail-icon-action__icon { margin-bottom: 0; }

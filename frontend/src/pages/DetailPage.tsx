@@ -279,18 +279,22 @@ export function DetailPage(props: DetailPageProps) {
           if (el?.invoke) { try { el.invoke({ method: 'scrollIntoView' }); } catch { /* noop */ } }
         }}>
           <view className="detail-icon-action__icon detail-icon-action__icon--ep"><text className="detail-icon-action__glyph">☰</text></view>
+          <text className="detail-icon-action__label">剧集</text>
         </TvFocusable>
         <TvFocusable className="detail-icon-action" onTap={openSources}>
           <view className="detail-icon-action__icon detail-icon-action__icon--source"><text className="detail-icon-action__glyph">⇄</text></view>
+          <text className="detail-icon-action__label">换源</text>
         </TvFocusable>
         <TvFocusable className="detail-icon-action" onTap={toggleFavorite}>
           <view className="detail-icon-action__icon detail-icon-action__icon--fav"><text className="detail-icon-action__glyph">{favorite ? '★' : '☆'}</text></view>
+          <text className="detail-icon-action__label">{favorite ? '已收藏' : '收藏'}</text>
         </TvFocusable>
         <TvFocusable className="detail-icon-action" onTap={() => {
           nativeCore.copyText(line?.episodes[0]?.url ?? item.playUrl ?? '');
           nativeCore.showToast('播放地址已复制');
         }}>
           <view className="detail-icon-action__icon detail-icon-action__icon--share"><text className="detail-icon-action__glyph">↗</text></view>
+          <text className="detail-icon-action__label">分享</text>
         </TvFocusable>
       </view>
 
