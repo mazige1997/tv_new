@@ -687,37 +687,46 @@ export function SettingsPage(props: SettingsPageProps) {
         {/* 功能宫格:3 列高频入口,点击打开对应设置弹层或子页 */}
         <view className="me-grid">
           <TvFocusable className="me-grid__cell" onTap={() => setSheet('player')}>
-            <text className="me-grid__glyph">▷</text><text className="me-grid__label">播放器</text>
+            <view className="me-grid__icon me-grid__icon--player"><text className="me-grid__glyph">▶</text></view>
+            <text className="me-grid__label">播放器</text>
           </TvFocusable>
           <TvFocusable className="me-grid__cell" onTap={() => setSheet('theme')}>
-            <text className="me-grid__glyph">◐</text><text className="me-grid__label">主题</text>
+            <view className="me-grid__icon me-grid__icon--theme"><text className="me-grid__glyph">◐</text></view>
+            <text className="me-grid__label">主题</text>
           </TvFocusable>
           <TvFocusable className="me-grid__cell" onTap={() => setSheet('wallpaper')}>
-            <text className="me-grid__glyph">▧</text><text className="me-grid__label">壁纸</text>
+            <view className="me-grid__icon me-grid__icon--wallpaper"><text className="me-grid__glyph">▧</text></view>
+            <text className="me-grid__label">壁纸</text>
           </TvFocusable>
           <TvFocusable className="me-grid__cell" onTap={() => setSheet('speed')}>
-            <text className="me-grid__glyph">⏩</text><text className="me-grid__label">倍速</text>
+            <view className="me-grid__icon me-grid__icon--speed"><text className="me-grid__glyph">»</text></view>
+            <text className="me-grid__label">倍速</text>
           </TvFocusable>
           <TvFocusable className="me-grid__cell" onTap={() => setSheet('danmuApi')}>
-            <text className="me-grid__glyph">✤</text><text className="me-grid__label">弹幕</text>
+            <view className="me-grid__icon me-grid__icon--danmu"><text className="me-grid__glyph">✤</text></view>
+            <text className="me-grid__label">弹幕</text>
           </TvFocusable>
           <TvFocusable className="me-grid__cell" onTap={() => setSheet('epg')}>
-            <text className="me-grid__glyph">▦</text><text className="me-grid__label">节目单</text>
+            <view className="me-grid__icon me-grid__icon--epg"><text className="me-grid__glyph">▤</text></view>
+            <text className="me-grid__label">节目单</text>
           </TvFocusable>
           <TvFocusable className="me-grid__cell" onTap={() => {
             setSheetText(nativeCore.exportData());
             setSheet('backup');
           }}>
-            <text className="me-grid__glyph">⇅</text><text className="me-grid__label">备份恢复</text>
+            <view className="me-grid__icon me-grid__icon--backup"><text className="me-grid__glyph">⇅</text></view>
+            <text className="me-grid__label">备份恢复</text>
           </TvFocusable>
           <TvFocusable className="me-grid__cell" onTap={() => {
             setSheetText(nativeCore.getLogContent() || '（暂无日志内容）');
             setSheet('logView');
           }}>
-            <text className="me-grid__glyph">☰</text><text className="me-grid__label">诊断日志</text>
+            <view className="me-grid__icon me-grid__icon--log"><text className="me-grid__glyph">☰</text></view>
+            <text className="me-grid__label">诊断日志</text>
           </TvFocusable>
           <TvFocusable className="me-grid__cell" onTap={() => setSheet('about')}>
-            <text className="me-grid__glyph">ⓘ</text><text className="me-grid__label">关于</text>
+            <view className="me-grid__icon me-grid__icon--about"><text className="me-grid__glyph">ⓘ</text></view>
+            <text className="me-grid__label">关于</text>
           </TvFocusable>
         </view>
       </view>

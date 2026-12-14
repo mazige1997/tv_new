@@ -1202,14 +1202,28 @@ page {
 /* 搜索栏在手机/TV 都保持横排:输入框自适应 + 按钮固定宽度,
    不再竖排,避免搜索按钮被拉成占满整行的巨大色块。 */
 
+/* 手机设置项统一横排(label 左 / value 右),与弹层内排版一致,消除两种排版混用。
+   此前 form-mobile 全局设 column,导致主列表竖排、弹层横排,同屏观感割裂。 */
 .app-root.form-mobile .setting-row {
-  flex-direction: column;
-  align-items: stretch;
+  flex-direction: row;
+  align-items: center;
+  min-height: 56px;
 }
 
 .app-root.form-mobile .setting-label {
   width: auto;
-  margin-bottom: 6px;
+  flex: 1;
+  margin-bottom: 0;
+  margin-right: 10px;
+}
+
+/* 值右对齐、单行截断,长地址(直播源)不撑破卡片 */
+.app-root.form-mobile .setting-value {
+  max-width: 55%;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .app-root.form-mobile .setting-input {
@@ -3053,3 +3067,40 @@ page {
 .app-root.form-mobile.screen-narrow .sheet-action__text { font-size: 14px; }
 /* 旧的 save-button 已弃用(保留规则防止其它残留引用异常) */
 .settings-sheet .save-button { display: none; }
+
+/* ============================================================
+ * 设置宫格图标精致化:统一彩色圆形底 + 白色符号(和顶部快捷入口一致)
+ * 解决原几何线条/彩色emoji混用、风格粗糙突兀 (2026-12-14)
+ * ============================================================ */
+.me-grid__icon {
+  display: flex;
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.me-grid__glyph {
+  color: #ffffff;
+  font-size: 22px;
+  text-align: center;
+  font-weight: bold;
+}
+/* 九个图标各自配色,色系统一为柔和的品牌色 */
+.me-grid__icon--player    { background-color: #3b82f6; }
+.me-grid__icon--theme     { background-color: #8b5cf6; }
+.me-grid__icon--wallpaper { background-color: #ec4899; }
+.me-grid__icon--speed     { background-color: #f59e0b; }
+.me-grid__icon--danmu     { background-color: #14b8a6; }
+.me-grid__icon--epg       { background-color: #0ea5e9; }
+.me-grid__icon--backup    { background-color: #22c55e; }
+.me-grid__icon--log       { background-color: #64748b; }
+.me-grid__icon--about     { background-color: #6366f1; }
+.app-root.form-mobile.screen-narrow .me-grid__icon { width: 42px; height: 42px; border-radius: 21px; }
+.app-root.form-mobile.screen-narrow .me-grid__glyph { font-size: 20px; }
+/* 宫格 cell 需要更高容纳圆形图标 */
+.app-root.form-mobile.screen-narrow .me-grid__cell { height: 84px; }
+.app-root.form-tv .me-grid__icon { width: 60px; height: 60px; border-radius: 30px; }
+.app-root.form-tv .me-grid__glyph { font-size: 30px; }
+.app-root.form-tv .me-grid__cell { height: 110px; }
