@@ -3017,3 +3017,39 @@ page {
 }
 .app-root.theme-light .settings-sheet .setting-label { color: #1f2937; }
 .app-root.theme-light .settings-sheet .setting-value { color: #2563eb; }
+
+/* ============================================================
+ * 弹窗底部操作区精调:主操作 + 关闭等宽并排、同款按钮 (2026-12-14)
+ * 解决"蓝色通栏保存 + 灰色SettingRow关闭"上下排列、样式不协调。
+ * ============================================================ */
+.sheet-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  margin-top: 16px;
+}
+.sheet-action {
+  display: flex;
+  flex: 1;
+  height: 46px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  margin-right: 10px;
+}
+.sheet-action:last-child { margin-right: 0; }
+.sheet-action--primary { background-color: #2563eb; }
+.sheet-action--close { background-color: #334155; }
+.sheet-action__text { font-size: 15px; font-weight: bold; text-align: center; }
+.sheet-action__text--primary { color: #ffffff; }
+.sheet-action__text--close { color: #e2e8f0; }
+/* 浅色主题:主按钮优酷蓝、次按钮浅灰,同高同圆角 */
+.app-root.theme-light .sheet-action--primary { background-color: #2563eb; }
+.app-root.theme-light .sheet-action--close { background-color: #e8edf5; }
+.app-root.theme-light .sheet-action__text--close { color: #475569; }
+/* 窄屏略收紧 */
+.app-root.form-mobile.screen-narrow .sheet-action { height: 44px; }
+.app-root.form-mobile.screen-narrow .sheet-action__text { font-size: 14px; }
+/* 旧的 save-button 已弃用(保留规则防止其它残留引用异常) */
+.settings-sheet .save-button { display: none; }

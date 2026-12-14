@@ -114,6 +114,26 @@ function SettingRow(props: SettingRowProps) {
   );
 }
 
+/** 弹窗底部操作区:主操作 + 关闭等宽并排、同款按钮,消除"蓝通栏+灰行"的突兀落差。 */
+function SheetActions(props: {
+  primaryLabel?: string;
+  onPrimary?: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <view className="sheet-actions">
+      {props.onPrimary ? (
+        <TvFocusable className="sheet-action sheet-action--primary" onTap={props.onPrimary}>
+          <text className="sheet-action__text sheet-action__text--primary">{props.primaryLabel ?? '保存'}</text>
+        </TvFocusable>
+      ) : null}
+      <TvFocusable className="sheet-action sheet-action--close" onTap={props.onClose}>
+        <text className="sheet-action__text sheet-action__text--close">关闭</text>
+      </TvFocusable>
+    </view>
+  );
+}
+
 /** 布尔开关行:点击即切换并落盘。 */
 function SwitchRow(props: {
   label: string;
@@ -221,10 +241,7 @@ export function SettingsPage(props: SettingsPageProps) {
             default-value={apiDraft}
             bindinput={(e: any) => setApiDraft(e.detail?.value ?? '')}
           />
-          <TvFocusable className="save-button" onTap={saveApi}>
-            <text className="save-button__text">保存并重载</text>
-          </TvFocusable>
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions primaryLabel="保存并重载" onPrimary={saveApi} onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -237,10 +254,7 @@ export function SettingsPage(props: SettingsPageProps) {
             default-value={liveDraft}
             bindinput={(e: any) => setLiveDraft(e.detail?.value ?? '')}
           />
-          <TvFocusable className="save-button" onTap={saveLive}>
-            <text className="save-button__text">保存</text>
-          </TvFocusable>
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions primaryLabel="保存" onPrimary={saveLive} onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -251,7 +265,7 @@ export function SettingsPage(props: SettingsPageProps) {
             <SettingRow key={url} label={url} value="使用" onTap={() => chooseHistory(url)} />
           ))}
           {(draft.apiHistory ?? []).length === 0 ? <text className="empty-hint">暂无历史</text> : null}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -275,7 +289,7 @@ export function SettingsPage(props: SettingsPageProps) {
             ))}
           </list>
           {props.sites.length === 0 ? <text className="empty-hint">请先设置配置地址</text> : null}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -290,7 +304,7 @@ export function SettingsPage(props: SettingsPageProps) {
               onTap={() => { patch('player', option.value); setSheet(null); }}
             />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -305,7 +319,7 @@ export function SettingsPage(props: SettingsPageProps) {
               onTap={() => { patch('theme', option.value); setSheet(null); }}
             />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -320,7 +334,7 @@ export function SettingsPage(props: SettingsPageProps) {
               onTap={() => { patch('homeRec', option.value); setSheet(null); }}
             />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -335,7 +349,7 @@ export function SettingsPage(props: SettingsPageProps) {
               onTap={() => { patch('scale', index); setSheet(null); }}
             />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -350,7 +364,7 @@ export function SettingsPage(props: SettingsPageProps) {
               onTap={() => { patch('configRefreshMode', option.value); setSheet(null); }}
             />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -365,7 +379,7 @@ export function SettingsPage(props: SettingsPageProps) {
               onTap={() => { patch('configRefreshHours', h); setSheet(null); }}
             />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -380,7 +394,7 @@ export function SettingsPage(props: SettingsPageProps) {
               onTap={() => { patch('historyNum', option.value); setSheet(null); }}
             />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -389,7 +403,7 @@ export function SettingsPage(props: SettingsPageProps) {
           <text className="settings-sheet__title">搜索展示</text>
           <SettingRow label="文字列表" value={!draft.searchThumb ? '当前' : ''} onTap={() => { patch('searchThumb', false); setSheet(null); }} />
           <SettingRow label="缩略图" value={draft.searchThumb ? '当前' : ''} onTap={() => { patch('searchThumb', true); setSheet(null); }} />
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -400,7 +414,7 @@ export function SettingsPage(props: SettingsPageProps) {
             <SettingRow key={s} label={`${s.toFixed(2)}x`} value={(draft.speed ?? 1) === s ? '当前' : ''}
               onTap={() => { patch('speed', s); setSheet(null); }} />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -412,7 +426,7 @@ export function SettingsPage(props: SettingsPageProps) {
               value={(sheet === 'introSkip' ? (draft.introSkip ?? 0) : (draft.outroSkip ?? 0)) === sec ? '当前' : ''}
               onTap={() => { patch(sheet === 'introSkip' ? 'introSkip' : 'outroSkip', sec); setSheet(null); }} />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -425,7 +439,7 @@ export function SettingsPage(props: SettingsPageProps) {
             <SettingRow key={w} label={`方案 ${w}`} value={wallpaperLabel === `方案${w}` ? '当前' : ''}
               onTap={() => { patch('wallpaper', w); setSheet(null); }} />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -434,7 +448,7 @@ export function SettingsPage(props: SettingsPageProps) {
           <text className="settings-sheet__title">诊断日志(末 16KB)</text>
           <text className="settings-sheet__log">{sheetText}</text>
           <SettingRow label="复制日志" value="" onTap={() => nativeCore.copyText(sheetText)} />
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -456,7 +470,7 @@ export function SettingsPage(props: SettingsPageProps) {
             nativeCore.showToast(ok ? '恢复成功' : '恢复失败');
             if (ok) setSheet(null);
           }} />
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -471,7 +485,7 @@ export function SettingsPage(props: SettingsPageProps) {
               onTap={() => { patch('ijkCodec', option.value); setSheet(null); }}
             />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -486,7 +500,7 @@ export function SettingsPage(props: SettingsPageProps) {
               onTap={() => { patch('renderType', option.value); setSheet(null); }}
             />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -506,7 +520,7 @@ export function SettingsPage(props: SettingsPageProps) {
               }}
             />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -524,7 +538,7 @@ export function SettingsPage(props: SettingsPageProps) {
           {(draft.apiHistory ?? []).length === 0 ? (
             <text className="empty-hint">请先在"配置地址"里保存多个订阅地址</text>
           ) : null}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -552,7 +566,7 @@ export function SettingsPage(props: SettingsPageProps) {
           <SettingRow label="保存" value="" onTap={() => {
             patch('epgUrl', epgDraft.trim()); setSheet(null);
           }} />
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -572,7 +586,7 @@ export function SettingsPage(props: SettingsPageProps) {
           <SettingRow label="保存" value="" onTap={() => {
             patch('danmuApi', danmuApiDraft.trim()); setSheet(null);
           }} />
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -594,7 +608,7 @@ export function SettingsPage(props: SettingsPageProps) {
             <SettingRow key={`p${v}`} label={`${v}%`} value={(draft.danmuSpeed ?? 100) === v ? '当前' : ''}
               onTap={() => { patch('danmuSpeed', v); setSheet(null); }} />
           ))}
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -605,7 +619,7 @@ export function SettingsPage(props: SettingsPageProps) {
           <text className="settings-sheet__text">UI: ReactLynx / 核心: Rust / 播放器: DKPlayer</text>
           <SettingRow label="未迁移功能清单" value="查看" onTap={() => setSheet('unmigrated')} />
           <SettingRow label="检查更新" value="GitHub Releases" onTap={() => nativeCore.openExternalUrl('https://github.com/mazige1997/tv_new/releases')} />
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -620,7 +634,7 @@ export function SettingsPage(props: SettingsPageProps) {
           <text className="settings-sheet__text">· 外挂字幕:SRT/ASS/VTT 解析 + 自绘字幕层</text>
           <text className="settings-sheet__text">· 重置壁纸为默认方案</text>
           <text className="settings-sheet__text">更早已迁移:倍速/屏显/锁屏/片头片尾/去广告/日志落盘/数据备份恢复/历史合并/壁纸/搜索展示/首页多行/IJK解码/渲染方式/安全DNS/边下边播/内置字幕/线路选择。</text>
-          <SettingRow label="关闭" value="" onTap={() => setSheet(null)} />
+          <SheetActions onClose={() => setSheet(null)} />
         </view>
       ) : null}
 
@@ -710,14 +724,12 @@ export function SettingsPage(props: SettingsPageProps) {
 
       {/* ============ 普通设置 ============ */}
       <text className="settings-group-title">配置</text>
-      <SettingRow label="配置地址" value={draft.apiUrl || '未设置'} onTap={() => setSheet('api')} />
+      {/* 配置地址/首页站源/播放器/倍速/主题/壁纸/弹幕地址/节目单等高频项
+          已提升为上方「个人中心」快捷入口与宫格,这里不再重复列出,每一项只保留一个入口。 */}
       <SettingRow label="配置历史" value={`${(draft.apiHistory ?? []).length} 条`} onTap={() => setSheet('history')} />
-      <SettingRow label="首页站源" value={props.sites.find((s) => s.key === props.currentSite)?.name || '未选择'} onTap={() => setSheet('site')} />
       <SettingRow label="直播源" value={draft.liveUrl || DEFAULT_LIVE_URL} onTap={() => setSheet('live')} />
-      <SettingRow label="EPG节目单" value={draft.epgUrl ? '已设置' : '未设置'} onTap={() => setSheet('epg')} />
 
       <text className="settings-group-title">播放</text>
-      <SettingRow label="播放器" value={playerLabel} onTap={() => setSheet('player')} />
       <SwitchRow
         label="去广告"
         on={draft.purify === true}
@@ -728,7 +740,6 @@ export function SettingsPage(props: SettingsPageProps) {
         on={draft.autoSwitch !== false}
         onTap={() => persist({ ...draft, autoSwitch: draft.autoSwitch === false })}
       />
-      <SettingRow label="播放倍速" value={`${(draft.speed ?? 1).toFixed(2)}x`} onTap={() => setSheet('speed')} />
       <SwitchRow
         label="屏显(网速/分辨率/时间)"
         on={draft.screenDisplay === true}
@@ -738,20 +749,17 @@ export function SettingsPage(props: SettingsPageProps) {
       <SettingRow label="片尾跳过" value={draft.outroSkip ? `${draft.outroSkip} 秒` : '关闭'} onTap={() => setSheet('outroSkip')} />
 
       <text className="settings-group-title">界面与弹幕</text>
-      <SettingRow label="主题模式" value={themeLabel} onTap={() => setSheet('theme')} />
       <SettingRow label="首页推荐" value={homeRecLabel} onTap={() => setSheet('homeRec')} />
       <SwitchRow
         label="首页多行"
         on={draft.homeMultiRow === true}
         onTap={() => patch('homeMultiRow', draft.homeMultiRow !== true)}
       />
-      <SettingRow label="壁纸" value={wallpaperLabel} onTap={() => setSheet('wallpaper')} />
       <SwitchRow
-        label="弹幕"
+        label="弹幕开关"
         on={draft.danmuOpen === true}
         onTap={() => patch('danmuOpen', draft.danmuOpen !== true)}
       />
-      <SettingRow label="弹幕地址" value={draft.danmuApi || '内置接口'} onTap={() => setSheet('danmuApi')} />
 
       <text className="settings-group-title">更多</text>
       <SettingRow label="进阶设置" value="更多选项" onTap={() => setAdvanced(!advanced)} />
