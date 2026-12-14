@@ -233,9 +233,29 @@ export function SearchPage(props: SearchPageProps) {
     </view>
   );
 
-  // 未搜索首屏的推荐区:搜索发现 + 历史/猜词/分词折叠组。
+  // 未搜索首屏的推荐区:热搜榜(优酷式带序号) + 历史/猜词/分词折叠组。
   const discoverPanel = (
     <view className="search-discover">
+      {/* 优酷式热搜榜:带 01/02/03 序号 + 热度标记,点击即搜 */}
+      <view className="hot-rank">
+        <view className="hot-rank__head">
+          <text className="hot-rank__title">热搜榜</text>
+          <text className="hot-rank__more">实时热点 ›</text>
+        </view>
+        {DISCOVER_WORDS.slice(0, 6).map((w, i) => (
+          <TvFocusable
+            key={`hot-${w}`}
+            className="hot-rank__row"
+            onTap={() => searchWord(w)}
+          >
+            <text className={`hot-rank__no ${i < 3 ? 'hot-rank__no--top' : ''}`}>
+              {String(i + 1).padStart(2, '0')}
+            </text>
+            <text className="hot-rank__word" text-maxline="1">{w}</text>
+            {i < 2 ? <text className="hot-rank__tag">热</text> : null}
+          </TvFocusable>
+        ))}
+      </view>
       <WordCloud
         label="搜索发现"
         words={DISCOVER_WORDS}

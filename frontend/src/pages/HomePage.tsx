@@ -43,6 +43,9 @@ export function HomePage(props: HomePageProps) {
   const [page, setPage] = useState(1);
   const [maxPage, setMaxPage] = useState(1);
   const [loading, setLoading] = useState(false);
+  // "换一换":把推荐列表循环移位,让不同片子上到首屏(对齐优酷首页"换一换")。
+  // 不改数据源、不发网络请求,纯前端轮转,热重载即时可见。
+  const [recOffset, setRecOffset] = useState(0);
 
   // 站点切换:才重置选中分类与内容(这是用户主动切换,应回到推荐)。
   // 注意不要把 homeRaw 放进依赖:App.applyHome 的重试会多次写 homeRaw,
@@ -82,7 +85,10 @@ export function HomePage(props: HomePageProps) {
 
   const isRecommend = activeCat === '__rec__';
   // 推荐区优先用 props.items;薄壳站无 home list 时回退到首个分类内容(catItems)。
-  const recItems = props.items.length > 0 ? props.items : catItems;
+  const rawRec = props.items.length > 0 ? props.items : catItems;
+  // 换一换:每次前进 3 部,循环轮转;focus 优先(用户选中卡片时 hero 跟随焦点)。
+  const shift = rawRec.length > 0 ? recOffset % rawRec.length : 0;
+  const recItems = shift > 0 ? rawRec.slice(shift).concat(rawRec.slice(0, shift)) : rawRec;
   const hero = isRecommend ? (focused ?? recItems[0]) : (focused ?? catItems[0]);
 
   // 分类加载:与 App.applyHome 一致带懒加载重试。切换站点后 spider 可能尚未就绪,
@@ -228,11 +234,18 @@ export function HomePage(props: HomePageProps) {
       ) : null}
 
       <view className={props.multiRow ? 'media-row media-row--multi' : 'media-row'}>
-        <text className="section-title">
-          {isRecommend
-            ? '为你推荐'
-            : categories.find((c) => c.id === activeCat)?.name ?? '分类'}
-        </text>
+        <view className="section-head">
+          <text className="section-title">
+            {isRecommend
+              ? '今日给您的专属推荐'
+              : categories.find((c) => c.id === activeCat)?.name ?? '分类'}
+          </text>
+          {isRecommend && rawRec.length > 3 ? (
+            <TvFocusable className="section-refresh" onTap={() => setRecOffset((n) => n + 3)}>
+              <text className="section-refresh__text">换一换 ↻</text>
+            </TvFocusable>
+          ) : null}
+        </view>
         <view className="media-row__list">
           {gridItems.map((item) => (
             <MediaCard

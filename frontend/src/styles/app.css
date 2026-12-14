@@ -2187,3 +2187,289 @@ page {
   margin-right: 12px;
   padding: 10px 6px;
 }
+
+/* ============================================================
+ * 优酷风格 · 手机版 UI 重塑(2026-12-14)
+ * 参考 /cankao 四张优酷截图:白底、文字频道Tab(选中加粗+下划线)、
+ * 大Banner圆角、section 标题+换一换、3列竖版海报带角标。
+ * 只作用 form-mobile.screen-narrow,不改大屏 TV 已验证布局。
+ * ============================================================ */
+
+/* --- 频道 Tab:去掉胶囊底色,改文字选中加粗 + 底部指示条(优酷顶部频道样式) --- */
+.app-root.form-mobile.screen-narrow .category-bar {
+  padding-bottom: 0;
+  margin-bottom: 14px;
+  border-bottom-width: 1px;
+  border-bottom-color: #e8ecf2;
+  border-bottom-style: solid;
+}
+.app-root.form-mobile.screen-narrow .category-chip {
+  background-color: transparent;
+  padding: 10px 14px 12px;
+  min-width: 0;
+  margin-right: 20px;
+  border-radius: 0;
+}
+.app-root.form-mobile.screen-narrow .category-chip:last-child {
+  margin-right: 20px;
+}
+.app-root.form-mobile.screen-narrow .category-chip__text {
+  color: #6b7280;
+  font-size: 17px;
+}
+.app-root.form-mobile.screen-narrow .category-chip--active .category-chip__text {
+  color: #111827;
+  font-weight: bold;
+}
+/* 选中指示条:绝对定位在 chip 底部,优酷式短蓝条 */
+.app-root.form-mobile.screen-narrow .category-chip--active {
+  border-bottom-width: 3px;
+  border-bottom-color: #2563eb;
+  border-bottom-style: solid;
+}
+
+/* --- section 标题行:左标题 + 右"换一换"(优酷"今日给您的专属推荐") --- */
+.section-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.section-head .section-title {
+  margin-bottom: 0;
+}
+.section-refresh {
+  padding: 4px 8px;
+}
+.section-refresh__text {
+  color: #2563eb;
+  font-size: 14px;
+}
+
+/* --- 卡片角标:优酷左上角 VIP/独播 高对比彩色角标 --- */
+.app-root.form-mobile .media-card__badge {
+  top: 0;
+  left: 0;
+  padding: 3px 8px;
+  border-radius: 0 0 10px 0;
+  background-color: rgba(245, 158, 11, 0.95);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+/* 频道Tab文字色适配深色主题(默认):优酷白底黑字 -> 本项目深底用亮字,浅色主题保留优酷黑字。 */
+.app-root.form-mobile.screen-narrow .category-chip__text { color: #94a3b8; }
+.app-root.form-mobile.screen-narrow .category-chip--active .category-chip__text { color: #ffffff; }
+.app-root.theme-light.form-mobile.screen-narrow .category-chip__text { color: #6b7280; }
+.app-root.theme-light.form-mobile.screen-narrow .category-chip--active .category-chip__text { color: #111827; }
+
+/* ============================================================
+ * 优酷风格 · 搜索页热搜榜(2026-12-14)
+ * ============================================================ */
+.hot-rank {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: 22px;
+  padding: 4px 2px 2px;
+}
+.hot-rank__head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 10px;
+}
+.hot-rank__title {
+  color: #f8fafc;
+  font-size: 19px;
+  font-weight: bold;
+}
+.hot-rank__more {
+  color: #64748b;
+  font-size: 13px;
+}
+.hot-rank__row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  border-bottom-width: 1px;
+  border-bottom-color: #1e293b;
+  border-bottom-style: solid;
+}
+.hot-rank__no {
+  width: 34px;
+  color: #64748b;
+  font-size: 16px;
+  font-weight: bold;
+  margin-right: 12px;
+}
+.hot-rank__no--top {
+  color: #f43f5e;
+}
+.hot-rank__word {
+  flex: 1;
+  color: #e2e8f0;
+  font-size: 15px;
+}
+.hot-rank__tag {
+  color: #ffffff;
+  background-color: #f43f5e;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: 10px;
+}
+/* 浅色主题适配(优酷白底) */
+.app-root.theme-light .hot-rank__title { color: #111827; }
+.app-root.theme-light .hot-rank__word { color: #1f2937; }
+.app-root.theme-light .hot-rank__row { border-bottom-color: #e5e7eb; }
+
+/* ============================================================
+ * 优酷风格 · 详情页操作行/信息区(2026-12-14)
+ * ============================================================ */
+/* 次要操作 5 个铺成一行(优酷图标操作行范式),不再 3+2 换行浪费空间。 */
+.app-root.form-mobile.screen-narrow .detail__actions {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.app-root.form-mobile.screen-narrow .detail__actions .detail-action--primary {
+  grid-column: 1 / 6;
+}
+.app-root.form-mobile.screen-narrow .detail__actions .pill {
+  min-height: 46px;
+  padding: 6px 2px;
+}
+.app-root.form-mobile.screen-narrow .detail__actions .pill__text {
+  font-size: 13px;
+}
+/* 详情信息区文字提亮(避免半透明观感),标题居中对齐优酷详情头图感。 */
+.app-root.form-mobile.screen-narrow .detail__title {
+  color: #f8fafc;
+  text-align: center;
+  font-size: 20px;
+}
+.app-root.form-mobile.screen-narrow .detail__desc {
+  color: #cbd5e1;
+}
+
+/* ============================================================
+ * 优酷风格 · 浅色主题内容区完整覆盖(2026-12-14)
+ * 根因:theme-light 此前只改 nav/设置行,内容区仍用深色壁纸底,
+ *      导致深底+深字(section-title/hot-rank 等)几乎不可见。
+ *      当前设备为浅色主题,补全内容区白底 + 卡片浅灰 + 文字深色,
+ *      整体呈现优酷白底设计语言。深色主题(theme-dark)不受影响。
+ * ============================================================ */
+.app-root.theme-light .content,
+.app-root.theme-light .page-slot,
+.app-root.theme-light .page {
+  background-color: #f5f7fa;
+}
+.app-root.theme-light .hero {
+  background-color: #e8edf5;
+}
+/* 频道Tab分隔线在白底上用浅灰 */
+.app-root.theme-light .category-bar {
+  border-bottom-color: #e5e7eb;
+}
+/* 换一换链接在白底上用优酷蓝 */
+.app-root.theme-light .section-refresh__text {
+  color: #2563eb;
+}
+/* 卡片:白底浅边 + 深色标题,海报圆角 */
+.app-root.theme-light .media-card {
+  background-color: #ffffff;
+}
+.app-root.theme-light .media-card__meta {
+  background-color: #ffffff;
+}
+.app-root.theme-light .media-card__title {
+  color: #1f2937;
+}
+.app-root.theme-light .media-card__sub {
+  color: #6b7280;
+}
+/* 详情页操作按钮:浅色主题下用浅灰底深字 */
+.app-root.theme-light .detail__actions .pill {
+  background-color: #ffffff;
+}
+.app-root.theme-light .detail__actions .pill__text {
+  color: #1f2937;
+}
+.app-root.theme-light .detail__desc {
+  color: #4b5563;
+}
+.app-root.theme-light .detail-section-title {
+  color: #2563eb;
+}
+/* 线路/选集 chip 浅色 */
+.app-root.theme-light .line-chip,
+.app-root.theme-light .episode-chip {
+  background-color: #ffffff;
+}
+.app-root.theme-light .line-chip__text,
+.app-root.theme-light .episode-chip__text {
+  color: #1f2937;
+}
+.app-root.theme-light .line-chip--active {
+  background-color: #2563eb;
+}
+.app-root.theme-light .line-chip--active .line-chip__text {
+  color: #ffffff;
+}
+/* 详情主播放按钮保持蓝色(不变) */
+
+/* 浅色主题:搜索源折叠条 + 词云 chip 改浅色(消除深蓝残留) */
+.app-root.theme-light .search-source__toggle {
+  background-color: #e8edf5;
+}
+.app-root.theme-light .search-source__label,
+.app-root.theme-light .search-source__arrow {
+  color: #6b7280;
+}
+.app-root.theme-light .search-source__current {
+  color: #1f2937;
+}
+.app-root.theme-light .word-chip--guess {
+  background-color: #e8f0fe;
+}
+.app-root.theme-light .word-chip--history {
+  background-color: #eef2f7;
+}
+.app-root.theme-light .word-chip--words {
+  background-color: #eef2f7;
+}
+.app-root.theme-light .word-chip__text {
+  color: #374151;
+}
+.app-root.theme-light .word-cloud {
+  border-top-color: #e5e7eb;
+}
+.app-root.theme-light .word-chip--clear {
+  background-color: #fee2e2;
+}
+.app-root.theme-light .search-hint,
+.app-root.theme-light .empty-hint {
+  color: #6b7280;
+}
+
+/* 修正:form-mobile.screen-narrow 曾把详情标题写死白色,浅色主题下白底看不见。 */
+.app-root.theme-light.form-mobile.screen-narrow .detail__title {
+  color: #111827;
+}
+.app-root.theme-light.form-mobile.screen-narrow .detail__desc {
+  color: #4b5563;
+}
+.app-root.theme-light .detail__meta,
+.app-root.theme-light .detail__meta-inline {
+  color: #6b7280;
+}
+.app-root.theme-light .detail__desc-toggle {
+  color: #2563eb;
+}
