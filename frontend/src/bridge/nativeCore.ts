@@ -242,6 +242,11 @@ export const nativeCore = {
     }
   },
 
+  /** 已消费系统返回键,阻止原生退出到桌面。 */
+  consumeSystemBack(): void {
+    callVoid('consumeSystemBack');
+  },
+
   // ---- 设置页工具与历史 ----
   getHistory(): MediaItem[] {
     return parseJson<MediaItem[]>(callString('getHistory'), []);

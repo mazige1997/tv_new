@@ -103,6 +103,23 @@ export function App() {
     nudgeRepaint();
   });
 
+  // 安卓系统返回键:原生发 systemBack 事件,前端按层级处理(详情→子页→主Tab→退出)。
+  // 只要消费了就通知原生 consumeSystemBack,阻止原生兜底 moveTaskToBack 回桌面。
+  useLynxGlobalEventListener('systemBack', () => {
+    nativeCore.consumeSystemBack();
+    if (detail) {
+      nativeCore.hideMiniPlayer();
+      setDetail(null);
+      nudgeRepaint();
+    } else if (!isMainTab(tab)) {
+      goBack();
+    } else if (tab !== 'home') {
+      goMain('home');
+    } else {
+      nativeCore.exitApp();
+    }
+  });
+
   useLynxGlobalEventListener('remoteConfigChanged', (key: string, value: string) => {
     if (!key) return;
     const next = nativeCore.getConfig();

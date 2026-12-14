@@ -156,8 +156,17 @@ class MainActivity : AppCompatActivity() {
             putExtra(PlayActivity.EXTRA_PARSE, "0")
             putExtra(PlayActivity.EXTRA_POSITION_MS, pos)
         }
-        p.hide()
+        // 起全屏 Activity,小窗只隐藏(保留播放器);PlayActivity 返回时 onResume 恢复。
+        p.hideForExpand()
         startActivity(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 从全屏 PlayActivity 返回:若小窗是"进全屏隐藏"状态,恢复显示并续播。
+        mainHandler.postDelayed({
+            if (miniPlayer?.hiddenForExpand() == true) miniPlayer?.restoreForReturn()
+        }, 150)
     }
 
     override fun onDestroy() {
@@ -183,11 +192,23 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        // 小窗显示时,返回键优先收起小窗;否则 TV 退出到桌面。
-        if (miniPlayer?.isBound == true && miniPlayer?.visibility == android.view.View.VISIBLE) {
-            hideMini()
-            return
-        }
-        moveTaskToBack(true)
+        // 返回键交给 Lynx 前端统一处理:详情→关详情、子页→返回、主页→退出。
+        // 前端若未监听(极少数情况),下面兜底:小窗可见则收起,否则退出到桌面。
+        LynxEventBus.emit("systemBack")
+        // 兜底延时:前端消费了 systemBack 会 setBackHandled(true),这里不动作。
+        mainHandler.postDelayed({
+            if (!backHandled) {
+                if (miniPlayer?.isBound == true && miniPlayer?.visibility == android.view.View.VISIBLE) {
+                    hideMini()
+                } else {
+                    moveTaskToBack(true)
+                }
+            }
+            backHandled = false
+        }, 120)
     }
+
+    /** 前端消费了 systemBack 事件后置位,阻止原生兜底退出。 */
+    fun markBackHandled() { backHandled = true }
+    private var backHandled = false
 }

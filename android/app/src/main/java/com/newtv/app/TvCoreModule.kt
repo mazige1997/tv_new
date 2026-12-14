@@ -729,6 +729,14 @@ class TvCoreModule(context: Context) : LynxModule(context) {
     @LynxMethod
     fun isMiniPlayerVisible(): Boolean = MainActivity.miniVisible()
 
+    /** 前端已消费系统返回键(阻止原生兜底退出到桌面)。 */
+    @LynxMethod
+    fun consumeSystemBack() {
+        com.lynx.tasm.utils.ContextUtils.getActivity(mContext)?.let { a ->
+            if (a is MainActivity) a.markBackHandled()
+        }
+    }
+
     @LynxMethod
     fun exitApp() {
         (com.lynx.tasm.utils.ContextUtils.getActivity(mContext))?.moveTaskToBack(true)

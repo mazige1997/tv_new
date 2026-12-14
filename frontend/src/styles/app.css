@@ -3554,3 +3554,12 @@ page {
 .app-root.theme-light .detail-icon-action__label { color: #475569; }
 .app-root.form-mobile.screen-narrow .detail-icon-action { height: 76px; }
 .app-root.form-mobile.screen-narrow .detail-icon-action__icon { margin-bottom: 0; }
+
+/* ============================================================
+ * 详情页布局:标题左对齐 + 简介胶囊紧挨标题 (2026-12-14)
+ * ============================================================ */
+.app-root .detail__title-row { justify-content: flex-start; }
+.app-root .detail__title { flex: 0 1 auto; margin-right: 12px; }
+.app-root .detail__lang { margin-left: 0; flex: 0 0 auto; }
+/* 标题左边距收紧:14 → 12 */
+.app-root.form-mobile.screen-narrow .detail-hero .detail__banner { padding-left: 12px; padding-right: 12px; }

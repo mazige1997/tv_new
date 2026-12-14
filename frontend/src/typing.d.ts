@@ -84,6 +84,7 @@ declare global {
       showMiniPlayer(url: string, headers: string, title: string): void;
       hideMiniPlayer(): void;
       isMiniPlayerVisible(): boolean;
+      consumeSystemBack(): void;
       /** 观看历史(JSON 数组字符串) */
       getHistory(): string | null;
       addHistory(itemJson: string): boolean;

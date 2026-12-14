@@ -120,6 +120,22 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
         videoView = null
     }
 
+    /** 进全屏时只隐藏(保留 VideoView/Surface),PlayActivity 返回后 restoreForReturn 恢复。 */
+    fun hideForExpand() {
+        videoView?.pause()
+        visibility = View.GONE
+    }
+
+    /** 全屏返回后恢复小窗显示并从暂停处续播。 */
+    fun restoreForReturn() {
+        if (boundUrl.isBlank() || videoView == null) return
+        visibility = View.VISIBLE
+        videoView?.start()
+    }
+
+    /** 当前是否是"进全屏导致的隐藏"(有绑定内容但 view 不可见)。 */
+    fun hiddenForExpand(): Boolean = boundUrl.isNotBlank() && visibility == View.GONE
+
     private fun parseHeaders(json: String): Map<String, String> {
         if (json.isBlank()) return emptyMap()
         return try {
