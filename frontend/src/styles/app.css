@@ -3184,3 +3184,14 @@ page {
 /* 补齐设置网格遗漏的图标配色 */
 .me-grid__icon--history { background-color: #3b82f6; }
 .me-grid__icon--api { background-color: #8b5cf6; }
+
+/* 继续观看:查看全部历史入口 */
+.me-continue__all {
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  margin-top: 6px;
+  border-radius: 8px;
+}
+.me-continue__all-text { color: #60a5fa; font-size: 13px; text-align: center; }
+.app-root.theme-light .me-continue__all-text { color: #2563eb; }

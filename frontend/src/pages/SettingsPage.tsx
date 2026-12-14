@@ -177,6 +177,8 @@ export function SettingsPage(props: SettingsPageProps) {
   const [liveDraft, setLiveDraft] = useState<string>(props.config.liveUrl ?? DEFAULT_LIVE_URL);
   const [savedHint, setSavedHint] = useState('');
   const [advanced, setAdvanced] = useState(false);
+  // 继续观看默认收起:只显示网格入口,点击才展开历史横滑。
+  const [continueOpen, setContinueOpen] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [sheetText, setSheetText] = useState('');
   const [importDraft, setImportDraft] = useState('');
@@ -683,13 +685,13 @@ export function SettingsPage(props: SettingsPageProps) {
           </TvFocusable>
         </view>
 
-        {/* 继续观看:横滑最近历史卡片 */}
-        {(props.historyItems ?? []).length > 0 ? (
+        {/* 继续观看:默认收起(宫格里一个入口),点击才展开横滑历史卡片 */}
+        {continueOpen && (props.historyItems ?? []).length > 0 ? (
           <view className="me-continue">
             <view className="me-continue__head">
               <text className="me-continue__title">继续观看</text>
-              <TvFocusable className="me-continue__more" onTap={() => props.onOpenSub?.('history')}>
-                <text className="me-continue__more-text">全部 ›</text>
+              <TvFocusable className="me-continue__more" onTap={() => setContinueOpen(false)}>
+                <text className="me-continue__more-text">收起 ▴</text>
               </TvFocusable>
             </view>
             <scroll-view className="me-continue__list" scroll-x="true">
@@ -701,11 +703,22 @@ export function SettingsPage(props: SettingsPageProps) {
                 </TvFocusable>
               ))}
             </scroll-view>
+            <TvFocusable className="me-continue__all" onTap={() => props.onOpenSub?.('history')}>
+              <text className="me-continue__all-text">查看全部历史 ›</text>
+            </TvFocusable>
           </view>
         ) : null}
 
         {/* 功能宫格:3 列高频入口,点击打开对应设置弹层或子页 */}
         <view className="me-grid">
+          {/* 继续观看入口:收起态显示,点击展开;有历史才显示 */}
+          {!continueOpen && (props.historyItems ?? []).length > 0 ? (
+            <TvFocusable className="me-grid__cell" onTap={() => setContinueOpen(true)}>
+              <view className="me-grid__icon me-grid__icon--history"><text className="me-grid__glyph">▶</text></view>
+              <text className="me-grid__label">继续观看</text>
+              <text className="me-grid__value">{props.historyItems!.length} 部</text>
+            </TvFocusable>
+          ) : null}
           <TvFocusable className="me-grid__cell" onTap={() => setSheet('player')}>
             <view className="me-grid__icon me-grid__icon--player"><text className="me-grid__glyph">▶</text></view>
             <text className="me-grid__label">播放器</text>
