@@ -96,6 +96,8 @@ export function DetailPage(props: DetailPageProps) {
   // 详情页顶部小窗自动播放(优酷式):详情就绪后解析首集直链,交给原生小窗自动起播。
   // 用 ref 防止重复触发(换源/重渲染),离开详情时隐藏小窗。
   const miniStartedRef = useRef('');
+  // 选集区锚点:图标操作行"选集"点击时滚动定位到这里。
+  const episodeAnchorRef = useRef<any>(null);
   useEffect(() => {
     const first = episodes[0];
     if (!first || !sourceKey) return;
@@ -237,50 +239,53 @@ export function DetailPage(props: DetailPageProps) {
 
   return (
     <view className="page detail-page">
-      {/* 顶部视频区:原生小窗播放器浮在此处自动播放,Lynx 侧只留等高透明占位,
-          不再放海报/播放按钮/文字,避免与小窗画面形成"双层"。 */}
+      {/* 顶部通栏视频区(对齐优酷详情参考图):原生 MiniPlayerView 浮在此处自动播放,
+          Lynx 只留等高透明占位。返回箭头由原生小窗左上角提供。 */}
       {line && line.episodes.length > 0 ? (
         <view className="detail-video-stage" />
       ) : null}
 
-      {/* 信息区:去掉海报,标题/元信息占满整行;简介按用户要求不显示。 */}
+      {/* 信息区(参考图):标题左对齐 + 语言/简介入口;元信息 chip 行;简介按要求不显示。 */}
       <view className="detail-hero">
         <view className="detail__banner">
           <view className="detail__info">
-            <text className="detail__title">{shown.title}</text>
-            <text className="detail__score-row">
-              {shown.score ? <text className="detail__score">{`★ ${shown.score}`}</text> : null}
-              <text className="detail__meta-inline">
-                {[shown.year, shown.category, shown.area].filter(Boolean).join(' · ')}
-              </text>
-            </text>
-            {shown.actor ? <text className="detail__meta" text-maxline="1">主演：{shown.actor}</text> : null}
-            {shown.director ? <text className="detail__meta" text-maxline="1">导演：{shown.director}</text> : null}
+            <view className="detail__title-row">
+              <text className="detail__title" text-maxline="1">{shown.title}</text>
+              <text className="detail__lang">普通话 ⌄</text>
+            </view>
+            <view className="detail__chips">
+              {shown.score ? <text className="detail__chip detail__chip--hot">🔥 {shown.score}</text> : null}
+              {shown.year ? <text className="detail__chip">{shown.year}</text> : null}
+              {shown.category ? <text className="detail__chip">{shown.category}</text> : null}
+              {shown.area ? <text className="detail__chip">{shown.area}</text> : null}
+            </view>
           </view>
         </view>
       </view>
 
-      {/* 操作区:播放主按钮突出,其余次要操作收成一行,与信息区视觉分离。 */}
+      {/* 图标操作行(参考图:选集/换源/收藏/分享四个线性图标,不用文字 pill)。 */}
       <view className="detail__actions">
-        {line && line.episodes.length > 0 ? (
-          <TvFocusable className="hero__play detail-action--primary" onTap={() => playEpisode(line.episodes[0].url, line.episodes[0].name)}>
-            <text className="hero__play-text" text-maxline="1">▶ 播放{line.episodes[0].name}</text>
-          </TvFocusable>
-        ) : null}
-        <TvFocusable className="pill" onTap={toggleFavorite}>
-          <text className="pill__text" text-maxline="1">{favorite ? '取消' : '收藏'}</text>
+        <TvFocusable className="detail-icon-action" onTap={() => {
+          const el = episodeAnchorRef.current;
+          if (el?.invoke) { try { el.invoke({ method: 'scrollIntoView' }); } catch { /* noop */ } }
+        }}>
+          <text className="detail-icon-action__glyph">☰</text>
+          <text className="detail-icon-action__label">选集</text>
         </TvFocusable>
-        <TvFocusable className="pill" onTap={openSources}>
-          <text className="pill__text" text-maxline="1">换源</text>
+        <TvFocusable className="detail-icon-action" onTap={openSources}>
+          <text className="detail-icon-action__glyph">⇄</text>
+          <text className="detail-icon-action__label">换源</text>
         </TvFocusable>
-        <TvFocusable className="pill" onTap={() => setReversed(!reversed)}>
-          <text className="pill__text" text-maxline="1">{reversed ? '正序' : '倒序'}</text>
+        <TvFocusable className="detail-icon-action" onTap={toggleFavorite}>
+          <text className="detail-icon-action__glyph">{favorite ? '★' : '☆'}</text>
+          <text className="detail-icon-action__label">{favorite ? '已收藏' : '收藏'}</text>
         </TvFocusable>
-        <TvFocusable className="pill" onTap={() => nativeCore.copyText(line?.episodes[0]?.url ?? item.playUrl ?? '')}>
-          <text className="pill__text" text-maxline="1">复制</text>
-        </TvFocusable>
-        <TvFocusable className="pill" onTap={props.onBack}>
-          <text className="pill__text" text-maxline="1">返回</text>
+        <TvFocusable className="detail-icon-action" onTap={() => {
+          nativeCore.copyText(line?.episodes[0]?.url ?? item.playUrl ?? '');
+          nativeCore.showToast('播放地址已复制');
+        }}>
+          <text className="detail-icon-action__glyph">↗</text>
+          <text className="detail-icon-action__label">分享</text>
         </TvFocusable>
       </view>
 
@@ -304,8 +309,13 @@ export function DetailPage(props: DetailPageProps) {
         ) : null}
 
         {episodes.length > 0 ? (
-          <view className="detail-episodes">
-            <text className="detail-section-title">选集（{episodes.length}）</text>
+          <view className="detail-episodes" ref={episodeAnchorRef}>
+            <view className="detail-episodes__head">
+              <text className="detail-section-title">选集（{episodes.length}）</text>
+              <TvFocusable className="detail-episodes__reverse" onTap={() => setReversed(!reversed)}>
+                <text className="detail-episodes__reverse-text">{reversed ? '正序 ⇅' : '倒序 ⇅'}</text>
+              </TvFocusable>
+            </view>
             {episodes.length > 60 ? (
               // 长剧集按每 50 集分组展示,对齐旧工程剧集分组(EpisodePickerDialog)。
               groupEpisodes(episodes, 50).map((group) => (

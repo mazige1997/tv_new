@@ -99,13 +99,15 @@ class MainActivity : AppCompatActivity() {
             )
         }
         val mini = MiniPlayerView(this).apply {
-            // 定位在详情页顶部视频区(对齐 Lynx 的 detail-video-stage):
-            // 宽度贴合内容区(屏宽 - 左右 padding)、16:9、顶部在状态栏之下。
-            val w = (resources.displayMetrics.widthPixels * 0.94f).toInt()
+            // 通栏 16:9 视频(对齐优酷详情页参考图):全宽、紧贴状态栏下方、无边距。
+            val w = resources.displayMetrics.widthPixels
             val h = (w * 9f / 16f).toInt()
             val lp = FrameLayout.LayoutParams(w, h)
             lp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
-            lp.setMargins(0, 90, 0, 0)
+            // 状态栏高度作为顶部偏移,让视频紧贴状态栏下边缘。
+            val statusBarRes = resources.getIdentifier("status_bar_height", "dimen", "android")
+            val statusBarH = if (statusBarRes > 0) resources.getDimensionPixelSize(statusBarRes) else 0
+            lp.setMargins(0, statusBarH, 0, 0)
             layoutParams = lp
         }.also { miniPlayer = it }
         container.addView(mini)
