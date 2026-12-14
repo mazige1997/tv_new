@@ -3104,3 +3104,38 @@ page {
 .app-root.form-tv .me-grid__icon { width: 60px; height: 60px; border-radius: 30px; }
 .app-root.form-tv .me-grid__glyph { font-size: 30px; }
 .app-root.form-tv .me-grid__cell { height: 110px; }
+
+/* ============================================================
+ * 设置网格单元:图标+名称+当前值,全设置页统一网格形态 (2026-12-14)
+ * ============================================================ */
+.me-grid__value {
+  color: #64748b;
+  font-size: 11px;
+  text-align: center;
+  margin-top: 3px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.app-root.theme-light .me-grid__value { color: #64748b; }
+.app-root.form-tv .me-grid__value { font-size: 15px; }
+/* 网格单元容纳三行(图标+名称+值) */
+.app-root.form-mobile.screen-narrow .me-grid__cell { height: 92px; }
+.app-root.form-tv .me-grid__cell { height: 118px; }
+/* 网格间分组标题留白 */
+.me-grid { margin-bottom: 6px; }
+
+/* 进阶/普通设置网格新增图标配色 */
+.me-grid__icon--live      { background-color: #ef4444; }
+.me-grid__icon--ad        { background-color: #f43f5e; }
+.me-grid__icon--line      { background-color: #3b82f6; }
+.me-grid__icon--screen    { background-color: #0ea5e9; }
+.me-grid__icon--intro     { background-color: #a855f7; }
+.me-grid__icon--outro     { background-color: #a855f7; }
+.me-grid__icon--grid      { background-color: #14b8a6; }
+.me-grid__icon--refresh   { background-color: #06b6d4; }
+.me-grid__icon--ijk       { background-color: #f59e0b; }
+.me-grid__icon--render    { background-color: #8b5cf6; }
+.me-grid__icon--dns       { background-color: #22c55e; }
+.me-grid__icon--subtitle  { background-color: #6366f1; }

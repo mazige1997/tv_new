@@ -114,6 +114,26 @@ function SettingRow(props: SettingRowProps) {
   );
 }
 
+/** 设置网格单元:彩色圆图标 + 名称 + 当前值,与顶部个人中心宫格同一视觉语言。
+ *  用于把设置页所有项统一成网格,消除"上面网格、下面列表"两种排版混用。 */
+function SettingGridCell(props: {
+  glyph: string;
+  color: string;
+  label: string;
+  value?: string;
+  onTap: () => void;
+}) {
+  return (
+    <TvFocusable className="me-grid__cell" onTap={props.onTap}>
+      <view className={`me-grid__icon me-grid__icon--${props.color}`}>
+        <text className="me-grid__glyph">{props.glyph}</text>
+      </view>
+      <text className="me-grid__label">{props.label}</text>
+      <text className="me-grid__value">{props.value ?? ''}</text>
+    </TvFocusable>
+  );
+}
+
 /** 弹窗底部操作区:主操作 + 关闭等宽并排、同款按钮,消除"蓝通栏+灰行"的突兀落差。 */
 function SheetActions(props: {
   primaryLabel?: string;
@@ -731,139 +751,123 @@ export function SettingsPage(props: SettingsPageProps) {
         </view>
       </view>
 
-      {/* ============ 普通设置 ============ */}
+      {/* ============ 普通设置:全部统一为网格,与个人中心宫格同一形态 ============
+          每一项图标+名称+当前值,点击即改/进弹层;不再混用横排列表行。 */}
       <text className="settings-group-title">配置</text>
-      {/* 配置地址/首页站源/播放器/倍速/主题/壁纸/弹幕地址/节目单等高频项
-          已提升为上方「个人中心」快捷入口与宫格,这里不再重复列出,每一项只保留一个入口。 */}
-      <SettingRow label="配置历史" value={`${(draft.apiHistory ?? []).length} 条`} onTap={() => setSheet('history')} />
-      <SettingRow label="直播源" value={draft.liveUrl || DEFAULT_LIVE_URL} onTap={() => setSheet('live')} />
+      <view className="me-grid">
+        <SettingGridCell glyph="◷" color="history" label="配置历史"
+          value={`${(draft.apiHistory ?? []).length} 条`} onTap={() => setSheet('history')} />
+        <SettingGridCell glyph="≋" color="live" label="直播源"
+          value={draft.liveUrl ? '已设置' : '默认'} onTap={() => setSheet('live')} />
+      </view>
 
       <text className="settings-group-title">播放</text>
-      <SwitchRow
-        label="去广告"
-        on={draft.purify === true}
-        onTap={() => patch('purify', draft.purify !== true)}
-      />
-      <SwitchRow
-        label="自动换线"
-        on={draft.autoSwitch !== false}
-        onTap={() => persist({ ...draft, autoSwitch: draft.autoSwitch === false })}
-      />
-      <SwitchRow
-        label="屏显(网速/分辨率/时间)"
-        on={draft.screenDisplay === true}
-        onTap={() => patch('screenDisplay', draft.screenDisplay !== true)}
-      />
-      <SettingRow label="片头跳过" value={draft.introSkip ? `${draft.introSkip} 秒` : '关闭'} onTap={() => setSheet('introSkip')} />
-      <SettingRow label="片尾跳过" value={draft.outroSkip ? `${draft.outroSkip} 秒` : '关闭'} onTap={() => setSheet('outroSkip')} />
+      <view className="me-grid">
+        <SettingGridCell glyph="✕" color="ad" label="去广告"
+          value={draft.purify === true ? '开启' : '关闭'} onTap={() => patch('purify', draft.purify !== true)} />
+        <SettingGridCell glyph="⇄" color="line" label="自动换线"
+          value={draft.autoSwitch !== false ? '开启' : '关闭'} onTap={() => persist({ ...draft, autoSwitch: draft.autoSwitch === false })} />
+        <SettingGridCell glyph="▣" color="screen" label="屏显"
+          value={draft.screenDisplay === true ? '开启' : '关闭'} onTap={() => patch('screenDisplay', draft.screenDisplay !== true)} />
+        <SettingGridCell glyph="⇥" color="intro" label="片头跳过"
+          value={draft.introSkip ? `${draft.introSkip}s` : '关闭'} onTap={() => setSheet('introSkip')} />
+        <SettingGridCell glyph="⇤" color="outro" label="片尾跳过"
+          value={draft.outroSkip ? `${draft.outroSkip}s` : '关闭'} onTap={() => setSheet('outroSkip')} />
+      </view>
 
       <text className="settings-group-title">界面与弹幕</text>
-      <SettingRow label="首页推荐" value={homeRecLabel} onTap={() => setSheet('homeRec')} />
-      <SwitchRow
-        label="首页多行"
-        on={draft.homeMultiRow === true}
-        onTap={() => patch('homeMultiRow', draft.homeMultiRow !== true)}
-      />
-      <SwitchRow
-        label="弹幕开关"
-        on={draft.danmuOpen === true}
-        onTap={() => patch('danmuOpen', draft.danmuOpen !== true)}
-      />
+      <view className="me-grid">
+        <SettingGridCell glyph="◈" color="theme" label="首页推荐"
+          value={homeRecLabel} onTap={() => setSheet('homeRec')} />
+        <SettingGridCell glyph="▦" color="grid" label="首页多行"
+          value={draft.homeMultiRow === true ? '开启' : '关闭'} onTap={() => patch('homeMultiRow', draft.homeMultiRow !== true)} />
+        <SettingGridCell glyph="✤" color="danmu" label="弹幕开关"
+          value={draft.danmuOpen === true ? '开启' : '关闭'} onTap={() => patch('danmuOpen', draft.danmuOpen !== true)} />
+      </view>
 
       <text className="settings-group-title">更多</text>
-      <SettingRow label="进阶设置" value="更多选项" onTap={() => setAdvanced(!advanced)} />
+      <view className="me-grid">
+        <SettingGridCell glyph="⚙" color="api" label="进阶设置"
+          value={advanced ? '收起' : '展开'} onTap={() => setAdvanced(!advanced)} />
+      </view>
 
-      {/* ============ 进阶设置 ============ */}
+      {/* ============ 进阶设置:同样统一为网格 ============ */}
       {advanced ? (
         <view className="settings-advanced">
           <text className="settings-group-title">配置进阶</text>
-          <SettingRow label="调试模式" value={draft.debug ? '已打开' : '已关闭'} onTap={() => patch('debug', !draft.debug)} />
-          <SettingRow label="配置刷新" value={refreshLabel} onTap={() => setSheet('refresh')} />
-          {draft.configRefreshMode === 2 ? (
-            <SettingRow label="刷新间隔" value={`${draft.configRefreshHours ?? 12} 小时`} onTap={() => setSheet('refreshHours')} />
-          ) : null}
-          <SwitchRow
-            label="下次进入直播"
-            on={draft.defaultLive === true}
-            onTap={() => patch('defaultLive', draft.defaultLive !== true)}
-          />
-          <SettingRow
-            label="线路选择"
-            value={`${(draft.apiHistory ?? []).length} 条配置`}
-            onTap={() => setSheet('lineSelect')}
-          />
+          <view className="me-grid">
+            <SettingGridCell glyph="⚙" color="api" label="调试模式"
+              value={draft.debug ? '已打开' : '已关闭'} onTap={() => patch('debug', !draft.debug)} />
+            <SettingGridCell glyph="⟳" color="refresh" label="配置刷新"
+              value={refreshLabel} onTap={() => setSheet('refresh')} />
+            {draft.configRefreshMode === 2 ? (
+              <SettingGridCell glyph="◷" color="history" label="刷新间隔"
+                value={`${draft.configRefreshHours ?? 12} 小时`} onTap={() => setSheet('refreshHours')} />
+            ) : null}
+            <SettingGridCell glyph="▶" color="live" label="进入直播"
+              value={draft.defaultLive === true ? '开启' : '关闭'} onTap={() => patch('defaultLive', draft.defaultLive !== true)} />
+            <SettingGridCell glyph="≣" color="line" label="线路选择"
+              value={`${(draft.apiHistory ?? []).length} 条`} onTap={() => setSheet('lineSelect')} />
+          </view>
 
           <text className="settings-group-title">播放进阶</text>
-          <SettingRow label="画面缩放" value={scaleLabel} onTap={() => setSheet('scale')} />
-          <SettingRow label="IJK解码" value={ijkCodecLabel} onTap={() => setSheet('ijkCodec')} />
-          <SettingRow label="渲染方式" value={renderLabel} onTap={() => setSheet('renderType')} />
-          <SettingRow label="安全DNS" value={dohLabel} onTap={() => setSheet('doh')} />
-          <SwitchRow
-            label="内置字幕"
-            on={draft.subtitle !== false}
-            onTap={() => patch('subtitle', draft.subtitle === false)}
-          />
+          <view className="me-grid">
+            <SettingGridCell glyph="⛶" color="screen" label="画面缩放"
+              value={scaleLabel} onTap={() => setSheet('scale')} />
+            <SettingGridCell glyph="▣" color="ijk" label="IJK解码"
+              value={ijkCodecLabel} onTap={() => setSheet('ijkCodec')} />
+            <SettingGridCell glyph="◫" color="render" label="渲染方式"
+              value={renderLabel} onTap={() => setSheet('renderType')} />
+            <SettingGridCell glyph="◎" color="dns" label="安全DNS"
+              value={dohLabel} onTap={() => setSheet('doh')} />
+            <SettingGridCell glyph="▭" color="subtitle" label="内置字幕"
+              value={draft.subtitle !== false ? '开启' : '关闭'} onTap={() => patch('subtitle', draft.subtitle === false)} />
+          </view>
 
-          <text className="settings-group-title">界面进阶</text>
-          <SettingRow label="搜索展示" value={draft.searchThumb ? '缩略图' : '文字列表'} onTap={() => setSheet('searchView')} />
-          <SwitchRow
-            label="聚合搜索"
-            on={draft.fastSearch !== false}
-            onTap={() => persist({ ...draft, fastSearch: draft.fastSearch === false })}
-          />
-          <SwitchRow
-            label="历史合并"
-            on={draft.historyMerge === true}
-            onTap={() => patch('historyMerge', draft.historyMerge !== true)}
-          />
-          <SettingRow label="历史记录" value={historyNumLabel} onTap={() => setSheet('historyNum')} />
-          <SettingRow label="换张壁纸" value={`方案${(draft.wallpaper ?? 0) % 6}`} onTap={() => setSheet('wallpaper')} />
-
-          <text className="settings-group-title">弹幕设置</text>
-          <SettingRow label="弹幕地址" value={draft.danmuApi || '内置接口'} onTap={() => setSheet('danmuApi')} />
-          <SettingRow
-            label="弹幕外观"
-            value={`透明度${draft.danmuAlpha ?? 100}% · ${draft.danmuSize ?? 100}% · ${draft.danmuSpeed ?? 100}%`}
-            onTap={() => setSheet('danmuView')}
-          />
+          <text className="settings-group-title">界面与搜索</text>
+          <view className="me-grid">
+            <SettingGridCell glyph="▤" color="screen" label="搜索展示"
+              value={draft.searchThumb ? '缩略图' : '文字'} onTap={() => setSheet('searchView')} />
+            <SettingGridCell glyph="⊕" color="api" label="聚合搜索"
+              value={draft.fastSearch !== false ? '开启' : '关闭'} onTap={() => persist({ ...draft, fastSearch: draft.fastSearch === false })} />
+            <SettingGridCell glyph="⊞" color="grid" label="历史合并"
+              value={draft.historyMerge === true ? '开启' : '关闭'} onTap={() => patch('historyMerge', draft.historyMerge !== true)} />
+            <SettingGridCell glyph="◷" color="history" label="历史记录"
+              value={historyNumLabel} onTap={() => setSheet('historyNum')} />
+            <SettingGridCell glyph="✤" color="danmu" label="弹幕地址"
+              value={draft.danmuApi ? '自定义' : '内置'} onTap={() => setSheet('danmuApi')} />
+            <SettingGridCell glyph="◈" color="danmu" label="弹幕外观"
+              value={`${draft.danmuSize ?? 100}%`} onTap={() => setSheet('danmuView')} />
+          </view>
 
           <text className="settings-group-title">缓存与工具</text>
-          <SwitchRow
-            label="边下边播"
-            on={draft.edgeCache === true}
-            onTap={() => patch('edgeCache', draft.edgeCache !== true)}
-          />
-          <SwitchRow
-            label="日志落盘"
-            on={draft.logDisk !== false}
-            onTap={() => {
-              const next = draft.logDisk === false;
-              nativeCore.setLogDisk(next);
-              patch('logDisk', next);
-            }}
-          />
-          <SettingRow label="查看诊断日志" value={nativeCore.getLogPath() || '未生成'} onTap={() => {
-            setSheetText(nativeCore.getLogContent() || '（暂无日志内容）');
-            setSheet('logView');
-          }} />
-          <SettingRow label="清空缓存" value="应用内缓存" onTap={() => {
-            nativeCore.clearAppCache();
-            nativeCore.showToast('缓存已清空');
-          }} />
-          <SettingRow label="清空观看历史" value={`${nativeCore.getHistory().length} 条`} onTap={() => {
-            nativeCore.clearHistory();
-            nativeCore.showToast('观看历史已清空');
-          }} />
-          <SettingRow label="数据备份/恢复" value="导出 / 导入配置" onTap={() => {
-            setSheetText(nativeCore.exportData());
-            setSheet('backup');
-          }} />
-          <SettingRow label="视频嗅探" value="打开网页嗅探视频" onTap={() => nativeCore.openSniffer('')} />
-          <SettingRow label="检查更新" value="GitHub Releases" onTap={() => {
-            nativeCore.openExternalUrl('https://github.com/mazige1997/tv_new/releases');
-          }} />
-          <SettingRow label="关于" value="New TV Lynx + Rust" onTap={() => setSheet('about')} />
-          <SettingRow label="功能迁移状态" value="查看" onTap={() => setSheet('unmigrated')} />
+          <view className="me-grid">
+            <SettingGridCell glyph="⇩" color="backup" label="边下边播"
+              value={draft.edgeCache === true ? '开启' : '关闭'} onTap={() => patch('edgeCache', draft.edgeCache !== true)} />
+            <SettingGridCell glyph="▤" color="log" label="日志落盘"
+              value={draft.logDisk !== false ? '开启' : '关闭'} onTap={() => {
+                const next = draft.logDisk === false;
+                nativeCore.setLogDisk(next);
+                patch('logDisk', next);
+              }} />
+            <SettingGridCell glyph="✕" color="ad" label="清空缓存"
+              value="缓存" onTap={() => {
+                nativeCore.clearAppCache();
+                nativeCore.showToast('缓存已清空');
+              }} />
+            <SettingGridCell glyph="✕" color="ad" label="清空历史"
+              value={`${nativeCore.getHistory().length} 条`} onTap={() => {
+                nativeCore.clearHistory();
+                nativeCore.showToast('观看历史已清空');
+              }} />
+            <SettingGridCell glyph="⌕" color="epg" label="视频嗅探"
+              value="网页" onTap={() => nativeCore.openSniffer('')} />
+            <SettingGridCell glyph="↥" color="backup" label="检查更新"
+              value="Releases" onTap={() => nativeCore.openExternalUrl('https://github.com/mazige1997/tv_new/releases')} />
+            <SettingGridCell glyph="ⓘ" color="about" label="功能状态"
+              value="查看" onTap={() => setSheet('unmigrated')} />
+          </view>
+
           {draft.debug ? (
             <text className="settings-debug">{`配置:${JSON.stringify(draft)}`}</text>
           ) : null}
