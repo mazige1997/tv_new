@@ -3195,3 +3195,47 @@ page {
 }
 .me-continue__all-text { color: #60a5fa; font-size: 13px; text-align: center; }
 .app-root.theme-light .me-continue__all-text { color: #2563eb; }
+
+/* ============================================================
+ * 详情页顶部视频区(优酷式小窗播放占位,2026-12-14)
+ * 原生 MiniPlayerView 浮在此区域自动播放;此为 Lynx 侧占位/点击全屏入口。
+ * ============================================================ */
+.detail-video-stage {
+  position: relative;
+  width: 100%;
+  height: 210px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: #0b1220;
+  margin-bottom: 14px;
+  align-items: center;
+  justify-content: center;
+}
+.detail-video-stage__poster {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.35;
+}
+.detail-video-stage__play {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background-color: rgba(37, 99, 235, 0.85);
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+.detail-video-stage__play-text { color: #ffffff; font-size: 26px; text-align: center; }
+.detail-video-stage__hint {
+  position: absolute;
+  bottom: 10px;
+  color: #cbd5e1;
+  font-size: 12px;
+  z-index: 2;
+}
+.app-root.form-tv .detail-video-stage { height: 320px; }
+.app-root.theme-light .detail-video-stage { background-color: #e8edf5; }
+.app-root.theme-light .detail-video-stage__hint { color: #475569; }

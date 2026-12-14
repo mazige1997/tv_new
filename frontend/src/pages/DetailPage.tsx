@@ -93,6 +93,38 @@ export function DetailPage(props: DetailPageProps) {
     ? (reversed ? line.episodes.slice().reverse() : line.episodes)
     : [];
 
+  // 详情页顶部小窗自动播放(优酷式):详情就绪后解析首集直链,交给原生小窗自动起播。
+  // 用 ref 防止重复触发(换源/重渲染),离开详情时隐藏小窗。
+  const miniStartedRef = useRef('');
+  useEffect(() => {
+    const first = episodes[0];
+    if (!first || !sourceKey) return;
+    const sig = `${sourceKey}:${first.url}`;
+    if (miniStartedRef.current === sig) return;
+    miniStartedRef.current = sig;
+    let cancelled = false;
+    const start = async () => {
+      const raw = await nativeCore
+        .playerContentAsync(sourceKey, line?.flag ?? item.playFrom ?? '', first.url, detail?.vipFlags ?? [])
+        .catch(() => '');
+      if (cancelled) return;
+      const result = parseJson<PlayerResult>(raw, {});
+      const url = result.playUrl || result.url || first.url;
+      if (!url) return;
+      const hdr = result.header ?? result.headers;
+      nativeCore.showMiniPlayer(
+        url,
+        hdr ? JSON.stringify(hdr) : '',
+        `${shown.title} ${first.name}`
+      );
+    };
+    start();
+    return () => { cancelled = true; };
+  }, [episodes, sourceKey, detail]);
+
+  // 离开详情页:收起小窗。
+  useEffect(() => () => { nativeCore.hideMiniPlayer(); }, []);
+
   // 切线路:记住当前剧集位置,尽量对齐到新线路的同一集(旧工程 EpisodeMatcher)。
   const switchLine = (index: number) => {
     if (index === lineIndex) return;
@@ -204,6 +236,21 @@ export function DetailPage(props: DetailPageProps) {
 
   return (
     <view className="page detail-page">
+      {/* 顶部视频区(优酷式):16:9 占位,原生小窗播放器浮在此处自动播放。
+          点击占位 = 收起小窗并进入全屏播放首集。 */}
+      {line && line.episodes.length > 0 ? (
+        <TvFocusable className="detail-video-stage" onTap={() => {
+          nativeCore.hideMiniPlayer();
+          playEpisode(line.episodes[0].url, line.episodes[0].name);
+        }}>
+          <image src={nativeCore.imageUrl(shown.poster)} className="detail-video-stage__poster" mode="aspectFill" />
+          <view className="detail-video-stage__play">
+            <text className="detail-video-stage__play-text">▶</text>
+          </view>
+          <text className="detail-video-stage__hint">点击全屏播放</text>
+        </TvFocusable>
+      ) : null}
+
       {/* 英雄区:小海报 + 标题/元信息/简介并排(对齐主流视频 App 详情页)。 */}
       <view className="detail-hero">
         <view className="detail__banner">

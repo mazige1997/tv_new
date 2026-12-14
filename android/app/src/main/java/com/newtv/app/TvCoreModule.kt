@@ -711,6 +711,24 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         }
     }
 
+    // ---- 详情页小窗播放(优酷式:点视频→小窗自动播放→点小窗全屏) ----
+    /** 显示小窗并自动起播。url 为前端 playerContent 解析好的直链。 */
+    @LynxMethod
+    fun showMiniPlayer(url: String, headers: String, title: String) {
+        if (url.isBlank()) return
+        MainActivity.showMini(url, headers, title)
+    }
+
+    /** 隐藏小窗(离开详情页/返回时调用)。 */
+    @LynxMethod
+    fun hideMiniPlayer() {
+        MainActivity.hideMini()
+    }
+
+    /** 小窗是否有有效播放内容。 */
+    @LynxMethod
+    fun isMiniPlayerVisible(): Boolean = MainActivity.miniVisible()
+
     @LynxMethod
     fun exitApp() {
         (com.lynx.tasm.utils.ContextUtils.getActivity(mContext))?.moveTaskToBack(true)

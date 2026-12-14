@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
 import com.lynx.tasm.LynxLoadMeta
 import com.lynx.tasm.LynxView
@@ -18,6 +19,39 @@ class MainActivity : AppCompatActivity() {
     private var devProvider: DevTemplateProvider? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private var devPolling = false
+
+    /** 详情页小窗播放器:叠加在 LynxView 之上的原生 View。
+     *  静态引用供 TvCoreModule 的 @LynxMethod 调用(show/hide/expand)。 */
+    private var miniPlayer: MiniPlayerView? = null
+
+    companion object {
+        private const val TAG = "MainActivity"
+        private var instance: MainActivity? = null
+
+        /** 供 TvCoreModule 调用:显示小窗并起播(直链)。 */
+        fun showMini(url: String, headers: String, title: String) {
+            instance?.mainHandler?.post {
+                val p = instance?.miniPlayer ?: return@post
+                p.setCallbacks(
+                    expand = { instance?.expandMini() },
+                    close = { instance?.hideMini() }
+                )
+                p.bind(url, headers, title)
+            }
+        }
+
+        /** 隐藏小窗。 */
+        fun hideMini() {
+            instance?.mainHandler?.post { instance?.miniPlayer?.hide() }
+        }
+
+        /** 小窗当前进度(ms)。 */
+        fun miniPositionMs(): Long = instance?.miniPlayer?.getPositionMs() ?: 0L
+
+        /** 小窗是否正在显示有效内容。 */
+        fun miniVisible(): Boolean = instance?.miniPlayer?.isBound == true &&
+                instance?.miniPlayer?.visibility == android.view.View.VISIBLE
+    }
 
     /** 开发模式定时检查 dev bundle 的 ETag,变化则重新 loadTemplate(整页刷新)。 */
     private val devPollTask = object : Runnable {
@@ -54,13 +88,30 @@ class MainActivity : AppCompatActivity() {
         // ServerBridge 通过 LynxEventBus 把事件下发到 Lynx 前端。
         LynxEventBus.register(view)
 
-        setContentView(
-            view,
-            ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
+        // 容器:LynxView 铺底 + 详情页小窗播放器浮层。
+        val container = FrameLayout(this).apply {
+            addView(
+                view,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
             )
-        )
+        }
+        val mini = MiniPlayerView(this).apply {
+            // 定位在详情页顶部视频区(对齐 Lynx 的 detail-video-stage):
+            // 宽度贴合内容区(屏宽 - 左右 padding)、16:9、顶部在状态栏之下。
+            val w = (resources.displayMetrics.widthPixels * 0.94f).toInt()
+            val h = (w * 9f / 16f).toInt()
+            val lp = FrameLayout.LayoutParams(w, h)
+            lp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
+            lp.setMargins(0, 90, 0, 0)
+            layoutParams = lp
+        }.also { miniPlayer = it }
+        container.addView(mini)
+        setContentView(container)
+
+        instance = this
 
         reloadTemplate()
 
@@ -81,12 +132,41 @@ class MainActivity : AppCompatActivity() {
         view.loadTemplate(meta)
     }
 
+    /** 隐藏小窗实例方法(供 companion 与返回键调用)。 */
+    private fun hideMini() {
+        miniPlayer?.hide()
+    }
+
+    /** 点小窗进全屏:保存当前进度,启动 PlayActivity 续播,并收起小窗。 */
+    private fun expandMini() {
+        val p = miniPlayer ?: return
+        if (!p.isBound) return
+        val pos = p.getPositionMs()
+        // 小窗的数据由前端 showMini 时传入;这里从 MiniPlayerView 读取保存的上下文。
+        val url = p.boundUrlValue()
+        if (url.isBlank()) return
+        val intent = android.content.Intent(this, PlayActivity::class.java).apply {
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(PlayActivity.EXTRA_URL, url)
+            putExtra(PlayActivity.EXTRA_TITLE, p.titleValue())
+            putExtra(PlayActivity.EXTRA_HEADERS, p.headersValue())
+            putExtra(PlayActivity.EXTRA_IS_LIVE, false)
+            putExtra(PlayActivity.EXTRA_PARSE, "0")
+            putExtra(PlayActivity.EXTRA_POSITION_MS, pos)
+        }
+        p.hide()
+        startActivity(intent)
+    }
+
     override fun onDestroy() {
         devPolling = false
         mainHandler.removeCallbacks(devPollTask)
         LynxEventBus.unregister(lynxView)
         lynxView?.destroy()
         lynxView = null
+        miniPlayer?.release()
+        miniPlayer = null
+        if (instance === this) instance = null
         super.onDestroy()
     }
 
@@ -101,11 +181,11 @@ class MainActivity : AppCompatActivity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        // TV 上返回键优先退出到桌面,避免 LynxView 持有导致黑屏
+        // 小窗显示时,返回键优先收起小窗;否则 TV 退出到桌面。
+        if (miniPlayer?.isBound == true && miniPlayer?.visibility == android.view.View.VISIBLE) {
+            hideMini()
+            return
+        }
         moveTaskToBack(true)
-    }
-
-    companion object {
-        private const val TAG = "MainActivity"
     }
 }

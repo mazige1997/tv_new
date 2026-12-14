@@ -225,6 +225,23 @@ export const nativeCore = {
     );
   },
 
+  // ---- 详情页小窗播放 ----
+  showMiniPlayer(url: string, headers: string, title: string): void {
+    callVoid('showMiniPlayer', String(url ?? ''), String(headers ?? ''), String(title ?? ''));
+  },
+
+  hideMiniPlayer(): void {
+    callVoid('hideMiniPlayer');
+  },
+
+  isMiniPlayerVisible(): boolean {
+    try {
+      return Boolean(NativeModules.TvCoreModule.isMiniPlayerVisible());
+    } catch {
+      return false;
+    }
+  },
+
   // ---- 设置页工具与历史 ----
   getHistory(): MediaItem[] {
     return parseJson<MediaItem[]>(callString('getHistory'), []);

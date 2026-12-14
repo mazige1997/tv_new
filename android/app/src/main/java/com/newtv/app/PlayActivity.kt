@@ -71,6 +71,9 @@ class PlayActivity : AppCompatActivity() {
     private var flag = ""
     private var vipFlags = "[]"
 
+    /** 从小窗进全屏时的续播起点(ms);0 表示从头播放。 */
+    private var startPositionMs = 0L
+
     /** 已由前端解析好的首播地址(index -> url),避免首集重复解析。 */
     private val resolvedMap = HashMap<Int, String>()
 
@@ -171,6 +174,7 @@ class PlayActivity : AppCompatActivity() {
         siteKey = intent.getStringExtra(EXTRA_SITE_KEY).orEmpty()
         flag = intent.getStringExtra(EXTRA_FLAG).orEmpty()
         vipFlags = intent.getStringExtra(EXTRA_VIP_FLAGS).orEmpty().ifBlank { "[]" }
+        startPositionMs = intent.getLongExtra(EXTRA_POSITION_MS, 0L).coerceAtLeast(0L)
 
         parseItems(intent.getStringExtra(EXTRA_ITEMS))
         val requestedIndex = intent.getIntExtra(EXTRA_INDEX, -1)
@@ -250,6 +254,11 @@ class PlayActivity : AppCompatActivity() {
                             // 每次起播(含切集/切台)后重新应用倍速,避免被 setUrl 复位。
                             if (speed != 1.0f) videoView?.setSpeed(speed)
                             introSkipped = false
+                            // 小窗进全屏:首次 prepared 续播到小窗进度,随后清零避免切集回跳。
+                            if (startPositionMs > 0L) {
+                                videoView?.seekTo(startPositionMs)
+                                startPositionMs = 0L
+                            }
                         }
                         VideoView.STATE_PLAYBACK_COMPLETED -> {
                             if (isLive) scheduleRetry() else playNext(true)
@@ -1424,5 +1433,7 @@ class PlayActivity : AppCompatActivity() {
         const val EXTRA_SITE_KEY = "site_key"
         const val EXTRA_FLAG = "flag"
         const val EXTRA_VIP_FLAGS = "vip_flags"
+        /** 小窗进全屏的续播起点(ms)。 */
+        const val EXTRA_POSITION_MS = "position_ms"
     }
 }

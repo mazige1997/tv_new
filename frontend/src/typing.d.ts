@@ -80,6 +80,10 @@ declare global {
         flag: string,
         vipFlagsJson: string
       ): void;
+      /** 详情页小窗播放:显示/隐藏/是否可见 */
+      showMiniPlayer(url: string, headers: string, title: string): void;
+      hideMiniPlayer(): void;
+      isMiniPlayerVisible(): boolean;
       /** 观看历史(JSON 数组字符串) */
       getHistory(): string | null;
       addHistory(itemJson: string): boolean;
