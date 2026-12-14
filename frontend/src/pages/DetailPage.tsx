@@ -251,7 +251,9 @@ export function DetailPage(props: DetailPageProps) {
           <view className="detail__info">
             <view className="detail__title-row">
               <text className="detail__title" text-maxline="1">{shown.title}</text>
-              <text className="detail__lang">普通话 ⌄</text>
+              <TvFocusable className="detail__lang" onTap={() => setDescOpen(!descOpen)}>
+                <text className="detail__lang-text">{descOpen ? '收起 ⌃' : '简介 ›'}</text>
+              </TvFocusable>
             </view>
             <view className="detail__chips">
               {shown.score ? <text className="detail__chip detail__chip--hot">★ {shown.score}</text> : null}
@@ -260,6 +262,12 @@ export function DetailPage(props: DetailPageProps) {
               {shown.area ? <text className="detail__chip">{shown.area}</text> : null}
               {shown.remarks ? <text className="detail__chip detail__chip--update">{shown.remarks}</text> : null}
             </view>
+            {/* 简介:默认收起(参考图"简介›"入口),点击展开全文。 */}
+            {descOpen ? (
+              <TvFocusable className="detail__desc-panel" onTap={() => setDescOpen(false)}>
+                <text className="detail__desc-text">{fullDesc}</text>
+              </TvFocusable>
+            ) : null}
           </view>
         </view>
       </view>
@@ -271,22 +279,18 @@ export function DetailPage(props: DetailPageProps) {
           if (el?.invoke) { try { el.invoke({ method: 'scrollIntoView' }); } catch { /* noop */ } }
         }}>
           <view className="detail-icon-action__icon detail-icon-action__icon--ep"><text className="detail-icon-action__glyph">☰</text></view>
-          <text className="detail-icon-action__label">选集</text>
         </TvFocusable>
         <TvFocusable className="detail-icon-action" onTap={openSources}>
           <view className="detail-icon-action__icon detail-icon-action__icon--source"><text className="detail-icon-action__glyph">⇄</text></view>
-          <text className="detail-icon-action__label">换源</text>
         </TvFocusable>
         <TvFocusable className="detail-icon-action" onTap={toggleFavorite}>
           <view className="detail-icon-action__icon detail-icon-action__icon--fav"><text className="detail-icon-action__glyph">{favorite ? '★' : '☆'}</text></view>
-          <text className="detail-icon-action__label">{favorite ? '已收藏' : '收藏'}</text>
         </TvFocusable>
         <TvFocusable className="detail-icon-action" onTap={() => {
           nativeCore.copyText(line?.episodes[0]?.url ?? item.playUrl ?? '');
           nativeCore.showToast('播放地址已复制');
         }}>
           <view className="detail-icon-action__icon detail-icon-action__icon--share"><text className="detail-icon-action__glyph">↗</text></view>
-          <text className="detail-icon-action__label">分享</text>
         </TvFocusable>
       </view>
 

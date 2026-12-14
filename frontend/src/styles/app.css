@@ -3464,3 +3464,31 @@ page {
 .app-root.form-tv .detail__title { font-size: 28px; }
 .app-root.form-tv .detail-icon-action__icon { width: 58px; height: 58px; border-radius: 29px; }
 .app-root.form-tv .detail-icon-action__glyph { font-size: 28px; }
+
+/* ============================================================
+ * 详情页修正:纯图标行(消除双"选集") + 简介入口面板 + 收紧间距 (2026-12-14)
+ * ============================================================ */
+/* 简介入口"简介›":胶囊标签 */
+.detail__lang-text { color: #94a3b8; font-size: 12px; text-align: center; }
+.app-root.theme-light .detail__lang-text { color: #475569; }
+/* 简介展开面板:浅色卡片 + 全文 */
+.detail__desc-panel {
+  width: 100%;
+  padding: 12px 14px;
+  margin-top: 10px;
+  border-radius: 10px;
+  background-color: #161f2e;
+}
+.detail__desc-text { color: #cbd5e1; font-size: 13px; line-height: 20px; }
+.app-root.theme-light .detail__desc-panel { background-color: #f8fafc; }
+.app-root.theme-light .detail__desc-text { color: #475569; }
+
+/* 纯图标行:去掉文字标签占位,图标更居中、行更紧凑 */
+.detail-icon-action__label { display: none; }
+.detail-icon-action { height: 60px; }
+.detail__actions { padding: 10px 6px 12px; }
+/* 标题区到图标行收紧:去掉多余下间距 */
+.detail-hero .detail__banner { padding-bottom: 6px; }
+
+/* 标题行 lang 改为 TvFocusable 后需明确 flex 行为 */
+.detail__lang { justify-content: center; align-items: center; }
