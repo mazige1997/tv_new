@@ -115,7 +115,8 @@ export function DetailPage(props: DetailPageProps) {
       nativeCore.showMiniPlayer(
         url,
         hdr ? JSON.stringify(hdr) : '',
-        `${shown.title} ${first.name}`
+        // 小窗标题条不显示片名(用户要求):原生仍有片名用于进全屏续播,这里只清空展示。
+        ''
       );
     };
     start();
