@@ -3381,3 +3381,86 @@ page {
 
 /* 旧的居中标题/大按钮规则作废(本页已不用) */
 .detail-page .hero__play.detail-action--primary { display: none; }
+
+/* ============================================================
+ * 详情页质感精修(2026-12-14):彩色圆底图标 + 精致chip + 紧凑选集
+ * ============================================================ */
+/* 标题行:紧凑、层次 */
+.detail__title-row { margin-bottom: 2px; }
+.detail__title { font-size: 21px; line-height: 28px; letter-spacing: 0.5px; }
+.detail__lang {
+  padding: 3px 10px;
+  border-radius: 12px;
+  background-color: #1e293b;
+  font-size: 12px;
+}
+/* chip:精致小胶囊 */
+.detail__chip {
+  font-size: 12px;
+  padding: 5px 11px;
+  margin-right: 8px;
+  margin-bottom: 2px;
+  border-radius: 14px;
+  background-color: #1e293b;
+  color: #cbd5e1;
+  border-width: 1px;
+  border-color: #334155;
+  border-style: solid;
+}
+.detail__chip--hot { color: #fbbf24; background-color: #3f2d12; border-color: #78500f; }
+.detail__chip--update { color: #60a5fa; background-color: #12233f; border-color: #1e40af; }
+
+/* 图标:彩色圆底 + 白符号 + 柔和阴影 */
+.detail-icon-action__icon {
+  display: flex;
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.detail-icon-action__icon--ep { background-color: #3b82f6; }
+.detail-icon-action__icon--source { background-color: #8b5cf6; }
+.detail-icon-action__icon--fav { background-color: #f59e0b; }
+.detail-icon-action__icon--share { background-color: #10b981; }
+.detail-icon-action__glyph { color: #ffffff; font-size: 22px; font-weight: bold; text-align: center; }
+.detail-icon-action__label { color: #cbd5e1; font-size: 12px; }
+.detail__actions { padding: 12px 6px 16px; }
+.detail-icon-action { height: 76px; }
+
+/* 选集区:标题精致 + chip 圆角边框 */
+.detail-section-title { font-size: 18px; font-weight: bold; color: #f8fafc; }
+.detail-episodes { margin-top: 4px; }
+.episode-chip {
+  min-width: 76px;
+  height: 46px;
+  border-radius: 10px;
+  background-color: #1e293b;
+  border-width: 1px;
+  border-color: #334155;
+  border-style: solid;
+  align-items: center;
+  justify-content: center;
+}
+.episode-chip__text { color: #e2e8f0; font-size: 14px; text-align: center; }
+.episode-chip--active,
+.episode-chip.is-active { background-color: #2563eb; border-color: #2563eb; }
+.episode-chip--active .episode-chip__text { color: #ffffff; }
+.detail-episodes__reverse-text { font-size: 13px; }
+
+/* 浅色主题(优酷白底):chip白底灰边、图标保留彩色、选集淡灰卡片 */
+.app-root.theme-light .detail__lang { background-color: #f1f5f9; color: #475569; }
+.app-root.theme-light .detail__chip { color: #475569; background-color: #f8fafc; border-color: #e2e8f0; }
+.app-root.theme-light .detail__chip--hot { color: #d97706; background-color: #fef3c7; border-color: #fde68a; }
+.app-root.theme-light .detail__chip--update { color: #2563eb; background-color: #eff6ff; border-color: #bfdbfe; }
+.app-root.theme-light .detail-icon-action__label { color: #475569; }
+.app-root.theme-light .detail-section-title { color: #111827; }
+.app-root.theme-light .episode-chip { background-color: #f8fafc; border-color: #e2e8f0; }
+.app-root.theme-light .episode-chip__text { color: #1f2937; }
+
+/* 手机/TV 字号 */
+.app-root.form-mobile.screen-narrow .detail__title { font-size: 20px; }
+.app-root.form-tv .detail__title { font-size: 28px; }
+.app-root.form-tv .detail-icon-action__icon { width: 58px; height: 58px; border-radius: 29px; }
+.app-root.form-tv .detail-icon-action__glyph { font-size: 28px; }
