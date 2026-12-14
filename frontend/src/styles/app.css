@@ -3492,3 +3492,52 @@ page {
 
 /* 标题行 lang 改为 TvFocusable 后需明确 flex 行为 */
 .detail__lang { justify-content: center; align-items: center; }
+
+/* ============================================================
+ * 详情页最终精修(高特异性覆盖所有历史冲突规则,2026-12-14)
+ * 旧规则散落在 1200~2400 行,多次覆盖导致标题居中/布局错乱,此处统一锁定。
+ * ============================================================ */
+/* 标题:强制左对齐(覆盖 2367 行 screen-narrow 的 text-align:center) */
+.app-root.form-mobile.screen-narrow .detail__title,
+.app-root.form-tv .detail__title,
+.detail-page .detail__title {
+  text-align: left;
+}
+/* 标题行:标题占满、简介胶囊贴右 */
+.detail__title-row { justify-content: space-between; width: 100%; }
+
+/* 图标操作行:强制 flex 均分(覆盖 2352/1914 等旧 grid 规则) */
+.app-root.form-mobile.screen-narrow .detail__actions,
+.app-root.form-tv .detail__actions,
+.detail-page .detail__actions {
+  display: flex;
+  flex-direction: row;
+  grid-template-columns: none;
+  align-items: center;
+  justify-content: space-around;
+  width: 100%;
+  padding: 10px 6px 12px;
+  margin: 0;
+}
+.app-root .detail-icon-action {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+/* 图标尺寸再精修:46→44,间距紧凑 */
+.app-root.form-mobile.screen-narrow .detail-icon-action__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  margin-bottom: 0;
+}
+.app-root.form-mobile.screen-narrow .detail-icon-action__glyph { font-size: 21px; }
+
+/* 信息区紧凑:标题→chip→图标行无多余空隙 */
+.app-root.form-mobile.screen-narrow .detail-hero .detail__banner,
+.app-root.form-tv .detail-hero .detail__banner {
+  padding: 12px 14px 6px;
+}
+.app-root.form-mobile.screen-narrow .detail__title { font-size: 20px; line-height: 26px; }
