@@ -3563,3 +3563,18 @@ page {
 .app-root .detail__lang { margin-left: 0; flex: 0 0 auto; }
 /* 标题左边距收紧:14 → 12 */
 .app-root.form-mobile.screen-narrow .detail-hero .detail__banner { padding-left: 12px; padding-right: 12px; }
+
+/* ============================================================
+ * 详情页标题位置:贴近左边 + 与视频区留白 (2026-12-14)
+ * ============================================================ */
+.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
+  padding-left: 6px;
+  padding-right: 6px;
+  padding-top: 18px;
+}
+/* 标题与简介紧挨,整体靠左 */
+.app-root .detail__title-row { justify-content: flex-start; }
+.app-root .detail__title { flex: 0 1 auto; margin-right: 10px; }
+.app-root .detail__lang { margin-left: 0; }
+/* 图标行/选集区也相应贴左 */
+.app-root.form-mobile.screen-narrow .detail-content { padding-left: 10px; padding-right: 10px; }
