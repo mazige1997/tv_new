@@ -2870,3 +2870,150 @@ page {
 .app-root.theme-light .me-continue__ep { color: #6b7280; }
 .app-root.theme-light .me-continue__more-text { color: #2563eb; }
 .app-root.theme-light .me-grid__glyph { color: #2563eb; }
+
+/* ============================================================
+ * UI 精调:字体 / 颜色 / 焦点 / 搜索框 / 弹窗 (2026-12-14)
+ * 对照优酷参考图,统一字阶与配色,强化焦点反馈,修复搜索占位截断。
+ * 全部为末尾覆盖,不动既有规则;深浅主题分别处理。
+ * ============================================================ */
+
+/* ---------- 1. 字体:统一手机字阶 ---------- */
+/* section 标题:22px 过粗过大,收敛到 18px 常规粗 */
+.app-root.form-mobile.screen-narrow .section-title {
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+/* 卡片标题/副标题:16/13 → 14/11,更接近优酷卡片密度 */
+.app-root.form-mobile.screen-narrow .media-card__title { font-size: 14px; }
+.app-root.form-mobile.screen-narrow .media-card__sub { font-size: 11px; margin-top: 3px; }
+/* 底部导航文字:13 → 14px,选中加粗 */
+.app-root.form-mobile.screen-narrow .bottom-nav__text { font-size: 14px; }
+/* 个人中心标签微调 */
+.app-root.form-mobile.screen-narrow .me-quick__label { font-size: 12px; }
+.app-root.form-mobile.screen-narrow .me-grid__label { font-size: 12px; }
+.app-root.form-mobile.screen-narrow .me-continue__name { font-size: 12px; }
+
+/* ---------- 2. 搜索框精调 ---------- */
+/* 首页搜索入口:深色底提亮层次、占位更清晰、右侧搜索键更醒目 */
+.home-search {
+  background-color: #1e293b;
+  height: 42px;
+}
+.home-search__icon { color: #64748b; font-size: 15px; }
+.home-search__ph { color: #cbd5e1; font-size: 14px; }
+.home-search__go { color: #60a5fa; font-size: 13px; font-weight: bold; }
+.app-root.theme-light .home-search { background-color: #eef2f7; }
+.app-root.theme-light .home-search__icon,
+.app-root.theme-light .home-search__ph { color: #64748b; }
+.app-root.theme-light .home-search__go { color: #2563eb; }
+
+/* 搜索页:手机窄屏把"搜索/远程搜索"按钮换行到第二行,输入框独占首行,
+   彻底解决占位文字被挤截断(优酷搜索框即输入框大字主体)。 */
+.app-root.form-mobile.screen-narrow .search-bar {
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.app-root.form-mobile.screen-narrow .search-input {
+  flex: 1 1 100%;
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  margin-right: 0;
+  margin-bottom: 10px;
+  font-size: 15px;
+  padding: 8px 14px;
+  -x-placeholder-color: #94a3b8;
+}
+.app-root.form-mobile.screen-narrow .search-button {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 40px;
+  border-radius: 10px;
+  margin-right: 8px;
+}
+.app-root.form-mobile.screen-narrow .remote-search-button {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border-radius: 10px;
+  margin-left: 0;
+}
+.app-root.form-mobile.screen-narrow .search-button__text,
+.app-root.form-mobile.screen-narrow .remote-search-button__text { font-size: 14px; }
+/* 浅色主题:输入框白底、边框清晰 */
+.app-root.theme-light.form-mobile.screen-narrow .search-input {
+  background-color: #ffffff;
+  border-width: 1px;
+  border-color: #e2e8f0;
+  border-style: solid;
+  color: #0f172a;
+}
+.app-root.theme-light.form-mobile.screen-narrow .remote-search-button {
+  background-color: #e2e8f0;
+}
+.app-root.theme-light.form-mobile.screen-narrow .remote-search-button__text { color: #475569; }
+
+/* ---------- 3. 焦点:强化 TV 遥控器焦点、手机 active 反馈 ---------- */
+.app-root.input-remote .tv-focusable:focus {
+  border-color: #7dd3fc;
+  background-color: #1d4ed8;
+}
+.app-root.input-remote .tv-focusable:focus .bottom-nav__text,
+.app-root.input-remote .tv-focusable:focus .me-grid__label,
+.app-root.input-remote .tv-focusable:focus .me-quick__label {
+  color: #ffffff;
+}
+/* 手机:底部导航按下的瞬时反馈(active) */
+.app-root.form-mobile .bottom-nav__item:active { background-color: #1e293b; }
+.app-root.theme-light.form-mobile .bottom-nav__item:active { background-color: #e2e8f0; }
+
+/* ---------- 4. 弹窗精调:更明确的模态卡片 ---------- */
+.settings-sheet {
+  border-radius: 16px;
+  padding: 18px;
+  border-width: 1px;
+  border-color: #3b82f6;
+  /* Lynx 无 box-shadow 稳定支持,用加粗左边框强调模态感 */
+  border-left-width: 4px;
+}
+.app-root.form-mobile.screen-narrow .settings-sheet {
+  margin-top: 12px;
+  margin-bottom: 12px;
+  padding: 14px;
+}
+.settings-sheet__title {
+  font-size: 18px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom-width: 1px;
+  border-bottom-color: #334155;
+  border-bottom-style: solid;
+}
+/* 弹层内 setting-row 更紧凑、层级清晰 */
+.settings-sheet .setting-row {
+  padding: 12px 14px;
+  margin-bottom: 8px;
+}
+.app-root.form-mobile.screen-narrow .settings-sheet .setting-label { font-size: 15px; width: 120px; }
+.app-root.form-mobile.screen-narrow .settings-sheet .setting-value { font-size: 14px; }
+/* 保存按钮居中更像主操作 */
+.settings-sheet .save-button {
+  align-self: stretch;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  margin-top: 14px;
+}
+.app-root.form-mobile.screen-narrow .settings-sheet .save-button__text { font-size: 15px; }
+/* 浅色主题弹层:白底 + 蓝边 + 分隔线 */
+.app-root.theme-light .settings-sheet {
+  background-color: #ffffff;
+  border-color: #2563eb;
+}
+.app-root.theme-light .settings-sheet__title {
+  color: #111827;
+  border-bottom-color: #e5e7eb;
+}
+.app-root.theme-light .settings-sheet .setting-label { color: #1f2937; }
+.app-root.theme-light .settings-sheet .setting-value { color: #2563eb; }
