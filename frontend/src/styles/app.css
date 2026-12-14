@@ -3239,3 +3239,24 @@ page {
 .app-root.form-tv .detail-video-stage { height: 320px; }
 .app-root.theme-light .detail-video-stage { background-color: #e8edf5; }
 .app-root.theme-light .detail-video-stage__hint { color: #475569; }
+
+/* ============================================================
+ * 详情页:去掉海报+简介,顶部视频区改透明等高占位 (2026-12-14)
+ * 原生小窗浮在此处播放,Lynx 不再渲染海报/按钮/文字,避免双层画面。
+ * ============================================================ */
+.detail-video-stage {
+  background-color: transparent;
+  border-radius: 0;
+  /* 16:9 ≈ 屏宽94% → 高度约屏宽 52.9%;用 vw 近似(Lynx 支持 vw)。 */
+  height: 53vw;
+  margin-bottom: 8px;
+}
+/* 去掉海报后信息区占满宽 */
+.detail__banner { width: 100%; }
+.detail__info { width: 100%; }
+.detail-page .detail__title { text-align: left; }
+.app-root.form-tv .detail-video-stage { height: 40vw; }
+
+/* 标题区顶部留白:避免被原生小窗黑色边缘压住 */
+.detail-hero .detail__banner { padding-top: 10px; }
+.app-root.form-mobile.screen-narrow .detail-hero .detail__banner { padding-top: 14px; }

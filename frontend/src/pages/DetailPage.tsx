@@ -236,25 +236,15 @@ export function DetailPage(props: DetailPageProps) {
 
   return (
     <view className="page detail-page">
-      {/* 顶部视频区(优酷式):16:9 占位,原生小窗播放器浮在此处自动播放。
-          点击占位 = 收起小窗并进入全屏播放首集。 */}
+      {/* 顶部视频区:原生小窗播放器浮在此处自动播放,Lynx 侧只留等高透明占位,
+          不再放海报/播放按钮/文字,避免与小窗画面形成"双层"。 */}
       {line && line.episodes.length > 0 ? (
-        <TvFocusable className="detail-video-stage" onTap={() => {
-          nativeCore.hideMiniPlayer();
-          playEpisode(line.episodes[0].url, line.episodes[0].name);
-        }}>
-          <image src={nativeCore.imageUrl(shown.poster)} className="detail-video-stage__poster" mode="aspectFill" />
-          <view className="detail-video-stage__play">
-            <text className="detail-video-stage__play-text">▶</text>
-          </view>
-          <text className="detail-video-stage__hint">点击全屏播放</text>
-        </TvFocusable>
+        <view className="detail-video-stage" />
       ) : null}
 
-      {/* 英雄区:小海报 + 标题/元信息/简介并排(对齐主流视频 App 详情页)。 */}
+      {/* 信息区:去掉海报,标题/元信息占满整行;简介按用户要求不显示。 */}
       <view className="detail-hero">
         <view className="detail__banner">
-          <image src={nativeCore.imageUrl(shown.poster)} className="detail__poster" mode="aspectFill" />
           <view className="detail__info">
             <text className="detail__title">{shown.title}</text>
             <text className="detail__score-row">
@@ -265,14 +255,6 @@ export function DetailPage(props: DetailPageProps) {
             </text>
             {shown.actor ? <text className="detail__meta" text-maxline="1">主演：{shown.actor}</text> : null}
             {shown.director ? <text className="detail__meta" text-maxline="1">导演：{shown.director}</text> : null}
-            <TvFocusable className="detail__desc-row" onTap={() => descClampable && setDescOpen(!descOpen)}>
-              <text className="detail__desc" text-maxline={descOpen ? undefined : '3'}>
-                {shownDesc}
-              </text>
-              {descClampable ? (
-                <text className="detail__desc-toggle">{descOpen ? '收起' : '展开'}</text>
-              ) : null}
-            </TvFocusable>
           </view>
         </view>
       </view>
