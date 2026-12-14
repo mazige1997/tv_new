@@ -3139,3 +3139,48 @@ page {
 .me-grid__icon--render    { background-color: #8b5cf6; }
 .me-grid__icon--dns       { background-color: #22c55e; }
 .me-grid__icon--subtitle  { background-color: #6366f1; }
+
+/* ============================================================
+ * 设置网格连成一体:所有分组网格包在一块卡片内,消除组间黑色缝隙 (2026-12-14)
+ * ============================================================ */
+.settings-grids {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 6px 8px 12px;
+  border-radius: 16px;
+  background-color: #161f2e;
+}
+/* 块内分组标题:缩小上下间距,作为连续卡片内的分隔标签 */
+.settings-grids > .settings-group-title {
+  margin-top: 12px;
+  margin-bottom: 4px;
+  padding-left: 4px;
+}
+.settings-grids > .settings-group-title:first-child { margin-top: 4px; }
+/* 块内 me-grid:去掉各自的背景/圆角/内边距,透明铺在统一卡片上 */
+.settings-grids > .me-grid {
+  padding: 0;
+  margin-bottom: 0;
+  border-radius: 0;
+  background-color: transparent;
+}
+/* 进阶区同样融入统一卡片 */
+.settings-grids .settings-advanced { padding-left: 0; }
+.settings-grids .settings-advanced > .settings-group-title {
+  margin-top: 12px;
+  margin-bottom: 4px;
+  padding-left: 4px;
+}
+.settings-grids .settings-advanced > .me-grid {
+  padding: 0;
+  margin-bottom: 0;
+  border-radius: 0;
+  background-color: transparent;
+}
+/* 浅色主题:整块白底 */
+.app-root.theme-light .settings-grids { background-color: #ffffff; }
+
+/* 补齐设置网格遗漏的图标配色 */
+.me-grid__icon--history { background-color: #3b82f6; }
+.me-grid__icon--api { background-color: #8b5cf6; }

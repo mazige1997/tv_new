@@ -752,7 +752,9 @@ export function SettingsPage(props: SettingsPageProps) {
       </view>
 
       {/* ============ 普通设置:全部统一为网格,与个人中心宫格同一形态 ============
-          每一项图标+名称+当前值,点击即改/进弹层;不再混用横排列表行。 */}
+          每一项图标+名称+当前值,点击即改/进弹层;不再混用横排列表行。
+          外面统一包一层容器,让所有分组网格连成一整块卡片、无组间缝隙。 */}
+      <view className="settings-grids">
       <text className="settings-group-title">配置</text>
       <view className="me-grid">
         <SettingGridCell glyph="◷" color="history" label="配置历史"
@@ -873,6 +875,7 @@ export function SettingsPage(props: SettingsPageProps) {
           ) : null}
         </view>
       ) : null}
+      </view>
 
       {savedHint ? <text className="save-hint">{savedHint}</text> : null}
     </view>
