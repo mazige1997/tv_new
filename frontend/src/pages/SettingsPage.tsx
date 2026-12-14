@@ -1,8 +1,9 @@
 import { useEffect, useState } from '@lynx-js/react';
+import { MediaCard } from '../components/MediaCard.js';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
 import { DEFAULT_LIVE_URL } from '../types.js';
-import type { AppConfig, SiteInfo } from '../types.js';
+import type { AppConfig, MediaItem, SiteInfo } from '../types.js';
 
 type Theme = NonNullable<AppConfig['theme']>;
 type HomeRec = NonNullable<AppConfig['homeRec']>;
@@ -46,6 +47,14 @@ interface SettingsPageProps {
   /** 是否为当前页。切走时关闭弹层:Lynx display:none 不清除 absolute text 绘制层,
    *  关掉 sheet 让节点卸载,根治左上角"配置历史"等弹层标题残影。 */
   active?: boolean;
+  /** 收藏数量,显示在个人中心快捷入口上。 */
+  favoritesCount?: number;
+  /** 最近观看条目,用于"继续观看"横滑卡片。 */
+  historyItems?: MediaItem[];
+  /** 打开收藏/历史子页(由 App 统一导航)。 */
+  onOpenSub?: (key: 'favorites' | 'history') => void;
+  /** 打开影片详情(继续观看卡片点击)。 */
+  onOpenDetail?: (item: MediaItem) => void;
 }
 
 const SCALE_LABELS = ['默认', '16:9', '4:3', '填充', '原始', '裁剪'];
@@ -200,8 +209,7 @@ export function SettingsPage(props: SettingsPageProps) {
 
   return (
     <view className="page settings-page">
-      <text className="page-title">设置</text>
-      <text className="settings-subtitle">点击任意项即可修改,修改后自动保存</text>
+      {/* 弹出面板浮层:始终置于个人中心内容之前,打开时覆盖(absolute) */}
 
       {/* ============ 弹出面板 ============ */}
       {sheet === 'api' ? (
@@ -616,6 +624,89 @@ export function SettingsPage(props: SettingsPageProps) {
         </view>
       ) : null}
 
+
+      {/* ============ 个人中心(对齐优酷"我的"页) ============
+          顶部四个圆形快捷入口 + 继续观看横滑 + 功能宫格,把零散设置项
+          收拢为高频可见的入口;完整设置项仍在下方分组保留,功能不丢。 */}
+      <view className="me-center">
+        {/* 顶部四个圆形快捷入口 */}
+        <view className="me-quick">
+          <TvFocusable className="me-quick__item" onTap={() => props.onOpenSub?.('history')}>
+            <view className="me-quick__icon me-quick__icon--history"><text className="me-quick__glyph">◷</text></view>
+            <text className="me-quick__label">历史记录</text>
+          </TvFocusable>
+          <TvFocusable className="me-quick__item" onTap={() => props.onOpenSub?.('favorites')}>
+            <view className="me-quick__icon me-quick__icon--fav"><text className="me-quick__glyph">☆</text></view>
+            <text className="me-quick__label">我的收藏</text>
+          </TvFocusable>
+          <TvFocusable className="me-quick__item" onTap={() => setSheet('site')}>
+            <view className="me-quick__icon me-quick__icon--site"><text className="me-quick__glyph">▤</text></view>
+            <text className="me-quick__label">首页站源</text>
+          </TvFocusable>
+          <TvFocusable className="me-quick__item" onTap={() => setSheet('api')}>
+            <view className="me-quick__icon me-quick__icon--api"><text className="me-quick__glyph">⚙</text></view>
+            <text className="me-quick__label">配置地址</text>
+          </TvFocusable>
+        </view>
+
+        {/* 继续观看:横滑最近历史卡片 */}
+        {(props.historyItems ?? []).length > 0 ? (
+          <view className="me-continue">
+            <view className="me-continue__head">
+              <text className="me-continue__title">继续观看</text>
+              <TvFocusable className="me-continue__more" onTap={() => props.onOpenSub?.('history')}>
+                <text className="me-continue__more-text">全部 ›</text>
+              </TvFocusable>
+            </view>
+            <scroll-view className="me-continue__list" scroll-x="true">
+              {(props.historyItems ?? []).slice(0, 12).map((item, i) => (
+                <TvFocusable key={`${item.siteKey}:${item.id}:${i}`} className="me-continue__card" onTap={() => props.onOpenDetail?.(item)}>
+                  <image src={nativeCore.imageUrl(item.poster)} className="me-continue__poster" mode="aspectFill" />
+                  <text className="me-continue__name" text-maxline="1">{item.title}</text>
+                  <text className="me-continue__ep" text-maxline="1">{item.remarks ?? item.year ?? ''}</text>
+                </TvFocusable>
+              ))}
+            </scroll-view>
+          </view>
+        ) : null}
+
+        {/* 功能宫格:3 列高频入口,点击打开对应设置弹层或子页 */}
+        <view className="me-grid">
+          <TvFocusable className="me-grid__cell" onTap={() => setSheet('player')}>
+            <text className="me-grid__glyph">▷</text><text className="me-grid__label">播放器</text>
+          </TvFocusable>
+          <TvFocusable className="me-grid__cell" onTap={() => setSheet('theme')}>
+            <text className="me-grid__glyph">◐</text><text className="me-grid__label">主题</text>
+          </TvFocusable>
+          <TvFocusable className="me-grid__cell" onTap={() => setSheet('wallpaper')}>
+            <text className="me-grid__glyph">▧</text><text className="me-grid__label">壁纸</text>
+          </TvFocusable>
+          <TvFocusable className="me-grid__cell" onTap={() => setSheet('speed')}>
+            <text className="me-grid__glyph">⏩</text><text className="me-grid__label">倍速</text>
+          </TvFocusable>
+          <TvFocusable className="me-grid__cell" onTap={() => setSheet('danmuApi')}>
+            <text className="me-grid__glyph">✤</text><text className="me-grid__label">弹幕</text>
+          </TvFocusable>
+          <TvFocusable className="me-grid__cell" onTap={() => setSheet('epg')}>
+            <text className="me-grid__glyph">▦</text><text className="me-grid__label">节目单</text>
+          </TvFocusable>
+          <TvFocusable className="me-grid__cell" onTap={() => {
+            setSheetText(nativeCore.exportData());
+            setSheet('backup');
+          }}>
+            <text className="me-grid__glyph">⇅</text><text className="me-grid__label">备份恢复</text>
+          </TvFocusable>
+          <TvFocusable className="me-grid__cell" onTap={() => {
+            setSheetText(nativeCore.getLogContent() || '（暂无日志内容）');
+            setSheet('logView');
+          }}>
+            <text className="me-grid__glyph">☰</text><text className="me-grid__label">诊断日志</text>
+          </TvFocusable>
+          <TvFocusable className="me-grid__cell" onTap={() => setSheet('about')}>
+            <text className="me-grid__glyph">ⓘ</text><text className="me-grid__label">关于</text>
+          </TvFocusable>
+        </view>
+      </view>
 
       {/* ============ 普通设置 ============ */}
       <text className="settings-group-title">配置</text>

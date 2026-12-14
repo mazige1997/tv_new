@@ -25,7 +25,7 @@ interface HomePageProps {
   isTv?: boolean;
   onSwitchSite: (key: string) => void;
   onOpenDetail: (item: MediaItem) => void;
-  onNavigate: (tab: 'live' | 'search' | 'history' | 'favorites' | 'push' | 'transfer' | 'settings') => void;
+  onNavigate: (tab: 'live' | 'search' | 'settings') => void;
 }
 
 /**
@@ -163,11 +163,12 @@ export function HomePage(props: HomePageProps) {
 
   return (
     <view className="page home-page">
-      {/* 首页不再显示站点:顶部常驻导航负责切换页签,影视分类来自当前站点 homeContent。
-          站点切换入口保留在设置页,首行主体完全让给影视分类。 */}
-
-      {/* 直播/搜索/历史/收藏/推送/传输/设置 已做在 App 顶部常驻导航栏,
-          这里不再重复一组快捷入口,避免同屏出现两套完全相同的 tab。 */}
+      {/* 顶部搜索入口(优酷式):点击进搜索子页,替代原底部"搜索"Tab。 */}
+      <TvFocusable className="home-search" onTap={() => props.onNavigate('search')}>
+        <text className="home-search__icon">🔍</text>
+        <text className="home-search__ph">搜索片名、演员、导演</text>
+        <text className="home-search__go">搜索 ›</text>
+      </TvFocusable>
 
       {/* 影视分类 tab:来自 homeContent 的 class,每站数量不等(4/5/6)。
           flex 均分铺满整行,消除最后一项右侧留白(借鉴设置页导航解法)。 */}

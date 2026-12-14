@@ -2473,3 +2473,400 @@ page {
 .app-root.theme-light .detail__desc-toggle {
   color: #2563eb;
 }
+
+/* ============================================================
+ * 导航重构:底部 4 Tab + 子页返回条 + 首页搜索框 + 分享页 (2026-12-14)
+ * 目标结构(手机+TV 统一):
+ *   底部常驻:首页 / 直播 / 分享 / 设置
+ *   子页(搜索/历史/收藏):顶部返回条,回到来源主 Tab
+ *   推送/传输并入分享页;收藏/历史入口并入设置页"我的"分组
+ * ============================================================ */
+
+/* ---- 1. shell 统一纵向:content 在上,底部导航在下 ---- */
+.app-root.form-tv .shell {
+  flex-direction: column;
+}
+.app-root .content {
+  flex: 1;
+}
+
+/* ---- 2. 底部导航容器 ---- */
+.bottom-nav {
+  display: flex;
+  width: 100%;
+  height: 64px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-around;
+  background-color: #0b1220;
+  border-top-width: 1px;
+  border-top-color: #1e293b;
+  border-top-style: solid;
+  padding: 0 8px;
+  z-index: 10;
+}
+.bottom-nav__item {
+  display: flex;
+  flex: 1;
+  height: 100%;
+  justify-content: center;
+  align-items: center;
+  border-radius: 8px;
+}
+.bottom-nav__text {
+  color: #94a3b8;
+  font-size: 15px;
+  text-align: center;
+}
+.bottom-nav__item--active .bottom-nav__text {
+  color: #ffffff;
+  font-weight: bold;
+}
+/* TV 大屏:底部导航更高、字更大(遥控器易点) */
+.app-root.form-tv .bottom-nav {
+  height: 84px;
+}
+.app-root.form-tv .bottom-nav__text {
+  font-size: 22px;
+}
+/* 手机紧凑 */
+.app-root.form-mobile .bottom-nav {
+  height: 56px;
+}
+.app-root.form-mobile .bottom-nav__text {
+  font-size: 13px;
+}
+/* 浅色主题:白底 + 灰字,选中优酷蓝 */
+.app-root.theme-light .bottom-nav {
+  background-color: #ffffff;
+  border-top-color: #e5e7eb;
+}
+.app-root.theme-light .bottom-nav__text {
+  color: #64748b;
+}
+.app-root.theme-light .bottom-nav__item--active .bottom-nav__text {
+  color: #2563eb;
+}
+
+/* ---- 3. 子页顶部返回条 ---- */
+.sub-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  height: 44px;
+  padding: 0 4px;
+  margin-bottom: 8px;
+}
+.sub-header__back {
+  padding: 8px 14px;
+  margin-right: 8px;
+  border-radius: 8px;
+}
+.sub-header__back-text {
+  color: #60a5fa;
+  font-size: 16px;
+}
+.sub-header__title {
+  color: #f8fafc;
+  font-size: 18px;
+  font-weight: bold;
+}
+.app-root.form-mobile.screen-narrow .sub-header {
+  display: flex;
+  height: 36px;
+}
+.app-root.form-mobile.screen-narrow .sub-header__back {
+  padding: 6px 10px;
+}
+.app-root.form-mobile.screen-narrow .sub-header__back-text,
+.app-root.form-mobile.screen-narrow .sub-header__title {
+  font-size: 15px;
+}
+.app-root.form-tv .sub-header__back-text,
+.app-root.form-tv .sub-header__title {
+  font-size: 22px;
+}
+.app-root.theme-light .sub-header__back-text {
+  color: #2563eb;
+}
+.app-root.theme-light .sub-header__title {
+  color: #111827;
+}
+
+/* ---- 4. 首页顶部搜索入口(优酷式圆角搜索框) ---- */
+.home-search {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  height: 44px;
+  border-radius: 22px;
+  background-color: #1e293b;
+  padding: 0 16px;
+  margin-bottom: 12px;
+}
+.home-search__icon {
+  color: #94a3b8;
+  font-size: 16px;
+  margin-right: 10px;
+}
+.home-search__ph {
+  color: #94a3b8;
+  font-size: 15px;
+  flex: 1;
+}
+.home-search__go {
+  color: #60a5fa;
+  font-size: 14px;
+}
+.app-root.form-mobile.screen-narrow .home-search {
+  height: 40px;
+  border-radius: 20px;
+  padding: 0 14px;
+}
+.app-root.form-mobile.screen-narrow .home-search__ph,
+.app-root.form-mobile.screen-narrow .home-search__icon {
+  font-size: 13px;
+}
+.app-root.form-tv .home-search {
+  height: 60px;
+}
+.app-root.form-tv .home-search__ph,
+.app-root.form-tv .home-search__icon,
+.app-root.form-tv .home-search__go {
+  font-size: 22px;
+}
+.app-root.theme-light .home-search {
+  background-color: #eef2f7;
+}
+.app-root.theme-light .home-search__ph,
+.app-root.theme-light .home-search__icon {
+  color: #64748b;
+}
+.app-root.theme-light .home-search__go {
+  color: #2563eb;
+}
+
+/* ---- 5. 分享页分段 Tab(推送/传输) ---- */
+.share-tabs {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 48px;
+  border-radius: 10px;
+  background-color: #1e293b;
+  padding: 4px;
+  margin-bottom: 18px;
+}
+.share-tab {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  border-radius: 8px;
+}
+.share-tab__text {
+  color: #94a3b8;
+  font-size: 16px;
+}
+.share-tab--active {
+  background-color: #2563eb;
+}
+.share-tab--active .share-tab__text {
+  color: #ffffff;
+  font-weight: bold;
+}
+.share-panel {
+  width: 100%;
+}
+.app-root.form-mobile.screen-narrow .share-tabs {
+  height: 42px;
+}
+.app-root.form-mobile.screen-narrow .share-tab__text {
+  font-size: 14px;
+}
+.app-root.form-tv .share-tabs {
+  height: 64px;
+}
+.app-root.form-tv .share-tab__text {
+  font-size: 22px;
+}
+.app-root.theme-light .share-tabs {
+  background-color: #e8edf5;
+}
+.app-root.theme-light .share-tab__text {
+  color: #475569;
+}
+.app-root.theme-light .share-tab--active .share-tab__text {
+  color: #ffffff;
+}
+
+/* ---- 6. 设置页"我的"分组入口高亮 ---- */
+.settings-mine .setting-row:first-of-type {
+  margin-top: 2px;
+}
+
+/* ============================================================
+ * 设置页 → 个人中心"我的"(对齐优酷截图 2026-12-14)
+ * 结构:4 圆形快捷入口 + 继续观看横滑 + 3 列功能宫格 + 原设置分组
+ * 所有横排容器显式 display:flex(Lynx view 默认非 flex)。
+ * ============================================================ */
+.me-center {
+  width: 100%;
+  margin-bottom: 18px;
+}
+
+/* 顶部四个圆形快捷入口 */
+.me-quick {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-around;
+  width: 100%;
+  padding: 14px 6px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background-color: #161f2e;
+}
+.me-quick__item {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.me-quick__icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.me-quick__icon--history { background-color: #3b82f6; }
+.me-quick__icon--fav { background-color: #f59e0b; }
+.me-quick__icon--site { background-color: #10b981; }
+.me-quick__icon--api { background-color: #8b5cf6; }
+.me-quick__glyph {
+  color: #ffffff;
+  font-size: 28px;
+  text-align: center;
+}
+.me-quick__label {
+  color: #cbd5e1;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* 继续观看横滑卡片 */
+.me-continue {
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background-color: #161f2e;
+}
+.me-continue__head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 10px;
+}
+.me-continue__title {
+  color: #f8fafc;
+  font-size: 17px;
+  font-weight: bold;
+}
+.me-continue__more {
+  padding: 4px 8px;
+}
+.me-continue__more-text {
+  color: #60a5fa;
+  font-size: 13px;
+}
+.me-continue__list {
+  width: 100%;
+}
+.me-continue__card {
+  width: 96px;
+  margin-right: 10px;
+}
+.me-continue__poster {
+  width: 96px;
+  height: 128px;
+  border-radius: 8px;
+}
+.me-continue__name {
+  color: #e2e8f0;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.me-continue__ep {
+  color: #94a3b8;
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+/* 功能宫格 3 列 */
+.me-grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 8px;
+  border-radius: 14px;
+  background-color: #161f2e;
+}
+.me-grid__cell {
+  width: 33.33%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 76px;
+  border-radius: 10px;
+  margin-bottom: 4px;
+}
+.me-grid__glyph {
+  color: #93c5fd;
+  font-size: 24px;
+  text-align: center;
+  margin-bottom: 6px;
+}
+.me-grid__label {
+  color: #cbd5e1;
+  font-size: 13px;
+  text-align: center;
+}
+
+/* 手机窄屏:图标/宫格略收紧 */
+.app-root.form-mobile.screen-narrow .me-quick__icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+}
+.app-root.form-mobile.screen-narrow .me-quick__glyph { font-size: 24px; }
+.app-root.form-mobile.screen-narrow .me-grid__cell { height: 68px; }
+/* TV 大屏:放大 */
+.app-root.form-tv .me-quick__icon { width: 68px; height: 68px; border-radius: 34px; }
+.app-root.form-tv .me-quick__glyph { font-size: 36px; }
+.app-root.form-tv .me-quick__label,
+.app-root.form-tv .me-grid__label { font-size: 18px; }
+.app-root.form-tv .me-continue__title { font-size: 22px; }
+.app-root.form-tv .me-grid__cell { height: 96px; }
+.app-root.form-tv .me-grid__glyph { font-size: 30px; }
+
+/* 浅色主题:白卡片 + 深字 + 彩色图标保留 */
+.app-root.theme-light .me-quick,
+.app-root.theme-light .me-continue,
+.app-root.theme-light .me-grid { background-color: #ffffff; }
+.app-root.theme-light .me-quick__label,
+.app-root.theme-light .me-grid__label,
+.app-root.theme-light .me-continue__name { color: #1f2937; }
+.app-root.theme-light .me-continue__title { color: #111827; }
+.app-root.theme-light .me-continue__ep { color: #6b7280; }
+.app-root.theme-light .me-continue__more-text { color: #2563eb; }
+.app-root.theme-light .me-grid__glyph { color: #2563eb; }

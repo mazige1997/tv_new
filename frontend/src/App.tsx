@@ -9,25 +9,40 @@ import { DetailPage } from './pages/DetailPage.js';
 import { HistoryPage } from './pages/HistoryPage.js';
 import { HomePage } from './pages/HomePage.js';
 import { LivePage } from './pages/LivePage.js';
-import { PushPage } from './pages/PushPage.js';
 import { SearchPage } from './pages/SearchPage.js';
 import { SettingsPage } from './pages/SettingsPage.js';
-import { TransferPage } from './pages/TransferPage.js';
+import { SharePage } from './pages/SharePage.js';
 import { DEFAULT_LIVE_URL, defaultDeviceProfile, parseJson, parseVodList } from './types.js';
 import type { AppConfig, DeviceProfile, MediaItem, SiteInfo } from './types.js';
 
-type Tab = 'home' | 'live' | 'search' | 'history' | 'favorites' | 'push' | 'transfer' | 'settings';
+/**
+ * 导航分层(对齐优酷手机版):
+ * - 底部常驻主 Tab 只有 4 个:首页 / 直播 / 分享 / 设置。
+ * - 搜索、观看历史、我的收藏改为"子页":由首页搜索框、设置页入口进入,
+ *   顶部带返回条,返回回到进入前的主 Tab。推送/传输并入"分享"页。
+ * 这样底部不再挤 8 个入口,主导航一眼可辨,符合主流视频 App 习惯。
+ */
+type MainTab = 'home' | 'live' | 'share' | 'settings';
+type Tab = MainTab | 'search' | 'history' | 'favorites';
 
-const TABS: Array<{ key: Tab; label: string }> = [
+const MAIN_TABS: Array<{ key: MainTab; label: string }> = [
   { key: 'home', label: '首页' },
   { key: 'live', label: '直播' },
-  { key: 'search', label: '搜索' },
-  { key: 'history', label: '历史' },
-  { key: 'favorites', label: '收藏' },
-  { key: 'push', label: '推送' },
-  { key: 'transfer', label: '传输' },
+  { key: 'share', label: '分享' },
   { key: 'settings', label: '设置' },
 ];
+
+// 子页标题:顶部返回条显示。
+const SUB_TITLES: Partial<Record<Tab, string>> = {
+  search: '搜索',
+  history: '观看历史',
+  favorites: '我的收藏',
+};
+
+/** 子页返回目标:记录进入子页前所在的主 Tab。 */
+function isMainTab(t: Tab): t is MainTab {
+  return t === 'home' || t === 'live' || t === 'share' || t === 'settings';
+}
 
 /**
  * 首页站源解析:配置里持久化的 homeSite 优先；站点失效时退回当前会话站点，
@@ -41,6 +56,8 @@ function resolveSiteKey(cfg: AppConfig, sites: SiteInfo[], preferred?: string): 
 
 export function App() {
   const [tab, setTab] = useState<Tab>('home');
+  // 子页返回目标:进入 search/history/favorites 前所在的主 Tab。
+  const [backTab, setBackTab] = useState<MainTab>('home');
   const [detail, setDetail] = useState<MediaItem | null>(null);
   const [detailRaw, setDetailRaw] = useState('');
   const [items, setItems] = useState<MediaItem[]>([]);
@@ -81,6 +98,7 @@ export function App() {
     setRemoteQuery(word.trim());
     setRemoteQuerySeq((n) => n + 1);
     setDetail(null);
+    setBackTab(isMainTab(tab) ? tab : backTab);
     setTab('search');
     nudgeRepaint();
   });
@@ -237,6 +255,35 @@ export function App() {
     nudgeRepaint();
   };
 
+  // ---- 分层导航 ----
+  // 切换底部主 Tab:关闭详情、清掉子页态;进入收藏/历史时顺带补数据。
+  const goMain = (key: MainTab) => {
+    setDetail(null);
+    setTab(key);
+    nudgeRepaint();
+    if (key === 'home' && config.homeRec === 'history') setItems(nativeCore.getHistory());
+    if (key === 'share') {
+      // 分享页内的推送/传输状态由各自组件 mount 时刷新,这里无需动作。
+    }
+  };
+
+  // 打开子页(搜索/历史/收藏):记录来源主 Tab,供返回条返回。
+  const openSub = (key: 'search' | 'history' | 'favorites') => {
+    setDetail(null);
+    setBackTab(isMainTab(tab) ? tab : backTab);
+    setTab(key);
+    nudgeRepaint();
+    if (key === 'favorites') setFavorites(nativeCore.getFavorites());
+    if (key === 'history') setItems(nativeCore.getHistory());
+  };
+
+  // 子页返回:回到进入前的主 Tab。
+  const goBack = () => {
+    setDetail(null);
+    setTab(backTab);
+    nudgeRepaint();
+  };
+
   // Lynx 不支持 @media,窄屏(手机竖屏等)由 JS 依据视口宽度动态加 class。
   // widthDp 来自原生 getDeviceProfile(),比 CSS 媒体查询可靠。
   const layoutDp = profile.shortDp || Math.min(profile.widthDp, profile.heightDp);
@@ -289,30 +336,17 @@ export function App() {
   return (
     <page className={`app-root form-${profile.form} ${screenClass} ${sizeClass} ${inputClass} ${colsClass} theme-${config.theme ?? 'system'} ${wallpaperClass}`}>
       <view className="shell">
-        <view className="nav-rail">
-          <text className="brand">NEW TV</text>
-          {TABS.map((t) => (
-            <TvFocusable
-              key={t.key}
-              className={`nav-item ${tab === t.key ? 'is-active' : ''}`}
-              onTap={() => {
-                setDetail(null);
-                setTab(t.key);
-                nudgeRepaint();
-                if (t.key === 'home' && config.homeRec === 'history') {
-                  setItems(nativeCore.getHistory());
-                }
-                if (t.key === 'favorites') setFavorites(nativeCore.getFavorites());
-                if (t.key === 'history') setItems(nativeCore.getHistory());
-              }}
-            >
-              <text className="nav-item__text">{t.label}</text>
-            </TvFocusable>
-          ))}
-          <text className="nav-rail__footer">Lynx · Rust</text>
-        </view>
-
         <scroll-view className="content" scroll-y="true" ref={contentRef}>
+          {/* 子页顶部返回条:搜索/历史/收藏由主 Tab 进入,左上角返回回主 Tab。 */}
+          {!detail && !isMainTab(tab) ? (
+            <view className="sub-header">
+              <TvFocusable className="sub-header__back" onTap={goBack}>
+                <text className="sub-header__back-text">‹ 返回</text>
+              </TvFocusable>
+              <text className="sub-header__title">{SUB_TITLES[tab] ?? ''}</text>
+            </view>
+          ) : null}
+
           {/* 页面保活:所有 tab 页常驻挂载,非活动页 display:none(Lynx 源码
               DisplayType::kNone 原生支持,display:none 节点不参与布局与焦点)。
               此前用条件渲染,切走即销毁组件,切回来重新拉数据+重建整棵树,
@@ -330,7 +364,7 @@ export function App() {
               // 此前这里内联了一个不落盘的轻量版本,首页切站点重启即丢。
               onSwitchSite={switchSite}
               onOpenDetail={openDetail}
-              onNavigate={(t) => setTab(t)}
+              onNavigate={(t) => (t === 'search' ? openSub('search') : goMain(t))}
             />
           </view>
           <view className={`page-slot${!detail && tab === 'live' ? '' : ' page-slot--hidden'}`}>
@@ -340,6 +374,10 @@ export function App() {
               active={!detail && tab === 'live'}
               lastChannel={config.liveLastChannel}
             />
+          </view>
+          {/* 分享页:推送 + 传输合并为一个主 Tab,内部用分段切换。 */}
+          <view className={`page-slot${!detail && tab === 'share' ? '' : ' page-slot--hidden'}`}>
+            <SharePage active={!detail && tab === 'share'} />
           </view>
           <view className={`page-slot${!detail && tab === 'search' ? '' : ' page-slot--hidden'}`}>
             <SearchPage
@@ -357,15 +395,8 @@ export function App() {
           <view className={`page-slot${!detail && tab === 'history' ? '' : ' page-slot--hidden'}`}>
             <HistoryPage active={!detail && tab === 'history'} onOpenDetail={openDetail} />
           </view>
-          <view className={`page-slot${!detail && tab === 'push' ? '' : ' page-slot--hidden'}`}>
-            <PushPage />
-          </view>
-          <view className={`page-slot${!detail && tab === 'transfer' ? '' : ' page-slot--hidden'}`}>
-            <TransferPage />
-          </view>
           <view className={`page-slot${!detail && tab === 'favorites' ? '' : ' page-slot--hidden'}`}>
             <view className="page favorites-page">
-              <text className="page-title">我的收藏</text>
               <view className="transfer-head">
                 <text className="detail-section-title">共 {favorites.length} 部</text>
                 {favorites.length > 0 ? (
@@ -393,6 +424,10 @@ export function App() {
               onSwitchSite={switchSite}
               onSaved={onConfigSaved}
               active={!detail && tab === 'settings'}
+              favoritesCount={favorites.length}
+              historyItems={nativeCore.getHistory()}
+              onOpenSub={openSub}
+              onOpenDetail={openDetail}
             />
           </view>
           {detail ? (
@@ -409,6 +444,19 @@ export function App() {
             />
           ) : null}
         </scroll-view>
+
+        {/* 底部主导航:首页/直播/分享/设置,4 个常驻入口。放 content 之后即视觉底部。 */}
+        <view className="bottom-nav">
+          {MAIN_TABS.map((t) => (
+            <TvFocusable
+              key={t.key}
+              className={`bottom-nav__item ${isMainTab(tab) && tab === t.key ? 'bottom-nav__item--active' : ''}`}
+              onTap={() => goMain(t.key)}
+            >
+              <text className="bottom-nav__text">{t.label}</text>
+            </TvFocusable>
+          ))}
+        </view>
       </view>
     </page>
   );

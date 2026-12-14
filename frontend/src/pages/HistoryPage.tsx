@@ -16,7 +16,7 @@ export function HistoryPage(props: { active?: boolean; onOpenDetail: (item: Medi
 
   return (
     <view className="page history-page">
-      <text className="page-title">观看历史</text>
+      {/* 标题已由 App 子页返回条(sub-header)显示,这里不再重复,避免双标题。 */}
       <view className="transfer-head">
         <text className="detail-section-title">共 {items.length} 条</text>
         {items.length > 0 ? (
