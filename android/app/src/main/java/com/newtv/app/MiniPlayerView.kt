@@ -75,14 +75,21 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
                 setColor(android.graphics.Color.parseColor("#99000000"))
             }
             setOnClickListener { onBack?.invoke() }
+            // 关键:CENTER_CROP 下 TextureView 的 Surface 会放大超出容器并盖住普通 View,
+            // 抬高 Z 轴让返回按钮浮在视频 Surface 之上(Android 5.0+ setElevation 生效)。
+            elevation = 100f
+            translationZ = 100f
         }
         addView(
             back,
-            LayoutParams(64, 64).apply {
+            LayoutParams(72, 72).apply {
                 gravity = Gravity.TOP or Gravity.START
-                setMargins(12, 12, 0, 0)
+                setMargins(16, 16, 0, 0)
             }
         )
+        // 不裁剪子 View,避免放大后的 Surface 边缘切掉按钮。
+        clipChildren = false
+        clipToPadding = false
 
         // 点击视频区进全屏。
         setOnClickListener { onExpand?.invoke() }
