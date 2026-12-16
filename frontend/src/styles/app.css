@@ -4244,3 +4244,31 @@ page {
   font-weight: 700;
 }
 .app-root.theme-dark .detail-section-title { color: #F8FAFC; }
+
+/* ==========================================================================
+ * 详情页:标题+简介贴左垂直居中 + 剧集按钮高亮反馈 (2026-12-16)
+ * ========================================================================== */
+/* 标题区上下留白均衡,不再贴视频顶部 */
+.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
+  padding-top: 22px;
+  padding-bottom: 14px;
+}
+/* 标题行:标题与简介同一水平中线 */
+.app-root .detail__title-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+}
+.app-root.form-mobile.screen-narrow .detail__lang {
+  align-self: center;
+  margin-left: 10px;
+}
+/* 剧集按钮点击:选集区高亮闪烁 1.8s 给出明确反馈 */
+.detail-episodes--flash {
+  background-color: rgba(37, 99, 235, 0.10);
+  border-radius: 12px;
+}
+.app-root.theme-dark .detail-episodes--flash {
+  background-color: rgba(96, 165, 250, 0.16);
+}
