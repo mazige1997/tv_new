@@ -3987,3 +3987,135 @@ page {
 /* 让详情页内容贴顶:去掉 .content 顶部 padding,使占位区从状态栏下开始(对齐原生小窗) */
 .app-root.form-mobile .detail-page { padding-top: 0; margin-top: 0; }
 /* 视频区下方标题留白保持在标题自身 padding,不靠 stage margin */
+
+/* ==========================================================================
+ * DESIGN SYSTEM v2 — 设置页普通分组收尾 (2026-12-16)
+ * 修复 v2 的 .me-grid 白底压过 .settings-grids>.me-grid 透明(特异性冲突),
+ * 让分组网格真正透明贴在统一卡片上,消除"白卡套白卡"的啰嗦边框。
+ * ========================================================================== */
+/* 统一卡片容器:settings-grids 用 v2 卡片质感 */
+.app-root.theme-light .settings-grids {
+  background-color: #FFFFFF;
+  border: 1px solid #E8EDF4;
+  border-radius: 16px;
+  padding: 12px 12px 16px;
+}
+.app-root.theme-dark .settings-grids {
+  background-color: #141E30;
+  border: 1px solid #223049;
+  border-radius: 16px;
+  padding: 12px 12px 16px;
+}
+/* 组内 me-grid 必须透明(高特异性压过 v2 白底) */
+.app-root.theme-light .settings-grids .me-grid,
+.app-root.theme-dark .settings-grids .me-grid {
+  background-color: transparent;
+  border-width: 0;
+  border-radius: 0;
+  padding: 0;
+  margin-bottom: 0;
+}
+/* 分组标题:小写灰色分隔标签 */
+.app-root.theme-light .settings-grids > .settings-group-title,
+.app-root.theme-light .settings-grids .settings-advanced > .settings-group-title {
+  color: #64748B;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 14px;
+  margin-bottom: 6px;
+  padding-left: 4px;
+}
+.app-root.theme-dark .settings-grids > .settings-group-title,
+.app-root.theme-dark .settings-grids .settings-advanced > .settings-group-title {
+  color: #94A3B8;
+  font-size: 13px;
+  font-weight: 600;
+}
+/* 组内 cell 高度统一 */
+.app-root .settings-grids .me-grid__cell { height: 84px; }
+
+/* ==========================================================================
+ * DESIGN SYSTEM v2 — 圆框图标视觉等大居中 (2026-12-16)
+ * 根因:Unicode字形大小/基线差异(✕满格 vs ≋矮),统一font-size必然参差。
+ * 方案:组件按字形分 sm/md/lg 三档,这里给各档字号+统一行高居中。
+ * ========================================================================== */
+.me-grid__glyph {
+  /* 强制统一基线:行高=圆框内容高,水平垂直居中 */
+  line-height: 42px;
+  text-align: center;
+  align-self: center;
+}
+/* 三档字号:字形越大给越小字号,视觉补齐 */
+.me-grid__glyph--lg { font-size: 18px; }
+.me-grid__glyph--md { font-size: 21px; }
+.me-grid__glyph--sm { font-size: 26px; }
+/* 圆框:固定尺寸+子元素绝对居中,消除字形基线差 */
+.app-root .me-grid__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.app-root .me-grid__icon .me-grid__glyph {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  text-align: center;
+}
+/* 手机窄屏同步 */
+.app-root.form-mobile.screen-narrow .me-grid__icon { width: 44px; height: 44px; border-radius: 22px; }
+.app-root.form-mobile.screen-narrow .me-grid__glyph--lg { font-size: 18px; }
+.app-root.form-mobile.screen-narrow .me-grid__glyph--md { font-size: 21px; }
+.app-root.form-mobile.screen-narrow .me-grid__glyph--sm { font-size: 26px; }
+/* TV 大屏等比放大 */
+.app-root.form-tv .me-grid__icon { width: 58px; height: 58px; border-radius: 29px; }
+.app-root.form-tv .me-grid__glyph--lg { font-size: 24px; }
+.app-root.form-tv .me-grid__glyph--md { font-size: 28px; }
+.app-root.form-tv .me-grid__glyph--sm { font-size: 34px; }
+.app-root.form-tv .me-grid__icon .me-grid__glyph { width: 58px; height: 58px; line-height: 58px; }
+
+/* ==========================================================================
+ * DESIGN SYSTEM v2 — 圆框垂直对齐统一 (2026-12-16)
+ * 根因:cell 用 justify-content:center 把[图标+标签+值]整体居中,
+ *      有value的项(3行内容)把图标顶高、无value的项(2行)图标偏低 → 同排圆框不齐。
+ * 方案:改为 flex-start 顶部对齐 + 图标固定起点 + 标签/值固定行高,所有圆框同高。
+ * ========================================================================== */
+.app-root .me-grid__cell {
+  justify-content: flex-start;
+  align-items: center;
+  padding-top: 10px;
+}
+.app-root .me-grid__icon {
+  margin-top: 0;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+/* 标签/值固定行高,有无value都不影响图标位置 */
+.app-root .me-grid__label {
+  height: 18px;
+  line-height: 18px;
+  margin-top: 0;
+}
+.app-root .me-grid__value {
+  height: 16px;
+  line-height: 16px;
+  margin-top: 2px;
+}
+/* cell 高度统一(覆盖前面7处打架的定义),保证每行圆框 y 一致 */
+.app-root.form-mobile.screen-narrow .me-grid__cell { height: 96px; }
+.app-root.form-tv .me-grid__cell { height: 128px; }
+
+/* 收紧cell高度:圆框+标签+值紧凑,去掉图标下方多余空白 */
+.app-root.form-mobile.screen-narrow .me-grid__cell { height: 82px; padding-top: 8px; }
+.app-root.form-mobile.screen-narrow .me-grid__icon { margin-bottom: 6px; }
+.app-root.form-tv .me-grid__cell { height: 112px; padding-top: 10px; }
+
+/* cell高度修正:94px容纳圆框44+标签18+值16+间距16,避免value被标签压住 */
+.app-root.form-mobile.screen-narrow .me-grid__cell {
+  height: 94px;
+  padding-top: 8px;
+}
+.app-root.form-mobile.screen-narrow .me-grid__icon { margin-bottom: 6px; }
+.app-root.form-mobile.screen-narrow .me-grid__value { margin-top: 3px; }

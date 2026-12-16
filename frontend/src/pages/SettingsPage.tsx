@@ -114,6 +114,19 @@ function SettingRow(props: SettingRowProps) {
   );
 }
 
+/** Unicode 字形视觉尺寸差异极大(✕满格 / ≋矮 / ◷小),统一 font-size 会参差不齐。
+ *  按字形把 glyph 分到大/中/小三档,配 CSS 各档字号 + 统一基线,让图标在圆里视觉等大。 */
+const GLYPH_SIZE: Record<string, 'lg' | 'md' | 'sm'> = {
+  // 满格/大字:接近 em 方框,需缩小
+  '✕': 'lg', '✤': 'lg', '≣': 'lg', '▤': 'lg', '▦': 'lg', '▣': 'lg', '⊞': 'lg',
+  '⛶': 'lg', '◫': 'lg', '▭': 'lg',
+  // 中等:箭头/方块类
+  '⇄': 'md', '⇥': 'md', '⇤': 'md', '⟳': 'md', '◈': 'md', '◷': 'md', '⚙': 'md',
+  '▶': 'md', '⊕': 'md', '↥': 'md', '⇩': 'md',
+  // 偏小/矮:细线符号,需放大
+  '≋': 'sm', '⌕': 'sm', 'ⓘ': 'sm', '◎': 'sm',
+};
+
 /** 设置网格单元:彩色圆图标 + 名称 + 当前值,与顶部个人中心宫格同一视觉语言。
  *  用于把设置页所有项统一成网格,消除"上面网格、下面列表"两种排版混用。 */
 function SettingGridCell(props: {
@@ -123,10 +136,11 @@ function SettingGridCell(props: {
   value?: string;
   onTap: () => void;
 }) {
+  const size = GLYPH_SIZE[props.glyph] ?? 'md';
   return (
     <TvFocusable className="me-grid__cell" onTap={props.onTap}>
       <view className={`me-grid__icon me-grid__icon--${props.color}`}>
-        <text className="me-grid__glyph">{props.glyph}</text>
+        <text className={`me-grid__glyph me-grid__glyph--${size}`}>{props.glyph}</text>
       </view>
       <text className="me-grid__label">{props.label}</text>
       <text className="me-grid__value">{props.value ?? ''}</text>
