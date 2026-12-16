@@ -65,23 +65,29 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
 
         // 左上角返回箭头(对齐参考图 `<`),点击关闭小窗回到列表。
         val back = TextView(context).apply {
-            // 对齐参考图:纯白色返回箭头,无圆底(圆底看起来像"挖空的圆")。
-            // 用 ‹ 加阴影保证在亮/暗画面上都清晰可见。
+            // 深色圆底 + 白色粗箭头:保证在亮/暗/黑场视频上都清晰可点。
+            // 之前纯白箭头在浅色片头画面上看不见(不是被Surface吞,是对比度不足)。
             text = "‹"
             setTextColor(android.graphics.Color.WHITE)
-            textSize = 40f
-            setShadowLayer(6f, 0f, 0f, android.graphics.Color.BLACK)
+            textSize = 44f
+            setTypeface(null, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
+            // 更深(75%黑)的圆底,箭头不再"挖空";加淡边提升质感。
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(android.graphics.Color.parseColor("#CC000000"))
+                setStroke(2, android.graphics.Color.parseColor("#33FFFFFF"))
+            }
             setOnClickListener { onBack?.invoke() }
-            // CENTER_CROP 下 TextureView Surface 放大盖住普通 View,抬 Z 让箭头浮其上。
+            // 抬 Z 保证浮在 TextureView Surface 之上。
             elevation = 100f
             translationZ = 100f
         }
         addView(
             back,
-            LayoutParams(72, 72).apply {
+            LayoutParams(80, 80).apply {
                 gravity = Gravity.TOP or Gravity.START
-                setMargins(12, 12, 0, 0)
+                setMargins(16, 16, 0, 0)
             }
         )
 

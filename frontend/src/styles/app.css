@@ -4131,3 +4131,116 @@ page {
   line-height: 18px;
   margin-top: 2px;
 }
+
+/* value文字对比度提升:'默认'等状态值颜色太浅显得被吞,加深+加大 */
+.app-root.theme-light .me-grid__value {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 500;
+  height: 20px;
+  line-height: 20px;
+}
+.app-root.theme-dark .me-grid__value {
+  color: #CBD5E1;
+  font-size: 12px;
+  font-weight: 500;
+}
+/* cell高度相应+4px容纳更大的value */
+.app-root.form-mobile.screen-narrow .me-grid__cell { height: 106px; }
+
+/* ==========================================================================
+ * 详情页 UI v2 系统化重做 (2026-12-16)
+ * 对齐设置页设计语言:图标柔和浅底+同色深符号、统一字阶/间距、去松散。
+ * ========================================================================== */
+/* --- 视频区下方到标题:收紧留白(去掉之前过大padding) --- */
+.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
+  padding-top: 16px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+/* --- 标题 + 简介胶囊 --- */
+.app-root.form-mobile.screen-narrow .detail__title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #0F172A;
+}
+.app-root.theme-dark .detail__title { color: #F8FAFC; }
+.app-root.form-mobile.screen-narrow .detail__lang {
+  background-color: #F1F5F9;
+  border-radius: 14px;
+  padding: 4px 10px;
+  margin-left: 10px;
+}
+.app-root.theme-dark .detail__lang { background-color: #1E293B; }
+.app-root.form-mobile.screen-narrow .detail__lang-text {
+  color: #475569;
+  font-size: 12px;
+}
+.app-root.theme-dark .detail__lang-text { color: #CBD5E1; }
+
+/* --- 图标行:4等分、统一容器 --- */
+.app-root.form-mobile.screen-narrow .detail__actions {
+  display: flex;
+  flex-direction: row;
+  padding: 8px 12px 12px;
+  margin-top: 8px;
+}
+.app-root.form-mobile.screen-narrow .detail-icon-action {
+  flex: 1;
+  height: auto;
+  align-items: center;
+  justify-content: center;
+}
+/* 图标:柔和浅底 + 同色深符号(对齐设置页v2),去高饱和实心圆 */
+.app-root.form-mobile.screen-narrow .detail-icon-action__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  margin-bottom: 0;
+  border-width: 1px;
+  border-style: solid;
+  align-items: center;
+  justify-content: center;
+}
+/* 浅色:柔和底+深符号 */
+.app-root.theme-light .detail-icon-action__icon--ep    { background-color: #EFF6FF; border-color: #DBEAFE; }
+.app-root.theme-light .detail-icon-action__icon--source{ background-color: #F5F3FF; border-color: #EDE9FE; }
+.app-root.theme-light .detail-icon-action__icon--fav   { background-color: #FFFBEB; border-color: #FEF3C7; }
+.app-root.theme-light .detail-icon-action__icon--share { background-color: #ECFDF5; border-color: #D1FAE5; }
+.app-root.theme-light .detail-icon-action__icon--ep .detail-icon-action__glyph { color: #2563EB; }
+.app-root.theme-light .detail-icon-action__icon--source .detail-icon-action__glyph { color: #7C3AED; }
+.app-root.theme-light .detail-icon-action__icon--fav .detail-icon-action__glyph { color: #D97706; }
+.app-root.theme-light .detail-icon-action__icon--share .detail-icon-action__glyph { color: #059669; }
+/* 深色:深底+亮符号 */
+.app-root.theme-dark.form-mobile.screen-narrow .detail-icon-action__icon { background-color: #1E293B; border-color: #334155; }
+.app-root.theme-dark .detail-icon-action__icon--ep .detail-icon-action__glyph { color: #60A5FA; }
+.app-root.theme-dark .detail-icon-action__icon--source .detail-icon-action__glyph { color: #A78BFA; }
+.app-root.theme-dark .detail-icon-action__icon--fav .detail-icon-action__glyph { color: #FBBF24; }
+.app-root.theme-dark .detail-icon-action__icon--share .detail-icon-action__glyph { color: #34D399; }
+/* 符号/标签字阶 */
+.app-root.form-mobile.screen-narrow .detail-icon-action__glyph { font-size: 22px; font-weight: 600; }
+.app-root.form-mobile.screen-narrow .detail-icon-action__label {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 8px;
+}
+.app-root.theme-dark .detail-icon-action__label { color: #CBD5E1; }
+
+/* --- 选集区:收紧与图标行间距 --- */
+.app-root.form-mobile.screen-narrow .detail-episodes {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top-width: 1px;
+  border-top-color: #E8EDF4;
+  border-top-style: solid;
+}
+.app-root.theme-dark .detail-episodes { border-top-color: #223049; }
+
+/* 选集标题字阶统一 */
+.app-root.form-mobile.screen-narrow .detail-section-title {
+  color: #0F172A;
+  font-size: 17px;
+  font-weight: 700;
+}
+.app-root.theme-dark .detail-section-title { color: #F8FAFC; }
