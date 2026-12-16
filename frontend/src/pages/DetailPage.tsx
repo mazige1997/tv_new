@@ -300,7 +300,7 @@ export function DetailPage(props: DetailPageProps) {
 
       {/* 内容区:线路 + 选集,与英雄区视觉分离。 */}
       <view className="detail-content">
-        {lines.length > 1 ? (
+        {lines.length > 0 ? (
           <view className="detail-lines">
             <text className="detail-section-title">线路</text>
             <view className="detail-lines__list">
@@ -357,9 +357,9 @@ export function DetailPage(props: DetailPageProps) {
               </view>
             )}
           </view>
-        ) : (
+        ) : showEpisodes ? (
           <text className="empty-hint">暂无可播放线路,试试"换源"</text>
-        )}
+        ) : null}
       </view>
 
       {/* 换源:独立固定层,与主线内容视觉分离(设计 P1)。 */}

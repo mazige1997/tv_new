@@ -1,10 +1,13 @@
 package com.newtv.app
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
-import android.widget.TextView
 import xyz.doikki.videoplayer.exo.ExoMediaPlayerFactory
 import xyz.doikki.videoplayer.ijk.IjkPlayerFactory
 import xyz.doikki.videoplayer.player.AbstractPlayer
@@ -63,31 +66,19 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
         }.also { videoView = it }
         addView(vv, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 
-        // 左上角返回箭头(对齐参考图 `<`),点击关闭小窗回到列表。
-        val back = TextView(context).apply {
-            // 深色圆底 + 白色粗箭头:保证在亮/暗/黑场视频上都清晰可点。
-            // 之前纯白箭头在浅色片头画面上看不见(不是被Surface吞,是对比度不足)。
-            text = "‹"
-            setTextColor(android.graphics.Color.WHITE)
-            textSize = 44f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            gravity = Gravity.CENTER
-            // 更深(75%黑)的圆底,箭头不再"挖空";加淡边提升质感。
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(android.graphics.Color.parseColor("#CC000000"))
-                setStroke(2, android.graphics.Color.parseColor("#33FFFFFF"))
-            }
+        // 左上角返回箭头:用 Path 自绘矢量"<",零字体依赖。
+        // 根因:之前用字符 ‹(U+2039)是冷门标点,模拟器字体无该字形→渲染为空白("挖空圆")。
+        // 自绘不依赖任何字体,任何设备都显示;抬 Z 保证浮在 TextureView Surface 之上。
+        val back = BackArrowView(context).apply {
             setOnClickListener { onBack?.invoke() }
-            // 抬 Z 保证浮在 TextureView Surface 之上。
             elevation = 100f
             translationZ = 100f
         }
         addView(
             back,
-            LayoutParams(80, 80).apply {
+            LayoutParams(84, 84).apply {
                 gravity = Gravity.TOP or Gravity.START
-                setMargins(16, 16, 0, 0)
+                setMargins(14, 14, 0, 0)
             }
         )
 
@@ -148,6 +139,46 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
 
     /** 当前是否是"进全屏导致的隐藏"(有绑定内容但 view 不可见)。 */
     fun hiddenForExpand(): Boolean = boundUrl.isNotBlank() && visibility == View.GONE
+
+    /**
+     * 自绘返回箭头 View:不依赖字体字形(避免 ‹ 等冷门字符缺字形变空白)。
+     * 深色半透明圆底 + 白色 "<" 折线,在任意亮/暗视频画面上都清晰。
+     */
+    private class BackArrowView(context: Context) : View(context) {
+        private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#B3000000")
+        }
+        private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = Color.parseColor("#4DFFFFFF")
+            strokeWidth = 2f
+        }
+        private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = Color.WHITE
+            strokeWidth = 7f
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+        private val arrowPath = Path()
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val cx = width / 2f
+            val cy = height / 2f
+            val r = minOf(width, height) / 2f
+            // 圆底 + 淡边
+            canvas.drawCircle(cx, cy, r - 2, bgPaint)
+            canvas.drawCircle(cx, cy, r - 3, edgePaint)
+            // "<" 折线:从右上到左中再到右下
+            val arm = minOf(width, height) * 0.20f
+            arrowPath.reset()
+            arrowPath.moveTo(cx + arm * 0.5f, cy - arm)
+            arrowPath.lineTo(cx - arm, cy)
+            arrowPath.lineTo(cx + arm * 0.5f, cy + arm)
+            canvas.drawPath(arrowPath, arrowPaint)
+        }
+    }
 
     private fun parseHeaders(json: String): Map<String, String> {
         if (json.isBlank()) return emptyMap()
