@@ -4272,3 +4272,17 @@ page {
 .app-root.theme-dark .detail-episodes--flash {
   background-color: rgba(96, 165, 250, 0.16);
 }
+
+/* ==========================================================================
+ * 详情页:标题与简介紧挨 + 贴左 (2026-12-16)
+ * ========================================================================== */
+/* 标题区左边距收到 6px(贴左),上下留白均衡 */
+.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+/* 标题与简介紧挨:间距从22px减到4px */
+.app-root.form-mobile.screen-narrow .detail__title { margin-right: 2px; }
+.app-root.form-mobile.screen-narrow .detail__lang { margin-left: 2px; }
+/* 简介胶囊紧凑 */
+.app-root.form-mobile.screen-narrow .detail__lang { padding: 3px 8px; }

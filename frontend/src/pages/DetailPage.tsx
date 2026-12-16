@@ -77,6 +77,7 @@ export function DetailPage(props: DetailPageProps) {
       setDetail(parsed);
       setLineIndex(0);
       setReversed(false);
+      setShowEpisodes(false);
       setFavorite(nativeCore.isFavorite(item.id));
       setSourceKey(siteKey);
       setHint('');
@@ -96,24 +97,9 @@ export function DetailPage(props: DetailPageProps) {
   // 详情页顶部小窗自动播放(优酷式):详情就绪后解析首集直链,交给原生小窗自动起播。
   // 用 ref 防止重复触发(换源/重渲染),离开详情时隐藏小窗。
   const miniStartedRef = useRef('');
-  // 选集区锚点:图标操作行"剧集"点击时高亮+滚动定位到这里。
-  const episodeAnchorRef = useRef<any>(null);
-  const [episodesFlash, setEpisodesFlash] = useState(false);
-  const flashTimer = useRef<any>(null);
-  const focusEpisodes = () => {
-    // 高亮闪烁给出明确反馈(选集区本就在下方可见)。
-    setEpisodesFlash(true);
-    if (flashTimer.current) clearTimeout(flashTimer.current);
-    flashTimer.current = setTimeout(() => setEpisodesFlash(false), 1800);
-    // 按 Lynx 官方 API 尝试滚动定位(需 id 选择器 + exec)。
-    try {
-      (globalThis as any).lynx?.createSelectorQuery?.()
-        .select('#episodes-anchor')
-        .invoke({ method: 'scrollIntoView', success: () => {}, fail: () => {} })
-        .exec();
-    } catch { /* 高亮反馈已足够 */ }
-  };
-  useEffect(() => () => { if (flashTimer.current) clearTimeout(flashTimer.current); }, []);
+  // 选集区:默认隐藏,点图标行"剧集"才展开/收起(对齐主流视频App交互)。
+  const [showEpisodes, setShowEpisodes] = useState(false);
+  const focusEpisodes = () => setShowEpisodes((v) => !v);
   useEffect(() => {
     const first = episodes[0];
     if (!first || !sourceKey) return;
@@ -242,6 +228,7 @@ export function DetailPage(props: DetailPageProps) {
       setSourceKey(candidate.siteKey ?? sourceKey);
       setLineIndex(0);
       setReversed(false);
+      setShowEpisodes(false);
       setSourceOpen(false);
       setHint(`已切换到 ${candidate.siteName ?? candidate.siteKey}`);
       setFavorite(nativeCore.isFavorite(candidate.id));
@@ -330,8 +317,8 @@ export function DetailPage(props: DetailPageProps) {
           </view>
         ) : null}
 
-        {episodes.length > 0 ? (
-          <view id="episodes-anchor" className={`detail-episodes ${episodesFlash ? 'detail-episodes--flash' : ''}`} ref={episodeAnchorRef}>
+        {episodes.length > 0 && showEpisodes ? (
+          <view id="episodes-anchor" className="detail-episodes">
             <view className="detail-episodes__head">
               <text className="detail-section-title">选集（{episodes.length}）</text>
               <TvFocusable className="detail-episodes__reverse" onTap={() => setReversed(!reversed)}>
