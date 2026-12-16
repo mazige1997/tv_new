@@ -714,7 +714,7 @@ export function SettingsPage(props: SettingsPageProps) {
           {/* 继续观看入口:收起态显示,点击展开;有历史才显示 */}
           {!continueOpen && (props.historyItems ?? []).length > 0 ? (
             <TvFocusable className="me-grid__cell" onTap={() => setContinueOpen(true)}>
-              <view className="me-grid__icon me-grid__icon--history"><text className="me-grid__glyph">▶</text></view>
+              <view className="me-grid__icon me-grid__icon--history"><text className="me-grid__glyph">◉</text></view>
               <text className="me-grid__label">继续观看</text>
               <text className="me-grid__value">{props.historyItems!.length} 部</text>
             </TvFocusable>
@@ -736,7 +736,7 @@ export function SettingsPage(props: SettingsPageProps) {
             <text className="me-grid__label">倍速</text>
           </TvFocusable>
           <TvFocusable className="me-grid__cell" onTap={() => setSheet('danmuApi')}>
-            <view className="me-grid__icon me-grid__icon--danmu"><text className="me-grid__glyph">✤</text></view>
+            <view className="me-grid__icon me-grid__icon--danmu"><text className="me-grid__glyph">≋</text></view>
             <text className="me-grid__label">弹幕</text>
           </TvFocusable>
           <TvFocusable className="me-grid__cell" onTap={() => setSheet('epg')}>
@@ -747,7 +747,7 @@ export function SettingsPage(props: SettingsPageProps) {
             setSheetText(nativeCore.exportData());
             setSheet('backup');
           }}>
-            <view className="me-grid__icon me-grid__icon--backup"><text className="me-grid__glyph">⇅</text></view>
+            <view className="me-grid__icon me-grid__icon--backup"><text className="me-grid__glyph">⇄</text></view>
             <text className="me-grid__label">备份恢复</text>
           </TvFocusable>
           <TvFocusable className="me-grid__cell" onTap={() => {

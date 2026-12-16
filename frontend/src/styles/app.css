@@ -3582,3 +3582,331 @@ page {
 /* 标题区再下移:加大与视频区的留白(18→34px) */
 .app-root.form-mobile.screen-narrow .detail-hero .detail__banner { padding-top: 34px; }
 .app-root.form-tv .detail-hero .detail__banner { padding-top: 40px; }
+
+/* ==========================================================================
+ * DESIGN SYSTEM v2 — 统一视觉语言 (2026-12-16)
+ * 目标:从高饱和彩色玩具感 → 克制的专业媒体 App。
+ * 原则:8pt 间距 / 12-16px 圆角 / 一套色板 / 浅深双主题同源。
+ * 适用范围:设置页个人中心(me-quick / me-grid)。不碰 JSX、不碰业务逻辑。
+ * ========================================================================== */
+
+/* ---- Design Tokens(以类名模拟变量,Lynx 不支持 CSS 变量时直接落地) ----
+   主色蓝 #2563EB  成功绿 #059669  警告橙 #D97706  紫 #7C3AED
+   浅色底:主 #EFF6FF / 功 #ECFDF5 / 橙 #FFFBEB / 紫 #F5F3FF / 粉 #FDF2F8 / 青 #F0FDFA / 灰 #F1F5F9
+   深色底:统一 #1E293B,符号用亮色
+*/
+
+/* ===== 浅色模式:个人中心容器 ===== */
+.app-root.theme-light .me-center { margin-bottom: 16px; }
+.app-root.theme-light .me-quick,
+.app-root.theme-light .me-continue,
+.app-root.theme-light .me-grid,
+.app-root.theme-light .settings-grids {
+  background-color: #FFFFFF;
+  border-radius: 16px;
+  padding: 16px 12px;
+  margin-bottom: 12px;
+  /* Lynx 无 box-shadow 时用 1px 极淡边框制造层次 */
+  border-width: 1px;
+  border-color: #E8EDF4;
+  border-style: solid;
+}
+/* 快捷入口区:顶部,留白更大 */
+.app-root.theme-light .me-quick { padding: 20px 8px 16px; }
+
+/* ---- 快捷入口(一级):保留柔和实心圆,符号白色,尺寸统一 ---- */
+.app-root.theme-light .me-quick__icon {
+  width: 48px; height: 48px; border-radius: 24px; margin-bottom: 10px;
+}
+.app-root.theme-light .me-quick__icon--history { background-color: #3B82F6; }
+.app-root.theme-light .me-quick__icon--fav     { background-color: #F59E0B; }
+.app-root.theme-light .me-quick__icon--site    { background-color: #10B981; }
+.app-root.theme-light .me-quick__icon--api     { background-color: #8B5CF6; }
+.app-root.theme-light .me-quick__glyph { color: #FFFFFF; font-size: 22px; }
+.app-root.theme-light .me-quick__label {
+  color: #1E293B; font-size: 12px; font-weight: 500;
+}
+
+/* ---- 功能宫格(二级):浅底 + 同色系深符号,去高饱和实心圆 ---- */
+.app-root.theme-light .me-grid { padding: 8px; }
+.app-root.theme-light .me-grid__cell {
+  height: 88px; border-radius: 12px;
+}
+.app-root.theme-light .me-grid__icon {
+  width: 44px; height: 44px; border-radius: 14px;
+  margin-bottom: 8px;
+  border-width: 1px; border-style: solid;
+}
+/* 每类:柔和底 + 深符号 + 同色淡边 */
+.app-root.theme-light .me-grid__icon--player    { background-color: #EFF6FF; border-color: #DBEAFE; }
+.app-root.theme-light .me-grid__icon--theme     { background-color: #F5F3FF; border-color: #EDE9FE; }
+.app-root.theme-light .me-grid__icon--wallpaper { background-color: #FDF2F8; border-color: #FCE7F3; }
+.app-root.theme-light .me-grid__icon--speed     { background-color: #FFFBEB; border-color: #FEF3C7; }
+.app-root.theme-light .me-grid__icon--danmu     { background-color: #F0FDFA; border-color: #CCFBF1; }
+.app-root.theme-light .me-grid__icon--epg       { background-color: #F0F9FF; border-color: #E0F2FE; }
+.app-root.theme-light .me-grid__icon--backup    { background-color: #ECFDF5; border-color: #D1FAE5; }
+.app-root.theme-light .me-grid__icon--log       { background-color: #F1F5F9; border-color: #E2E8F0; }
+.app-root.theme-light .me-grid__icon--about     { background-color: #EEF2FF; border-color: #E0E7FF; }
+.app-root.theme-light .me-grid__icon--history   { background-color: #EFF6FF; border-color: #DBEAFE; }
+.app-root.theme-light .me-grid__icon--live      { background-color: #FEF2F2; border-color: #FEE2E2; }
+.app-root.theme-light .me-grid__icon--ad        { background-color: #FEF2F2; border-color: #FEE2E2; }
+.app-root.theme-light .me-grid__icon--line      { background-color: #EFF6FF; border-color: #DBEAFE; }
+.app-root.theme-light .me-grid__icon--screen    { background-color: #F0F9FF; border-color: #E0F2FE; }
+.app-root.theme-light .me-grid__icon--intro     { background-color: #F5F3FF; border-color: #EDE9FE; }
+.app-root.theme-light .me-grid__icon--outro     { background-color: #F5F3FF; border-color: #EDE9FE; }
+.app-root.theme-light .me-grid__icon--grid      { background-color: #F0FDFA; border-color: #CCFBF1; }
+.app-root.theme-light .me-grid__icon--refresh   { background-color: #F0F9FF; border-color: #E0F2FE; }
+.app-root.theme-light .me-grid__icon--ijk       { background-color: #FFFBEB; border-color: #FEF3C7; }
+.app-root.theme-light .me-grid__icon--render    { background-color: #F5F3FF; border-color: #EDE9FE; }
+.app-root.theme-light .me-grid__icon--dns       { background-color: #ECFDF5; border-color: #D1FAE5; }
+.app-root.theme-light .me-grid__icon--subtitle  { background-color: #EEF2FF; border-color: #E0E7FF; }
+.app-root.theme-light .me-grid__icon--api       { background-color: #F5F3FF; border-color: #EDE9FE; }
+.app-root.theme-light .me-grid__icon--site      { background-color: #ECFDF5; border-color: #D1FAE5; }
+
+/* 符号色:按色系映射,统一深色、可读 */
+.app-root.theme-light .me-grid__icon--player .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--history .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--line .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--api .me-grid__glyph { color: #2563EB; }
+.app-root.theme-light .me-grid__icon--theme .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--intro .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--outro .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--render .me-grid__glyph { color: #7C3AED; }
+.app-root.theme-light .me-grid__icon--wallpaper .me-grid__glyph { color: #DB2777; }
+.app-root.theme-light .me-grid__icon--speed .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--ijk .me-grid__glyph { color: #D97706; }
+.app-root.theme-light .me-grid__icon--danmu .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--grid .me-grid__glyph { color: #0D9488; }
+.app-root.theme-light .me-grid__icon--epg .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--screen .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--refresh .me-grid__glyph { color: #0284C7; }
+.app-root.theme-light .me-grid__icon--backup .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--dns .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--site .me-grid__glyph { color: #059669; }
+.app-root.theme-light .me-grid__icon--log .me-grid__glyph { color: #64748B; }
+.app-root.theme-light .me-grid__icon--about .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--subtitle .me-grid__glyph { color: #4F46E5; }
+.app-root.theme-light .me-grid__icon--live .me-grid__glyph,
+.app-root.theme-light .me-grid__icon--ad .me-grid__glyph { color: #DC2626; }
+
+/* 符号统一字号/字重 */
+.app-root.theme-light .me-grid__glyph { font-size: 21px; font-weight: 600; }
+.app-root.theme-light .me-grid__label { color: #334155; font-size: 12px; font-weight: 500; margin-top: 2px; }
+.app-root.theme-light .me-grid__value { color: #94A3B8; font-size: 11px; font-weight: 400; }
+
+/* v2 微调:宫格更紧凑,消除"表格线"感 */
+.app-root.theme-light .me-grid { padding: 6px; }
+.app-root.theme-light .me-grid__cell { height: 80px; margin-bottom: 2px; }
+.app-root.theme-light .me-grid__icon { width: 42px; height: 42px; border-radius: 12px; margin-bottom: 6px; }
+.app-root.theme-light .me-grid__glyph { font-size: 20px; }
+/* 分组容器(设置网格)与宫格同款留白 */
+.app-root.theme-light .settings-grids { padding: 12px 8px; }
+
+/* ==========================================================================
+ * DESIGN SYSTEM v2 — 深色模式 (2026-12-16)
+ * 同源 token:深底 #1E293B(卡片 #162033) + 亮符号,降低饱和度。
+ * ========================================================================== */
+.app-root.theme-dark {
+  background-color: #0B1120;
+}
+/* 卡片:统一深蓝灰,淡边框 */
+.app-root.theme-dark .me-quick,
+.app-root.theme-dark .me-continue,
+.app-root.theme-dark .me-grid,
+.app-root.theme-dark .settings-grids {
+  background-color: #141E30;
+  border-radius: 16px;
+  border-width: 1px;
+  border-color: #223049;
+  border-style: solid;
+  padding: 16px 12px;
+  margin-bottom: 12px;
+}
+.app-root.theme-dark .me-quick { padding: 20px 8px 16px; }
+
+/* 快捷入口(一级):实心但降饱和,符号白 */
+.app-root.theme-dark .me-quick__icon {
+  width: 48px; height: 48px; border-radius: 24px; margin-bottom: 10px;
+}
+.app-root.theme-dark .me-quick__icon--history { background-color: #2563EB; }
+.app-root.theme-dark .me-quick__icon--fav     { background-color: #D97706; }
+.app-root.theme-dark .me-quick__icon--site    { background-color: #059669; }
+.app-root.theme-dark .me-quick__icon--api     { background-color: #7C3AED; }
+.app-root.theme-dark .me-quick__glyph { color: #FFFFFF; font-size: 22px; }
+.app-root.theme-dark .me-quick__label { color: #E2E8F0; font-size: 12px; font-weight: 500; }
+
+/* 功能宫格(二级):深底 32,亮符号(降饱和) */
+.app-root.theme-dark .me-grid { padding: 6px; }
+.app-root.theme-dark .me-grid__cell { height: 80px; border-radius: 12px; margin-bottom: 2px; }
+.app-root.theme-dark .me-grid__icon {
+  width: 42px; height: 42px; border-radius: 12px; margin-bottom: 6px;
+  background-color: #1E293B;
+  border-width: 1px; border-color: #334155; border-style: solid;
+}
+.app-root.theme-dark .me-grid__glyph { font-size: 20px; font-weight: 600; }
+.app-root.theme-dark .me-grid__label { color: #CBD5E1; font-size: 12px; font-weight: 500; margin-top: 2px; }
+.app-root.theme-dark .me-grid__value { color: #64748B; font-size: 11px; font-weight: 400; }
+/* 亮符号按色系映射(比浅色深符号略亮,保证深色底对比度) */
+.app-root.theme-dark .me-grid__icon--player .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--history .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--line .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--api .me-grid__glyph { color: #60A5FA; }
+.app-root.theme-dark .me-grid__icon--theme .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--intro .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--outro .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--render .me-grid__glyph { color: #A78BFA; }
+.app-root.theme-dark .me-grid__icon--wallpaper .me-grid__glyph { color: #F472B6; }
+.app-root.theme-dark .me-grid__icon--speed .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--ijk .me-grid__glyph { color: #FBBF24; }
+.app-root.theme-dark .me-grid__icon--danmu .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--grid .me-grid__glyph { color: #2DD4BF; }
+.app-root.theme-dark .me-grid__icon--epg .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--screen .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--refresh .me-grid__glyph { color: #38BDF8; }
+.app-root.theme-dark .me-grid__icon--backup .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--dns .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--site .me-grid__glyph { color: #34D399; }
+.app-root.theme-dark .me-grid__icon--log .me-grid__glyph { color: #94A3B8; }
+.app-root.theme-dark .me-grid__icon--about .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--subtitle .me-grid__glyph { color: #818CF8; }
+.app-root.theme-dark .me-grid__icon--live .me-grid__glyph,
+.app-root.theme-dark .me-grid__icon--ad .me-grid__glyph { color: #F87171; }
+/* 分组容器 */
+.app-root.theme-dark .settings-grids { padding: 12px 8px; }
+.app-root.theme-dark .settings-group-title { color: #60A5FA; }
+
+/* ==========================================================================
+ * DESIGN SYSTEM v2 — 空态精修(首页/列表通用)
+ * ========================================================================== */
+.home-empty {
+  padding: 64px 32px;
+  min-height: 360px;
+}
+.home-empty .empty-hint {
+  font-size: 15px;
+  line-height: 24px;
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 24px;
+  max-width: 560px;
+}
+.home-empty .pill {
+  min-width: 156px;
+  height: 46px;
+  border-radius: 23px;
+  background-color: #2563EB;
+  align-items: center;
+  justify-content: center;
+}
+.home-empty .pill__text { color: #FFFFFF; font-size: 14px; font-weight: 600; }
+.app-root.theme-light .home-empty .empty-hint { color: #64748B; }
+.app-root.theme-light .home-empty .pill { background-color: #2563EB; }
+.app-root.theme-dark .home-empty .empty-hint { color: #94A3B8; }
+.app-root.theme-dark .home-empty .pill { background-color: #2563EB; }
+
+/* ==========================================================================
+ * DESIGN SYSTEM v2 — 图片加载失败的优雅降级 (2026-12-16)
+ * 数据源海报偶发非图片格式(代理返回乱码),无图时用品牌渐变占位,避免大片纯色空白。
+ * 图片加载成功时渐变被 image 覆盖,无副作用。
+ * ========================================================================== */
+/* Banner:深色电影感渐变(无图时仍是完整视觉) */
+.hero {
+  background: linear-gradient(135deg, #1E3A5F 0%, #0F172A 55%, #1E1B4B 100%);
+}
+/* 卡片海报:柔和品牌渐变,统一且克制 */
+.media-card__poster {
+  background: linear-gradient(145deg, #1E293B 0%, #334155 50%, #1E293B 100%);
+  border-radius: 10px 10px 0 0;
+}
+/* 浅色模式:更亮的冷灰渐变 */
+.app-root.theme-light .hero {
+  background: linear-gradient(135deg, #CBD5E1 0%, #94A3B8 55%, #A5B4FC 100%);
+}
+.app-root.theme-light .media-card__poster {
+  background: linear-gradient(145deg, #E2E8F0 0%, #CBD5E1 50%, #E2E8F0 100%);
+}
+/* banner 文字区:强化可读性(渐变底上白字需足够暗的 scrim) */
+.hero__scrim {
+  background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.35) 60%, rgba(0,0,0,0.15) 100%);
+}
+/* 卡片容器圆角/边框统一 */
+.media-card {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* ==========================================================================
+ * DESIGN SYSTEM v2 — 频道Tab去框化 (2026-12-16)
+ * 主流视频App频道是纯文字+下划线,不是一个个"胶囊按钮框"。
+ * ========================================================================== */
+/* 频道条容器:让每个chip等宽铺开、无背景框 */
+.category-bar {
+  background-color: transparent;
+  padding: 0;
+}
+.category-chip {
+  background-color: transparent;
+  border-radius: 0;
+  padding: 12px 4px 10px;
+  margin-right: 0;
+  border-bottom-width: 2px;
+  border-bottom-color: transparent;
+  border-bottom-style: solid;
+}
+.category-chip__text {
+  color: #94A3B8;
+  font-size: 15px;
+  font-weight: 400;
+}
+.category-chip--active {
+  background-color: transparent;
+  border-bottom-color: #2563EB;
+}
+.category-chip--active .category-chip__text {
+  color: #F8FAFC;
+  font-weight: 700;
+  font-size: 16px;
+}
+/* 浅色:未选中灰字,选中深字+蓝下划线 */
+.app-root.theme-light .category-bar { background-color: #FFFFFF; }
+.app-root.theme-light .category-chip__text { color: #94A3B8; }
+.app-root.theme-light .category-chip--active { border-bottom-color: #2563EB; }
+.app-root.theme-light .category-chip--active .category-chip__text { color: #0F172A; font-weight: 700; }
+/* 深色:选中白字 */
+.app-root.theme-dark .category-chip--active .category-chip__text { color: #F8FAFC; }
+
+/* ==========================================================================
+ * DESIGN SYSTEM v2 — 消除"格子框"真凶 (2026-12-16)
+ * 根因:.tv-focusable__hit 命中层带 rgba(0,0,0,0.02) 背景,
+ * 在每个可点元素(频道Tab/导航/卡片)上叠出淡灰方块,浅色下尤其明显。
+ * 命中层本应完全透明(见 TvFocusable.tsx 注释"顶部透明覆盖层")。
+ * ========================================================================== */
+.tv-focusable__hit { background-color: transparent; }
+/* 手机端:可点元素去掉透明边框占位(3px→0),focus 时才给细边 */
+.app-root.form-mobile .tv-focusable { border-width: 0; }
+.app-root.form-mobile .tv-focusable:focus { border-width: 2px; }
+/* 频道Tab/导航 item 明确无背景 */
+.category-chip,
+.bottom-nav__item { background-color: transparent; }
+.app-root.theme-light .category-chip,
+.app-root.theme-light .bottom-nav__item { background-color: transparent; }
+
+/* ==========================================================================
+ * DESIGN SYSTEM v2 — 频道栏去"整条白框" (2026-12-16)
+ * 上一步去掉了每个频道的胶囊框,但 category-bar 容器仍是白底+下边框,
+ * 形成"连在一起的一整条框"。改为透明、无边框,纯文字直接坐在页面底上。
+ * ========================================================================== */
+.category-bar {
+  background-color: transparent;
+  border-bottom-width: 0;
+  padding: 0;
+  margin-bottom: 8px;
+}
+.app-root.theme-light .category-bar,
+.app-root.theme-dark .category-bar {
+  background-color: transparent;
+  border-bottom-width: 0;
+}
+/* 选中项保留蓝色下划线作为唯一状态指示 */
+.category-chip { padding: 12px 4px 10px; }
+.category-chip--active { border-bottom-width: 3px; }
