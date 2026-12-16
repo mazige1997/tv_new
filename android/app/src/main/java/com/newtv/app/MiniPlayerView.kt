@@ -65,18 +65,15 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
 
         // 左上角返回箭头(对齐参考图 `<`),点击关闭小窗回到列表。
         val back = TextView(context).apply {
+            // 对齐参考图:纯白色返回箭头,无圆底(圆底看起来像"挖空的圆")。
+            // 用 ‹ 加阴影保证在亮/暗画面上都清晰可见。
             text = "‹"
             setTextColor(android.graphics.Color.WHITE)
-            textSize = 30f
+            textSize = 40f
+            setShadowLayer(6f, 0f, 0f, android.graphics.Color.BLACK)
             gravity = Gravity.CENTER
-            // 半透明圆底:浮在视频画面上,主流播放器返回键样式,不单独占黑边。
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(android.graphics.Color.parseColor("#99000000"))
-            }
             setOnClickListener { onBack?.invoke() }
-            // 关键:CENTER_CROP 下 TextureView 的 Surface 会放大超出容器并盖住普通 View,
-            // 抬高 Z 轴让返回按钮浮在视频 Surface 之上(Android 5.0+ setElevation 生效)。
+            // CENTER_CROP 下 TextureView Surface 放大盖住普通 View,抬 Z 让箭头浮其上。
             elevation = 100f
             translationZ = 100f
         }
@@ -84,12 +81,9 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
             back,
             LayoutParams(72, 72).apply {
                 gravity = Gravity.TOP or Gravity.START
-                setMargins(16, 16, 0, 0)
+                setMargins(12, 12, 0, 0)
             }
         )
-        // 不裁剪子 View,避免放大后的 Surface 边缘切掉按钮。
-        clipChildren = false
-        clipToPadding = false
 
         // 点击视频区进全屏。
         setOnClickListener { onExpand?.invoke() }

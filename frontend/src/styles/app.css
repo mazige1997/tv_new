@@ -4119,3 +4119,15 @@ page {
 }
 .app-root.form-mobile.screen-narrow .me-grid__icon { margin-bottom: 6px; }
 .app-root.form-mobile.screen-narrow .me-grid__value { margin-top: 3px; }
+
+/* value文字被吞修正:cell内容总高=8+44+6+18+(3+16)=95px,94px会裁掉value底部,留余量到102px */
+.app-root.form-mobile.screen-narrow .me-grid__cell {
+  height: 102px;
+  padding-top: 8px;
+}
+.app-root.form-mobile.screen-narrow .me-grid__icon { margin-bottom: 6px; }
+.app-root.form-mobile.screen-narrow .me-grid__value {
+  height: 18px;
+  line-height: 18px;
+  margin-top: 2px;
+}
