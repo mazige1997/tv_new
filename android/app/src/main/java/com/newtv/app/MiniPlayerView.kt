@@ -70,7 +70,7 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
         // 根因:之前用字符 ‹(U+2039)是冷门标点,模拟器字体无该字形→渲染为空白("挖空圆")。
         // 自绘不依赖任何字体,任何设备都显示;抬 Z 保证浮在 TextureView Surface 之上。
         val back = BackArrowView(context).apply {
-            setOnClickListener { onBack?.invoke() }
+            // 点击由父容器 dispatchTouchEvent 按坐标统一处理(见下),这里只负责绘制。
             elevation = 100f
             translationZ = 100f
         }
@@ -82,10 +82,28 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
             }
         )
 
-        // 点击视频区进全屏。
-        setOnClickListener { onExpand?.invoke() }
-
+        // 不用子 View onClick(会被 DKPlayer 的 VideoView 触摸拦截吞掉)。
+        // 统一在 dispatchTouchEvent 里按坐标判断:左上角返回区 vs 视频区全屏。
         visibility = View.GONE
+    }
+
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (visibility != View.VISIBLE) return super.dispatchTouchEvent(event)
+        if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
+            val x = event.x
+            val y = event.y
+            // 返回热区:左上角 96dp 见方(覆盖箭头 84dp + 边距)。
+            val hit = 96f * resources.displayMetrics.density
+            if (x <= hit && y <= hit) {
+                onBack?.invoke()
+                return true
+            }
+            // 其余区域:进全屏。
+            onExpand?.invoke()
+            return true
+        }
+        // DOWN/MOVE 直接消费,避免传给 VideoView 触发它的手势/seek。
+        return true
     }
 
     fun setCallbacks(expand: () -> Unit, close: () -> Unit) {

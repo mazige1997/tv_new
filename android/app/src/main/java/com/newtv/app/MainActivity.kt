@@ -34,7 +34,8 @@ class MainActivity : AppCompatActivity() {
                 val p = instance?.miniPlayer ?: return@post
                 p.setCallbacks(
                     expand = { instance?.expandMini() },
-                    close = { instance?.hideMini() }
+                    // 返回按钮=关详情页回列表:发 systemBack 让前端关详情+隐藏小窗(前端已处理 hideMiniPlayer)。
+                    close = { LynxEventBus.emit("systemBack") }
                 )
                 p.bind(url, headers, title)
             }
