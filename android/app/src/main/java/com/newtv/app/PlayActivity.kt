@@ -350,11 +350,12 @@ class PlayActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             // 底部渐变遮罩:由深到透明,不生硬遮挡画面。
+            // v2:更平滑的底部遮罩,从 88% 到全透明,不生硬切割画面。
             background = GradientDrawable(
                 GradientDrawable.Orientation.BOTTOM_TOP,
-                intArrayOf(Color.parseColor("#F2050B18"), Color.parseColor("#00050B18"))
+                intArrayOf(Color.parseColor("#E3060B14"), Color.parseColor("#00060B14"))
             )
-            setPadding(pad, dp(20f), pad, pad)
+            setPadding(pad, dp(24f), pad, pad)
         }
 
         // 进度行:SeekBar(可鼠标/触摸拖动) + 时间文本;直播隐藏整行。
@@ -417,12 +418,14 @@ class PlayActivity : AppCompatActivity() {
         infoRow.addView(statusView)
 
         fun buttonBackground(): StateListDrawable {
+            // DESIGN SYSTEM v2:与全站统一的主色 #2563EB / 深底 #1E293B / 边 #334155。
+            // 焦点态用主色实心 + 亮边,普通态深底细边,层次更克制。
             fun shape(focused: Boolean): GradientDrawable = GradientDrawable().apply {
-                cornerRadius = dp(10f).toFloat()
-                setColor(Color.parseColor(if (focused) "#2E6BE6" else "#26344E"))
+                cornerRadius = dp(12f).toFloat()
+                setColor(Color.parseColor(if (focused) "#2563EB" else "#1E293B"))
                 setStroke(
                     dp(1f),
-                    Color.parseColor(if (focused) "#9FC1FF" else "#3D4E6E")
+                    Color.parseColor(if (focused) "#93C5FD" else "#334155")
                 )
             }
             return StateListDrawable().apply {
@@ -441,8 +444,10 @@ class PlayActivity : AppCompatActivity() {
             minimumWidth = 0
             textSize = buttonTextSize
             setTextColor(Color.WHITE)
+            // v2:字重加粗,按钮标签更清晰。
+            setTypeface(null, android.graphics.Typeface.BOLD)
             background = buttonBackground()
-            setPadding(dp(6f), 0, dp(6f), 0)
+            setPadding(dp(8f), 0, dp(8f), 0)
             isFocusable = true
             isClickable = true
             maxLines = 1

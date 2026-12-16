@@ -51,6 +51,8 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
         val vv = VideoView<AbstractPlayer>(context).apply {
             setPlayerFactory(factory)
             setRenderViewFactory(TextureRenderViewFactory.create())
+            // 铺满裁剪(CENTER_CROP):视频填满通栏容器,消除上下不等高的黑边。
+            setScreenScaleType(VideoView.SCREEN_SCALE_CENTER_CROP)
             addOnStateChangeListener(object : VideoView.SimpleOnStateChangeListener() {
                 override fun onPlayStateChanged(playState: Int) {
                     if (playState == VideoView.STATE_ERROR) {
@@ -65,16 +67,20 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
         val back = TextView(context).apply {
             text = "‹"
             setTextColor(android.graphics.Color.WHITE)
-            textSize = 32f
-            setShadowLayer(4f, 0f, 0f, android.graphics.Color.BLACK)
+            textSize = 30f
             gravity = Gravity.CENTER
+            // 半透明圆底:浮在视频画面上,主流播放器返回键样式,不单独占黑边。
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(android.graphics.Color.parseColor("#99000000"))
+            }
             setOnClickListener { onBack?.invoke() }
         }
         addView(
             back,
-            LayoutParams(72, 72).apply {
+            LayoutParams(64, 64).apply {
                 gravity = Gravity.TOP or Gravity.START
-                setMargins(8, 8, 0, 0)
+                setMargins(12, 12, 0, 0)
             }
         )
 

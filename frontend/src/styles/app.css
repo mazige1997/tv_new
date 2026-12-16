@@ -3203,10 +3203,10 @@ page {
 .detail-video-stage {
   position: relative;
   width: 100%;
-  height: 210px;
-  border-radius: 12px;
+  height: 56.25vw;
+  border-radius: 0;
   overflow: hidden;
-  background-color: #0b1220;
+  background-color: transparent;
   margin-bottom: 14px;
   align-items: center;
   justify-content: center;
@@ -3236,8 +3236,8 @@ page {
   font-size: 12px;
   z-index: 2;
 }
-.app-root.form-tv .detail-video-stage { height: 320px; }
-.app-root.theme-light .detail-video-stage { background-color: #e8edf5; }
+.app-root.form-tv .detail-video-stage { height: 42vw; }
+.app-root.theme-light .detail-video-stage { background-color: transparent; }
 .app-root.theme-light .detail-video-stage__hint { color: #475569; }
 
 /* ============================================================
@@ -3255,7 +3255,7 @@ page {
 .detail__banner { width: 100%; }
 .detail__info { width: 100%; }
 .detail-page .detail__title { text-align: left; }
-.app-root.form-tv .detail-video-stage { height: 40vw; }
+.app-root.form-tv .detail-video-stage { height: 42vw; }
 
 /* 标题区顶部留白:避免被原生小窗黑色边缘压住 */
 .detail-hero .detail__banner { padding-top: 10px; }
@@ -3359,7 +3359,7 @@ page {
 .detail-content { padding: 6px 16px 16px; }
 
 /* 浅色主题(优酷白底):标题深字、chip浅灰、图标深色、分隔线浅灰 */
-.app-root.theme-light .detail-video-stage { background-color: #000000; }
+.app-root.theme-light .detail-video-stage { background-color: transparent; }
 .app-root.theme-light .detail__title { color: #111827; }
 .app-root.theme-light .detail__lang { color: #6b7280; }
 .app-root.theme-light .detail__chip { color: #475569; background-color: #f1f5f9; }
@@ -3910,3 +3910,80 @@ page {
 /* 选中项保留蓝色下划线作为唯一状态指示 */
 .category-chip { padding: 12px 4px 10px; }
 .category-chip--active { border-bottom-width: 3px; }
+
+/* ==========================================================================
+ * DESIGN SYSTEM v2 — 搜索页精修 (2026-12-16)
+ * 主CTA唯一化 / 范围条去框 / 热搜紧凑 / 角标柔化
+ * ========================================================================== */
+/* --- 两个按钮:主搜索蓝实心、远程搜索弱化(描边) --- */
+.search-button,
+.remote-search-button {
+  flex: 1;
+  height: 50px;
+  min-width: 0;
+  border-radius: 12px;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+}
+.search-button { background-color: #2563EB; margin-right: 0; }
+.remote-search-button {
+  background-color: transparent;
+  border-width: 1px;
+  border-color: #CBD5E1;
+  border-style: solid;
+}
+.search-button__text,
+.remote-search-button__text { font-size: 15px; font-weight: 600; }
+.search-button__text { color: #FFFFFF; }
+.remote-search-button__text { color: #64748B; }
+.app-root.theme-dark .remote-search-button { border-color: #334155; }
+.app-root.theme-dark .remote-search-button__text { color: #94A3B8; }
+
+/* --- 范围条:去灰底胶囊,改纯文字行 --- */
+.search-source__toggle {
+  background-color: transparent;
+  border-radius: 0;
+  padding: 10px 2px;
+}
+.search-source__label { color: #94A3B8; }
+.search-source__current { color: #1E293B; font-weight: 600; }
+.app-root.theme-dark .search-source__current { color: #F8FAFC; }
+.app-root.theme-light .search-source__toggle { background-color: transparent; }
+
+/* --- 热搜榜:紧凑 + 柔化 --- */
+.hot-rank__row { min-height: 42px; border-bottom-color: #F1F5F9; }
+.app-root.theme-dark .hot-rank__row { border-bottom-color: #1E293B; }
+.hot-rank__no { width: 32px; font-size: 15px; }
+.hot-rank__no--top { color: #F43F5E; }
+.hot-rank__word { font-size: 15px; }
+.hot-rank__tag {
+  background-color: #FFF1F2;
+  color: #E11D48;
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.app-root.theme-dark .hot-rank__tag { background-color: #4C1D24; color: #FDA4AF; }
+
+/* ==========================================================================
+ * 详情页小窗:消除"两个高度不一的黑边框" (2026-12-16)
+ * 根因:①Lynx detail-video-stage 自身画了黑底+圆角(=一个黑框)
+ *      ②原生 MiniPlayerView 视频居中留黑边(上60px/下75px,不等高)
+ * 修复:①Lynx占位区全透明无圆角(只占位不画框)
+ *      ②原生视频改 CENTER_CROP 铺满(已改 Kotlin,待CI)
+ * ========================================================================== */
+.detail-page .detail-video-stage,
+.app-root.form-mobile .detail-video-stage,
+.app-root.form-mobile.screen-narrow .detail-video-stage {
+  background-color: transparent;
+  border-radius: 0;
+  height: 56.25vw;   /* 16:9,与原生小窗等高 */
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+/* 让详情页内容贴顶:去掉 .content 顶部 padding,使占位区从状态栏下开始(对齐原生小窗) */
+.app-root.form-mobile .detail-page { padding-top: 0; margin-top: 0; }
+/* 视频区下方标题留白保持在标题自身 padding,不靠 stage margin */
