@@ -241,7 +241,7 @@ public boolean dispatchKeyEvent(KeyEvent event) {
 
 **结论**：本项目"原生 MainActivity.dispatchKeyEvent 捕获 → LynxEventBus 转发 → 前端 JS 焦点管理器"是**唯一可行架构**，与官方预留钩子方向一致（未来可自定义 UIRenderer 接管 dispatchKeyEvent 获得更深的集成）。
 
-### 7.3 焦点管理器的 API 修正（源码发现，待落地）
+### 7.3 焦点管理器的 API 修正（源码发现，v3 已落地，commit a066ff9）
 
 v2 实现 `selectAll('.tv-focusable').invoke({method:'boundingClientRect'})` **必失败**（§5.3）。修正：
 
@@ -287,13 +287,13 @@ q.exec();
 | 编号 | 源码事实 | 项目行动 |
 |---|---|---|
 | A1 | `:has()` 永不匹配（matcher 无分支） | 永久禁用；已用 class 方案替代 |
-| A2 | `selectAll().invoke` 不支持 | **焦点管理器改批量 `select().boundingClientRect + 一次 exec`**（当前 v2 必失败） |
+| A2 | `selectAll().invoke` 不支持 | **已落地**：焦点管理器 v3 改批量 `select('#id').boundingClientRect + 一次 exec`，并修 token 身份/作用域/下标错位 |
 | A3 | `dispatchKeyEvent` 是预留钩子 | 保持"MainActivity 捕获→LynxEventBus"方案；未来可自定义 UIRenderer 深度接管 |
-| A4 | `LynxViewInsets`/`updateInsets` | TV 状态栏/安全区改走 insets 同步，替代前端猜测 |
-| A5 | `LynxColorScheme`/`setTheme` | 主题系统可引擎级切换；Adopted StyleSheet 可做运行时主题注入（评估） |
-| A6 | `<list>` + preload-buffer-count | 首页/搜索/直播大列表迁 `<list>`（替代 scroll-view+分批的临时方案） |
-| A7 | Catalyzer/code cache | 评估 `setEnableCreateViewAsync`、user code cache、`preloadDynamicComponents` 预热弹层组件 |
-| A8 | `bindlayoutchange` 存在但 diff 触发 | 焦点位置优先"按键时批量查询"，不常驻监听 |
+| A4 | `LynxViewInsets`/`updateInsets` | 当前顶部间距用 `rootWindowInsets` 修正(已真机验证)；后续可迁 `updateInsets` 走引擎同步 |
+| A5 | `LynxColorScheme`/`setTheme` | 已按用户决策固定浅色单主题(`theme-light`)；暗色 CSS 已清理 |
+| A6 | `<list>` + preload-buffer-count | 设置页站源弹窗已用 `<list>`；首页/搜索/直播仍为分批渲染，迁 `<list>` 需固定高度容器，列为后续 |
+| A7 | Catalyzer/code cache | 已核对源码：`setEnableCreateViewAsync` 为 deprecated 空实现；`setEnableVSyncAlignedMessageLoop` 默认 false(实验性)未开；前端已用隐藏页懒挂载 + 减少二次渲染替代 |
+| A8 | `bindlayoutchange` 存在但 diff 触发 | **已落地**：方向键时批量查询几何；按键队列串行防并发乱序，80ms timer 必清理 |
 
 ---
 
@@ -303,3 +303,15 @@ q.exec();
 2. **官方文档 vs 源码差异要实测**：本文档已发现两处（:has 文档没提"不支持"、bindkeydown 文档在而平台桥不在）。
 3. 验证类问题（"某 API 是否生效"）优先看 **matcher/handler 的 switch 分支**，而不是解析器是否认识该 token。
 4. 单测目标速查：event_unittests_exec / css_test_exec / dom_unittest_exec / starlight_unittest_exec / list_container_testset_exec / worklet_unittests_exec。
+
+---
+
+## 11. 落地记录
+
+### 2026-12-17（commit a066ff9）
+
+- **焦点系统（A2/A8）**：`focus/remoteFocus.ts` 重写 v3——token 身份替代下标、修复 scope 下标与 rect 下标错位、按键串行队列、query timer 清理、注销/切 scope 双向通知；`App.tsx` 补齐 `FocusScopeContext.Provider`（此前从未注入，导致活跃 scope 永远查不到控件）；`TvFocusable` 稳定 `domId` 首次渲染即确定，省掉每个控件挂载后一次 setState。
+- **并发守护**：`useAsyncGuard.begin()` 改为真正递增代际（原实现不递增，并发请求会互相覆盖）；DetailPage 连点切集/换源解析、小窗起播共用守卫；LivePage EPG 防抖 timer 卸载/切源清理；HomePage 切站点清空旧筛选/展开态/loading，预取 effect 增加 cancelled 守卫。
+- **性能**：App 页面保活改为"首次进入才挂载"（启动只建首页）；App repaint timer 先清后设、配置重载加代际；DetailPage 换源搜索改并发池 4（原全量并发）；SearchPage 输入框打字只更新 ref 不再整页 setState；SettingsPage 移除 render 期 `getHistory()/getDohProviders()/getAppVersion()` 跨桥调用。
+- **死代码/CSS**：删除 `PushPage/TransferPage`（已并入分享页）、`MediaRow`、`buildExtend`、`AppConfig.theme`、`nativeCore` 未用桥接（`rustAvailable/md5/getRecommend/getRecommendAsync`）与 `DANMU_BUILTIN_API`、SettingsPage `theme` sheet 与 `GLYPH_SIZE`/`glyph`/`color`；按引用关系清理死 CSS 类规则 347 条并合并超阈值重复选择器，`app.css` 4668 → 3343 行，`scripts/check-css.js` 通过。
+- **验证**：`typecheck`、`rspeedy build`（bundle 429.7 kB）、`check-css` 均通过；dev server 热重载在 MuMu 模拟器截图回归首页/设置页/详情页无报错。原生未改动，无需重装 APK；真 TV 焦点导航逻辑待真机复验。
