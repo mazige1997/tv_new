@@ -111,12 +111,29 @@ class MainActivity : AppCompatActivity() {
             val h = (w * 9f / 16f).toInt()
             val lp = FrameLayout.LayoutParams(w, h)
             lp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
-            // 视频紧贴状态栏下沿(无额外gap):老板反馈顶部间距仍过大,去掉4dp gap,
-            // marginTop=状态栏高度,视频容器顶边正好贴在状态栏底边。
+            // 顶部间距根因(真机View树证实):status_bar_height dimen 返回84px(28dp),
+            // 但状态栏实际只画72px(24dp)——dimen与真实inset不符,导致视频下方多出12px空隙。
+            // 初始用dimen兜底,attach后用真实WindowInsets修正为精确状态栏高度。
             val statusBarRes = resources.getIdentifier("status_bar_height", "dimen", "android")
-            val statusBarH = if (statusBarRes > 0) resources.getDimensionPixelSize(statusBarRes) else 0
-            lp.setMargins(0, statusBarH, 0, 0)
+            val initTop = if (statusBarRes > 0) resources.getDimensionPixelSize(statusBarRes) else 0
+            lp.setMargins(0, initTop, 0, 0)
             layoutParams = lp
+            addOnAttachStateChangeListener(object : android.view.View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: android.view.View) {
+                    v.post {
+                        val insets = androidx.core.view.ViewCompat.getRootWindowInsets(v)
+                        val realTop = insets?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())?.top
+                        if (realTop != null && realTop > 0) {
+                            val p = v.layoutParams as FrameLayout.LayoutParams
+                            if (p.topMargin != realTop) {
+                                p.topMargin = realTop
+                                v.layoutParams = p
+                            }
+                        }
+                    }
+                }
+                override fun onViewDetachedFromWindow(v: android.view.View) {}
+            })
         }.also { miniPlayer = it }
         container.addView(mini)
         setContentView(container)
