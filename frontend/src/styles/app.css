@@ -1132,6 +1132,11 @@ page {
 .app-root.form-mobile .content {
   padding: 12px 14px;
 }
+/* 沉浸式状态栏(2026-12-17):LynxView延伸到状态栏下,普通页顶部留状态栏高度避开。
+   详情页由.content--detail覆盖为0,让视频通栏到屏幕顶部。 */
+.app-root.form-mobile.screen-narrow .content:not(.content--detail) {
+  padding-top: 24px;
+}
 
 .app-root.form-mobile .page-title {
   font-size: 22px;

@@ -72,6 +72,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 沉浸式:内容延伸到状态栏下方,状态栏透明浮在内容上(主流视频App详情页:视频通栏到屏幕顶部)。
+        // 普通页面(首页/设置/搜索)由前端 content 加 statusBar padding 避开状态栏;详情页视频区不加,
+        // 让视频铺到屏幕顶部,消除视频与状态栏之间的空隙。
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = true
         // 存储权限:启动时主动弹窗申请(日志落盘/jar加载需要写外部存储)。
         // targetSdk=28 走经典运行时权限;用户拒绝不影响主功能,只是不落盘日志。
         requestStoragePermissionIfNeeded()
@@ -105,15 +111,13 @@ class MainActivity : AppCompatActivity() {
             )
         }
         val mini = MiniPlayerView(this).apply {
-            // 通栏 16:9 视频(对齐优酷详情页参考图):全宽、紧贴状态栏下方、无边距。
             val w = resources.displayMetrics.widthPixels
             val h = (w * 9f / 16f).toInt()
             val lp = FrameLayout.LayoutParams(w, h)
             lp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
-            // 状态栏高度作为顶部偏移,让视频紧贴状态栏下边缘。
-            val statusBarRes = resources.getIdentifier("status_bar_height", "dimen", "android")
-            val statusBarH = if (statusBarRes > 0) resources.getDimensionPixelSize(statusBarRes) else 0
-            lp.setMargins(0, statusBarH, 0, 0)
+            // 通栏到屏幕顶部:状态栏半透明浮在视频上(主流视频App详情页做法),
+            // marginTop=0 消除状态栏与小窗之间的视觉空隙。
+            lp.setMargins(0, 0, 0, 0)
             layoutParams = lp
         }.also { miniPlayer = it }
         container.addView(mini)
