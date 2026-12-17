@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useLynxGlobalEventListener } from '@lynx-js/react';
+import { useEffect, useRef, useState } from '@lynx-js/react';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { SourceSheet } from '../components/SourceSheet.js';
 import { nativeCore } from '../bridge/nativeCore.js';
@@ -42,12 +42,6 @@ export function DetailPage(props: DetailPageProps) {
   const [sourceSites, setSourceSites] = useState<string[]>([]);
   const [sourceKey, setSourceKey] = useState<string>(siteKey);
   const [hint, setHint] = useState('');
-  // 视频真实尺寸自适应:原生读出比例后发 miniPlayerSize(px),Lynx 占位区同步高度避免内容错位。
-  const [stageHeightPx, setStageHeightPx] = useState<number | null>(null);
-  useLynxGlobalEventListener('miniPlayerSize', (h: string) => {
-    const px = Number(h);
-    if (Number.isFinite(px) && px > 0) setStageHeightPx(px);
-  });
   const [descOpen, setDescOpen] = useState(false);
 
   // 展示条目:换源/详情解析后 detail.item 带完整海报/简介/演员,
@@ -252,10 +246,7 @@ export function DetailPage(props: DetailPageProps) {
       {/* 顶部通栏视频区(对齐优酷详情参考图):原生 MiniPlayerView 浮在此处自动播放,
           Lynx 只留等高透明占位。返回箭头由原生小窗左上角提供。 */}
       {line && line.episodes.length > 0 ? (
-        <view
-          className="detail-video-stage"
-          style={stageHeightPx ? { height: `${stageHeightPx}px` } : undefined}
-        />
+        <view className="detail-video-stage" />
       ) : null}
 
       {/* 信息区(参考图):标题左对齐 + 语言/简介入口;元信息 chip 行;简介按要求不显示。 */}

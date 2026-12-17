@@ -1132,11 +1132,6 @@ page {
 .app-root.form-mobile .content {
   padding: 12px 14px;
 }
-/* 沉浸式状态栏(2026-12-17):LynxView延伸到状态栏下,普通页顶部留状态栏高度避开。
-   详情页由.content--detail覆盖为0,让视频通栏到屏幕顶部。 */
-.app-root.form-mobile.screen-narrow .content:not(.content--detail) {
-  padding-top: 24px;
-}
 
 .app-root.form-mobile .page-title {
   font-size: 22px;
@@ -4588,14 +4583,6 @@ page {
 .app-root.form-mobile.screen-narrow .filter-toggle--active { background-color: #DBEAFE; }
 
 
-/* 详情页视频区紧贴状态栏(2026-12-17):JSX动态加content--detail class去顶部padding。
-   Lynx不支持:has()伪类(官方仅:active/:hover/:not()/:root),故不能用.content:has(.detail-page)。 */
-.app-root.form-mobile.screen-narrow .content--detail {
-  padding-top: 0;
-}
-.app-root.form-mobile.screen-narrow .detail-page {
-  margin-top: 0;
-}
 
 /* 详情页间距重构(2026-12-17):标题远离小窗、贴近剧集行 */
 .app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
@@ -4635,3 +4622,8 @@ page {
 .app-root.form-mobile.screen-narrow .episode-chip__text { font-size: 13px; }
 /* 倒序按钮:弱化 */
 .app-root.form-mobile.screen-narrow .detail-episodes__reverse-text { font-size: 12px; }
+
+/* 视频底到标题间距(2026-12-17):合理紧凑,主流视频App约12-16dp */
+.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
+  padding-top: 14px;
+}

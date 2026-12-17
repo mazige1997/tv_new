@@ -35,9 +35,7 @@ class MainActivity : AppCompatActivity() {
                 p.setCallbacks(
                     expand = { instance?.expandMini() },
                     // 返回按钮=关详情页回列表:发 systemBack 让前端关详情+隐藏小窗(前端已处理 hideMiniPlayer)。
-                    close = { LynxEventBus.emit("systemBack") },
-                    // 视频真实尺寸确定后,把自适应高度(px)发前端,Lynx 占位区同步避免错位。
-                    onSize = { h -> LynxEventBus.emit("miniPlayerSize", h.toString()) }
+                    close = { LynxEventBus.emit("systemBack") }
                 )
                 p.bind(url, headers, title)
             }
@@ -72,11 +70,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 沉浸式:内容延伸到状态栏下方,状态栏透明浮在内容上(主流视频App详情页:视频通栏到屏幕顶部)。
-        // 普通页面(首页/设置/搜索)由前端 content 加 statusBar padding 避开状态栏;详情页视频区不加,
-        // 让视频铺到屏幕顶部,消除视频与状态栏之间的空隙。
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        // 状态栏纯白不透明 + 深色图标:与浅色页面连成一体,避免透明导致的灰白分段"白条"。
+        // 视频小窗紧贴状态栏下沿(见下方 marginTop),状态栏可见且有极小间距(主流视频App做法)。
+        window.statusBarColor = android.graphics.Color.WHITE
         androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = true
         // 存储权限:启动时主动弹窗申请(日志落盘/jar加载需要写外部存储)。
         // targetSdk=28 走经典运行时权限;用户拒绝不影响主功能,只是不落盘日志。
@@ -115,9 +111,11 @@ class MainActivity : AppCompatActivity() {
             val h = (w * 9f / 16f).toInt()
             val lp = FrameLayout.LayoutParams(w, h)
             lp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
-            // 通栏到屏幕顶部:状态栏半透明浮在视频上(主流视频App详情页做法),
-            // marginTop=0 消除状态栏与小窗之间的视觉空隙。
-            lp.setMargins(0, 0, 0, 0)
+            // 视频在状态栏下方留极小间距(4dp):状态栏可见,视频不贴死、留一丝呼吸感(主流视频App做法)。
+            val statusBarRes = resources.getIdentifier("status_bar_height", "dimen", "android")
+            val statusBarH = if (statusBarRes > 0) resources.getDimensionPixelSize(statusBarRes) else 0
+            val gap = (4 * resources.displayMetrics.density).toInt()
+            lp.setMargins(0, statusBarH + gap, 0, 0)
             layoutParams = lp
         }.also { miniPlayer = it }
         container.addView(mini)
