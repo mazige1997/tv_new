@@ -3,6 +3,7 @@ import { useLynxGlobalEventListener } from '@lynx-js/react';
 import './styles/app.css';
 
 import { nativeCore } from './bridge/nativeCore.js';
+import { handleDpadKey, resetFocus, type DpadDir } from './focus/remoteFocus.js';
 import { MediaCard } from './components/MediaCard.js';
 import { TvFocusable } from './components/TvFocusable.js';
 import { DetailPage } from './pages/DetailPage.js';
@@ -119,6 +120,17 @@ export function App() {
       nativeCore.exitApp();
     }
   });
+
+  // TV 遥控器 D-pad:原生 MainActivity 捕获方向键/OK键,转发到这里。
+  // Lynx 无内置空间导航,由 focus/remoteFocus 管理器按节点位置选焦点,OK 触发点击。
+  useLynxGlobalEventListener('dpadKey', (dir: string) => {
+    if (dir === 'up' || dir === 'down' || dir === 'left' || dir === 'right' || dir === 'center') {
+      handleDpadKey(dir as DpadDir);
+    }
+  });
+
+  // 切页/进详情时重置遥控器焦点,避免焦点停留在已卸载的旧页元素上。
+  useEffect(() => { resetFocus(); }, [tab, detail]);
 
   useLynxGlobalEventListener('remoteConfigChanged', (key: string, value: string) => {
     if (!key) return;

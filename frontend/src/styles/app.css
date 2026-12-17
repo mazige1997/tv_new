@@ -4639,3 +4639,30 @@ page {
 .app-root.form-mobile.screen-narrow .content--detail {
   padding-top: 0;
 }
+
+/* ==========================================================================
+ * 遥控器焦点高亮 (2026-12-17): TV D-pad 由 JS 焦点管理器切换 .rf-focused
+ * (Lynx 不支持用代码设 :focus 伪类),样式对齐 .tv-focusable:focus。
+ * ========================================================================== */
+.rf-focused {
+  border-width: 3px;
+  border-color: #7cc4ff;
+  background-color: #153a68;
+}
+.rf-focused .nav-item__text,
+.rf-focused .media-card__title,
+.rf-focused .channel-card__name,
+.rf-focused .pill__text,
+.rf-focused .word-chip__text,
+.rf-focused .site-chip__text,
+.rf-focused .line-chip__text,
+.rf-focused .episode-chip__text,
+.rf-focused .category-chip__text,
+.rf-focused .setting-row__label,
+.rf-focused .settings-item__label,
+.rf-focused .detail-icon-action__label,
+.rf-focused .me-grid__label,
+.rf-focused .me-quick__label,
+.rf-focused .bottom-nav__text {
+  color: #ffffff;
+}

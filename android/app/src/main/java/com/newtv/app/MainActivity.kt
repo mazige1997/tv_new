@@ -256,6 +256,31 @@ class MainActivity : AppCompatActivity() {
         LynxEventBus.emit("deviceProfileChanged", DeviceProfileProvider.read(this))
     }
 
+    /**
+     * TV 遥控器 D-pad 导航(老板实测方向键/OK键无反应,触摸正常):
+     * Lynx 无内置空间导航引擎,这里捕获方向键/OK键,转发给前端焦点管理器处理
+     * (前端用节点位置做上下左右最近元素选择 + OK 触发点击)。
+     * BACK 键仍走 onBackPressed 的 systemBack 逻辑,不在此重复处理。
+     */
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_DOWN) {
+            val key = when (event.keyCode) {
+                android.view.KeyEvent.KEYCODE_DPAD_UP -> "up"
+                android.view.KeyEvent.KEYCODE_DPAD_DOWN -> "down"
+                android.view.KeyEvent.KEYCODE_DPAD_LEFT -> "left"
+                android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> "right"
+                android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                android.view.KeyEvent.KEYCODE_ENTER -> "center"
+                else -> null
+            }
+            if (key != null) {
+                LynxEventBus.emit("dpadKey", key)
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         // 返回键交给 Lynx 前端统一处理:详情→关详情、子页→返回、主页→退出。

@@ -1,3 +1,6 @@
+import { useEffect, useRef, useState } from '@lynx-js/react';
+import { registerFocusable, subscribeFocus } from '../focus/remoteFocus.js';
+
 interface TvFocusableProps {
   className?: string;
   children?: any;
@@ -7,24 +10,48 @@ interface TvFocusableProps {
 
 /**
  * TV 可聚焦控件统一封装。
- * 性能关键:焦点视觉完全由 Lynx focus engine + CSS :focus 驱动(app.css 内
- * .tv-focusable:focus 系列规则),组件自身不持有 focus state——否则遥控器
- * 每移动一格都会触发一次 setState 重渲染(整页 MediaCard 列表滚动时开销显著)。
- * bindfocus 回调仅用于页面业务联动(如直播频道 EPG 拉取、首页 hero 预览)。
+ *
+ * 焦点双来源:
+ * 1) 触摸: Lynx focus engine + CSS :focus(触屏设备,保留原行为)
+ * 2) 遥控器: 全局焦点管理器 remoteFocus 分配稳定 index,方向键切换时
+ *    用 .rf-focused class 高亮(Lynx 不支持 JS 设 :focus 伪类),OK 键触发注册 tap。
+ *
+ * 性能:订阅回调里用函数式 setState,值未变时 React bail out——
+ * 方向键移动只让"旧焦点/新焦点"两个组件真正重渲染,不是全部 150+ 组件。
  */
 export function TvFocusable(props: TvFocusableProps) {
+  const [remoteFocused, setRemoteFocused] = useState(false);
+  const onTapRef = useRef(props.onTap);
+  onTapRef.current = props.onTap;
+
+  useEffect(() => {
+    // 注册可聚焦项:OK 键触发时调 onTap(用 ref 避免闭包捕获旧 props)。
+    const reg = registerFocusable(() => onTapRef.current?.());
+    const unsub = subscribeFocus((token) => {
+      const next = token !== null && token === reg.token;
+      setRemoteFocused((prev) => (prev === next ? prev : next));
+    });
+    return () => {
+      unsub();
+      reg.unregister();
+    };
+  }, []);
+
+  const classes = [
+    'tv-focusable',
+    props.className || '',
+    remoteFocused ? 'rf-focused' : '',
+  ].filter(Boolean).join(' ');
+
   return (
     <view
-      className={props.className ? `tv-focusable ${props.className}` : 'tv-focusable'}
+      className={classes}
       bindtap={props.onTap}
       bindfocus={props.onFocus}
     >
       {props.children}
       {/* 命中层:Lynx Android 上点在 text/image 子元素不会冒泡到父级 bindtap,
-          顶部透明覆盖层把触点先收进 view(而 view 的 tap 会冒泡到外壳),
-          保证卡片/芯片任意位置(含海报图、文字)都可点。
-          注意:命中层不能绑 bindtap——view 的 tap 会冒泡到外壳,
-          若两层都绑,一次点击会触发两次回调(实测 selectCategory 双请求卡顿)。 */}
+          顶部透明覆盖层把触点先收进 view。不绑 bindtap 避免双重触发。 */}
       {props.onTap ? <view className="tv-focusable__hit" /> : null}
     </view>
   );
