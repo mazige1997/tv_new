@@ -719,6 +719,22 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         MainActivity.showMini(url, headers, title)
     }
 
+    /** 带完整剧集列表的小窗播放:进全屏时选集弹窗列出所有集数。 */
+    @LynxMethod
+    fun showMiniPlayerWithList(
+        url: String,
+        headers: String,
+        title: String,
+        itemsJson: String,
+        index: Int,
+        siteKey: String,
+        flag: String,
+        vipFlagsJson: String
+    ) {
+        if (url.isBlank()) return
+        MainActivity.showMini(url, headers, title, itemsJson, index, siteKey, flag, vipFlagsJson)
+    }
+
     /** 隐藏小窗(离开详情页/返回时调用)。 */
     @LynxMethod
     fun hideMiniPlayer() {

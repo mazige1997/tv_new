@@ -117,11 +117,18 @@ export function DetailPage(props: DetailPageProps) {
       const url = result.playUrl || result.url || first.url;
       if (!url) return;
       const hdr = result.header ?? result.headers;
+      // 传完整剧集列表:小窗进全屏时原生据此填充选集弹窗,列出所有集数而非只有当前集。
+      const playItems = episodes.map((ep) => ({ name: ep.name, url: ep.url }));
       nativeCore.showMiniPlayer(
         url,
         hdr ? JSON.stringify(hdr) : '',
         // 小窗标题条不显示片名(用户要求):原生仍有片名用于进全屏续播,这里只清空展示。
-        ''
+        '',
+        playItems,
+        0,
+        sourceKey,
+        line?.flag ?? item.playFrom ?? '',
+        detail?.vipFlags ?? []
       );
     };
     start();

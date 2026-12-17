@@ -31,12 +31,37 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
     private var boundUrl = ""
     private var boundHeaders = ""
     private var boundTitle = ""
+    // 完整剧集上下文:小窗进全屏时透传给 PlayActivity,让选集弹窗列出所有集数。
+    private var itemsJson = "[]"
+    private var playIndex = 0
+    private var playSiteKey = ""
+    private var playFlag = ""
+    private var playVipFlags = "[]"
 
     val isBound: Boolean get() = boundUrl.isNotBlank()
 
     fun boundUrlValue(): String = boundUrl
     fun headersValue(): String = boundHeaders
     fun titleValue(): String = boundTitle
+    fun itemsJsonValue(): String = itemsJson
+    fun playIndexValue(): Int = playIndex
+    fun siteKeyValue(): String = playSiteKey
+    fun flagValue(): String = playFlag
+    fun vipFlagsValue(): String = playVipFlags
+
+    fun setPlaylistContext(
+        items: String,
+        index: Int,
+        siteKey: String,
+        flag: String,
+        vipFlags: String
+    ) {
+        itemsJson = items.ifBlank { "[]" }
+        playIndex = index.coerceAtLeast(0)
+        playSiteKey = siteKey
+        playFlag = flag
+        playVipFlags = vipFlags.ifBlank { "[]" }
+    }
 
     init {
         setBackgroundColor(android.graphics.Color.BLACK)

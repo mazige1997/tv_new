@@ -28,8 +28,17 @@ class MainActivity : AppCompatActivity() {
         private const val TAG = "MainActivity"
         private var instance: MainActivity? = null
 
-        /** 供 TvCoreModule 调用:显示小窗并起播(直链)。 */
-        fun showMini(url: String, headers: String, title: String) {
+        /** 供 TvCoreModule 调用:显示小窗并起播(直链)。带完整剧集列表供进全屏选集用。 */
+        fun showMini(
+            url: String,
+            headers: String,
+            title: String,
+            itemsJson: String = "[]",
+            index: Int = 0,
+            siteKey: String = "",
+            flag: String = "",
+            vipFlagsJson: String = "[]"
+        ) {
             instance?.mainHandler?.post {
                 val p = instance?.miniPlayer ?: return@post
                 p.setCallbacks(
@@ -38,6 +47,7 @@ class MainActivity : AppCompatActivity() {
                     close = { LynxEventBus.emit("systemBack") }
                 )
                 p.bind(url, headers, title)
+                p.setPlaylistContext(itemsJson, index, siteKey, flag, vipFlagsJson)
             }
         }
 
@@ -180,6 +190,12 @@ class MainActivity : AppCompatActivity() {
             putExtra(PlayActivity.EXTRA_IS_LIVE, false)
             putExtra(PlayActivity.EXTRA_PARSE, "0")
             putExtra(PlayActivity.EXTRA_POSITION_MS, pos)
+            // 透传完整剧集列表与解析上下文:全屏选集弹窗列出所有集数、切集能走 spider 解析。
+            putExtra(PlayActivity.EXTRA_ITEMS, p.itemsJsonValue())
+            putExtra(PlayActivity.EXTRA_INDEX, p.playIndexValue())
+            putExtra(PlayActivity.EXTRA_SITE_KEY, p.siteKeyValue())
+            putExtra(PlayActivity.EXTRA_FLAG, p.flagValue())
+            putExtra(PlayActivity.EXTRA_VIP_FLAGS, p.vipFlagsValue())
         }
         // 起全屏 Activity,小窗只隐藏(保留播放器);PlayActivity 返回时 onResume 恢复。
         p.hideForExpand()

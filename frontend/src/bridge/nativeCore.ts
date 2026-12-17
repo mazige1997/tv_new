@@ -226,8 +226,28 @@ export const nativeCore = {
   },
 
   // ---- 详情页小窗播放 ----
-  showMiniPlayer(url: string, headers: string, title: string): void {
-    callVoid('showMiniPlayer', String(url ?? ''), String(headers ?? ''), String(title ?? ''));
+  showMiniPlayer(
+    url: string,
+    headers: string,
+    title: string,
+    items: PlayItem[] = [],
+    index = 0,
+    siteKey = '',
+    flag = '',
+    vipFlags: string[] = []
+  ): void {
+    // 带完整剧集列表:小窗进全屏时原生用它填充选集弹窗(否则只有当前一集)。
+    callVoid(
+      'showMiniPlayerWithList',
+      String(url ?? ''),
+      String(headers ?? ''),
+      String(title ?? ''),
+      JSON.stringify(items),
+      index,
+      String(siteKey ?? ''),
+      String(flag ?? ''),
+      JSON.stringify(vipFlags)
+    );
   },
 
   hideMiniPlayer(): void {

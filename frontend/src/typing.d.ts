@@ -82,6 +82,17 @@ declare global {
       ): void;
       /** 详情页小窗播放:显示/隐藏/是否可见 */
       showMiniPlayer(url: string, headers: string, title: string): void;
+      /** 带完整剧集列表的小窗播放(进全屏选集用) */
+      showMiniPlayerWithList(
+        url: string,
+        headers: string,
+        title: string,
+        itemsJson: string,
+        index: number,
+        siteKey: string,
+        flag: string,
+        vipFlagsJson: string
+      ): void;
       hideMiniPlayer(): void;
       isMiniPlayerVisible(): boolean;
       consumeSystemBack(): void;
