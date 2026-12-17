@@ -128,8 +128,11 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
         translationX = 0f
         translationY = 0f
         val hdr = parseHeaders(headers)
+        // 切集必须 replay(true):DKPlayer 的 setUrl 只改 mUrl 字段,start() 在播放态
+        // 只 resume 旧流,不会用新 URL 重新 prepare → 表现为旧视频继续后台播放、切集无效。
+        // replay(true) 内部 reset()+startPrepare() 真正切到新 URL(与 PlayActivity 切集/切台同源修复)。
         videoView?.setUrl(url, hdr)
-        videoView?.start()
+        videoView?.replay(true)
     }
 
     fun hide() {

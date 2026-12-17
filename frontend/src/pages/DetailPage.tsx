@@ -159,6 +159,8 @@ export function DetailPage(props: DetailPageProps) {
       parse = String(result.parse ?? '0');
     }
     if (url) {
+      // 切集走全屏播放:先暂停并隐藏小窗,否则小窗旧视频继续后台播放(老板反馈的"暂停失效")。
+      nativeCore.hideMiniPlayer();
       nativeCore.addHistory({ ...shown, siteKey: sourceKey, playUrl: url, playFrom: line?.flag });
       const items = episodes.map((ep) => ({ name: ep.name, url: ep.url }));
       const index = Math.max(0, episodes.findIndex((ep) => ep.url === epUrl));
