@@ -111,11 +111,11 @@ class MainActivity : AppCompatActivity() {
             val h = (w * 9f / 16f).toInt()
             val lp = FrameLayout.LayoutParams(w, h)
             lp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
-            // 视频在状态栏下方留极小间距(4dp):状态栏可见,视频不贴死、留一丝呼吸感(主流视频App做法)。
+            // 视频紧贴状态栏下沿(无额外gap):老板反馈顶部间距仍过大,去掉4dp gap,
+            // marginTop=状态栏高度,视频容器顶边正好贴在状态栏底边。
             val statusBarRes = resources.getIdentifier("status_bar_height", "dimen", "android")
             val statusBarH = if (statusBarRes > 0) resources.getDimensionPixelSize(statusBarRes) else 0
-            val gap = (4 * resources.displayMetrics.density).toInt()
-            lp.setMargins(0, statusBarH + gap, 0, 0)
+            lp.setMargins(0, statusBarH, 0, 0)
             layoutParams = lp
         }.also { miniPlayer = it }
         container.addView(mini)

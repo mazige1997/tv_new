@@ -4584,24 +4584,6 @@ page {
 
 
 
-/* 详情页间距重构(2026-12-17):标题远离小窗、贴近剧集行 */
-.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
-  padding-top: 12px;   /* 标题离小窗留白收敛(小窗贴顶后整体下移,这里不再需要大padding) */
-  padding-bottom: 4px;
-}
-.app-root.form-mobile.screen-narrow .detail__actions {
-  padding-top: 8px;    /* 剧集行靠近标题 */
-  padding-bottom: 12px;
-}
-
-/* 修正:老板要"标题远离小窗、贴近剧集"→增大标题上间距、减小标题到剧集间距 */
-.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
-  padding-top: 28px;
-  padding-bottom: 2px;
-}
-.app-root.form-mobile.screen-narrow .detail__actions {
-  padding-top: 4px;
-}
 
 /* ==========================================================================
  * 详情页节奏优化 (2026-12-17, 小柚) - 基于真机截图
@@ -4623,7 +4605,13 @@ page {
 /* 倒序按钮:弱化 */
 .app-root.form-mobile.screen-narrow .detail-episodes__reverse-text { font-size: 12px; }
 
-/* 视频底到标题间距(2026-12-17):合理紧凑,主流视频App约12-16dp */
+/* 详情页间距(2026-12-17最终):标题下移远离视频、贴近剧集行。
+   清理了之前反复叠加的12/28/34/14px冲突规则,统一为单一来源。 */
 .app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
-  padding-top: 14px;
+  padding-top: 36px;
+  padding-bottom: 2px;
+}
+.app-root.form-mobile.screen-narrow .detail__actions {
+  padding-top: 4px;
+  padding-bottom: 12px;
 }
