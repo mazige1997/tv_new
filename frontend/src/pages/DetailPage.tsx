@@ -259,13 +259,16 @@ export function DetailPage(props: DetailPageProps) {
                 <text className="detail__lang-text">{descOpen ? '收起 ⌃' : '简介 ›'}</text>
               </TvFocusable>
             </view>
-            <view className="detail__chips">
-              {shown.score ? <text className="detail__chip detail__chip--hot">★ {shown.score}</text> : null}
-              {shown.year ? <text className="detail__chip">{shown.year}</text> : null}
-              {shown.category ? <text className="detail__chip">{shown.category}</text> : null}
-              {shown.area ? <text className="detail__chip">{shown.area}</text> : null}
-              {shown.remarks ? <text className="detail__chip detail__chip--update">{shown.remarks}</text> : null}
-            </view>
+            {/* chips 全空时不渲染容器:否则空flex容器仍占margin-top,把剧集行往下推。 */}
+            {(shown.score || shown.year || shown.category || shown.area || shown.remarks) ? (
+              <view className="detail__chips">
+                {shown.score ? <text className="detail__chip detail__chip--hot">★ {shown.score}</text> : null}
+                {shown.year ? <text className="detail__chip">{shown.year}</text> : null}
+                {shown.category ? <text className="detail__chip">{shown.category}</text> : null}
+                {shown.area ? <text className="detail__chip">{shown.area}</text> : null}
+                {shown.remarks ? <text className="detail__chip detail__chip--update">{shown.remarks}</text> : null}
+              </view>
+            ) : null}
             {/* 简介:默认收起(参考图"简介›"入口),点击展开全文。 */}
             {descOpen ? (
               <TvFocusable className="detail__desc-panel" onTap={() => setDescOpen(false)}>
