@@ -677,18 +677,24 @@ export function SettingsPage(props: SettingsPageProps) {
           收拢为高频可见的入口;完整设置项仍在下方分组保留,功能不丢。 */}
       <view className="me-center">
         {/* 顶部四个圆形快捷入口 */}
-        <view className="me-quick">
-          <TvFocusable className="me-quick__item" onTap={() => props.onOpenSub?.('history')}>
-            <text className="me-quick__label">历史记录</text>
+        {/* 我的:与下方设置项统一为分组列表形态(全页一种排版) */}
+        <text className="settings-group-title">我的</text>
+        <view className="setting-list">
+          <TvFocusable className="settings-item" onTap={() => props.onOpenSub?.('history')}>
+            <text className="settings-item__label">历史记录</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
-          <TvFocusable className="me-quick__item" onTap={() => props.onOpenSub?.('favorites')}>
-            <text className="me-quick__label">我的收藏</text>
+          <TvFocusable className="settings-item" onTap={() => props.onOpenSub?.('favorites')}>
+            <text className="settings-item__label">我的收藏</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
-          <TvFocusable className="me-quick__item" onTap={() => setSheet('site')}>
-            <text className="me-quick__label">首页站源</text>
+          <TvFocusable className="settings-item" onTap={() => setSheet('site')}>
+            <text className="settings-item__label">首页站源</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
-          <TvFocusable className="me-quick__item" onTap={() => setSheet('api')}>
-            <text className="me-quick__label">配置地址</text>
+          <TvFocusable className="settings-item" onTap={() => setSheet('api')}>
+            <text className="settings-item__label">配置地址</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
         </view>
 
@@ -723,40 +729,50 @@ export function SettingsPage(props: SettingsPageProps) {
             <TvFocusable className="settings-item" onTap={() => setContinueOpen(true)}>
               <text className="settings-item__label">继续观看</text>
               <text className="settings-item__value">{props.historyItems!.length} 部</text>
+              <text className="settings-item__arrow">›</text>
             </TvFocusable>
           ) : null}
           <TvFocusable className="settings-item" onTap={() => setSheet('player')}>
             <text className="settings-item__label">播放器</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
           <TvFocusable className="settings-item" onTap={() => setSheet('theme')}>
             <text className="settings-item__label">主题</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
           <TvFocusable className="settings-item" onTap={() => setSheet('wallpaper')}>
             <text className="settings-item__label">壁纸</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
           <TvFocusable className="settings-item" onTap={() => setSheet('speed')}>
             <text className="settings-item__label">倍速</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
           <TvFocusable className="settings-item" onTap={() => setSheet('danmuApi')}>
             <text className="settings-item__label">弹幕</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
           <TvFocusable className="settings-item" onTap={() => setSheet('epg')}>
             <text className="settings-item__label">节目单</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
           <TvFocusable className="settings-item" onTap={() => {
             setSheetText(nativeCore.exportData());
             setSheet('backup');
           }}>
             <text className="settings-item__label">备份恢复</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
           <TvFocusable className="settings-item" onTap={() => {
             setSheetText(nativeCore.getLogContent() || '（暂无日志内容）');
             setSheet('logView');
           }}>
             <text className="settings-item__label">诊断日志</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
           <TvFocusable className="settings-item" onTap={() => setSheet('about')}>
             <text className="settings-item__label">关于</text>
+            <text className="settings-item__arrow">›</text>
           </TvFocusable>
         </view>
       </view>
