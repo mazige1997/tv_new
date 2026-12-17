@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from '@lynx-js/react';
 import { useAsyncGuard } from '../hooks/useAsyncGuard.js';
+import { useMeasuredHeader } from '../hooks/useMeasuredHeader.js';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
 import type { EpgProgram } from '../bridge/nativeCore.js';
@@ -15,6 +16,10 @@ interface LivePageProps {
   active?: boolean;
   /** 上次播放的频道名(持久化),进直播自动起播它,无则第一个频道。 */
   lastChannel?: string;
+  /** <list list-type="flow"> 的列数,由 App 依屏幕短边计算(与 CSS cols-N 一致) */
+  columns: number;
+  /** App 预算的 list 高度(CSS px),已扣除底栏与页面 padding */
+  listBudgetPx: number;
 }
 
 /** 本地日期 yyyy-MM-dd(EPG 接口 date 参数)。 */
@@ -67,10 +72,7 @@ export function LivePage(props: LivePageProps) {
   const [passwordError, setPasswordError] = useState<string>('');
   // 当前聚焦频道的 EPG 节目单。
   const [epgList, setEpgList] = useState<EpgProgram[]>([]);
-  // 分批渲染:migu 等源可达数百频道,一次性渲染几百张频道卡会让 Lynx
-  // 布局线程长时间阻塞。先渲首批,其余点"加载更多"。
-  const RENDER_BATCH = 100;
-  const [shownCount, setShownCount] = useState(RENDER_BATCH);
+  // A6:频道列表交给 Lynx <list> 原生回收复用,migu 等数百频道不再 JS 分批。
 
   // 代际守卫:快速切源/卸载后,迟到的旧响应不得覆盖新状态(代码审查 P0-4)。
   const guard = useAsyncGuard();
@@ -87,7 +89,6 @@ export function LivePage(props: LivePageProps) {
     setEpgList([]);
     setSourceUrl(url);
     setLoading(true);
-    setShownCount(RENDER_BATCH);
     // 异步桥:直播源下载+解析在原生后台线程,JS 不阻塞(此前整页冻结直到完成)。
     nativeCore
       .fetchLiveAsync(url)
@@ -238,8 +239,13 @@ export function LivePage(props: LivePageProps) {
     playChannel(target);
   }, [props.active, channels.length]);
 
+  // 头部(分组/线路/EPG)高度由 layoutchange 实测,预算减去它即 list 高度。
+  const [headerHeight, onHeaderLayout] = useMeasuredHeader();
+  const listHeight = Math.max(480, props.listBudgetPx - headerHeight);
+
   return (
     <view className="page live-page">
+      <view bindlayoutchange={onHeaderLayout('head')}>
       {/* 不显示"直播"标题:顶部常驻导航已标明当前页;
           分组筛选点已选分组可取消回到全部视图。 */}
       {groups.length > 0 ? (
@@ -276,24 +282,37 @@ export function LivePage(props: LivePageProps) {
           </TvFocusable>
         </view>
       ) : null}
-
-      <view className="channel-grid">
-        {visible.slice(0, shownCount).map((ch) => (
-          <TvFocusable
-            key={`${ch.group}-${ch.name}`}
-            className={`channel-card ${active?.name === ch.name ? 'is-active' : ''}`}
-            onTap={() => playChannel(ch)}
-            onFocus={() => { setActive(ch); loadEpg(ch); }}
-          >
-            <text className="channel-card__name" text-maxline="1">{ch.name}</text>
-            <text className="channel-card__group" text-maxline="1">{`${ch.group} · ${ch.urls.length} 线路`}</text>
-          </TvFocusable>
-        ))}
       </view>
-      {visible.length > shownCount ? (
-        <TvFocusable className="load-more" onTap={() => setShownCount((n) => n + RENDER_BATCH)}>
-          <text className="load-more__text">{`加载更多频道（${shownCount}/${visible.length}）`}</text>
-        </TvFocusable>
+
+      {/* A6:频道列表走 <list> 网格回收;焦点进入频道时拉 EPG,行为不变。 */}
+      {props.active !== false && visible.length > 0 && listHeight > 0 ? (
+        <list
+          id="live-channel-list"
+          className="card-list"
+          style={{ height: `${listHeight}px` }}
+          scroll-y="true"
+          list-type="flow"
+          span-count={props.columns}
+          preload-buffer-count={4}
+          {...({ 'list-main-axis-gap': 14, 'list-cross-axis-gap': 14 } as any)}
+        >
+          {visible.map((ch) => (
+            <list-item
+              key={`${ch.group}-${ch.name}`}
+              item-key={`${ch.group}-${ch.name}`}
+              className="card-list-item"
+            >
+              <TvFocusable
+                className={`channel-card ${active?.name === ch.name ? 'is-active' : ''}`}
+                onTap={() => playChannel(ch)}
+                onFocus={() => { setActive(ch); loadEpg(ch); }}
+              >
+                <text className="channel-card__name" text-maxline="1">{ch.name}</text>
+                <text className="channel-card__group" text-maxline="1">{`${ch.group} · ${ch.urls.length} 线路`}</text>
+              </TvFocusable>
+            </list-item>
+          ))}
+        </list>
       ) : null}
       {channels.length === 0 && !loading ? (
         <text className="empty-hint">加载失败或源为空,请检查直播源设置或重启应用。</text>

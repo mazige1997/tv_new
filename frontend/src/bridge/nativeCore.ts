@@ -3,6 +3,31 @@ import { defaultDeviceProfile, parseJson } from '../types.js';
 
 /** imageUrl 稳定缓存:原图 URL -> 本地代理 URL。保证重渲染时 src 不变。 */
 const imageUrlCache = new Map<string, string>();
+/**
+ * Lynx 注入的 NativeModules 在 dev bundle 冷启动首帧可能尚未就绪。
+ * 直接访问 NativeModules.TvCoreModule.xxx 会抛 TypeError 并被上报为 JS 错误
+ * (实测 getHistory 在首帧失败,首页因此一直空数据)。
+ * 未就绪时返回 no-op Proxy:同步方法返回 undefined,异步方法返回空 Promise,
+ * 等 bridge 注入后自动切回真实模块。
+ */
+function getCore(): any {
+  let core: any;
+  try {
+    // @ts-ignore NativeModules 由 Lynx runtime 注入
+    if (typeof NativeModules !== "undefined") core = NativeModules?.TvCoreModule;
+  } catch {
+    // 部分执行平面没有该全局,继续走 globalThis。
+  }
+  if (!core) {
+    try { core = (globalThis as any).NativeModules?.TvCoreModule; } catch { /* ignore */ }
+  }
+  if (core) return core;
+  return new Proxy({}, {
+    get: (_target, prop: string) => (..._args: unknown[]) =>
+      prop.endsWith("Async") ? Promise.resolve("") : undefined,
+  });
+}
+
 
 /**
  * JS -> Native -> Rust 的唯一入口。UI 层不直接碰 NativeModules,
@@ -59,7 +84,7 @@ export const nativeCore = {
 
   saveConfig(config: AppConfig): boolean {
     try {
-      return NativeModules.TvCoreModule.saveAppConfig(JSON.stringify(config));
+      return getCore().saveAppConfig(JSON.stringify(config));
     } catch {
       return false;
     }
@@ -68,7 +93,7 @@ export const nativeCore = {
   // ---- spider 站点数据 ----
   loadSites(apiUrl: string, configKey: string | null = null): number {
     try {
-      return NativeModules.TvCoreModule.loadSites(apiUrl, configKey);
+      return getCore().loadSites(apiUrl, configKey);
     } catch (e) {
       console.error('TvCoreModule.loadSites failed', e);
       return 0;
@@ -80,15 +105,15 @@ export const nativeCore = {
    * 同步版本会卡住 JS(实测一次 categoryContent 阻塞 800ms+),新代码一律用这些。
    */
   loadSitesAsync(apiUrl: string, configKey: string | null = null): Promise<number> {
-    return NativeModules.TvCoreModule.loadSitesAsync(apiUrl, configKey);
+    return getCore().loadSitesAsync(apiUrl, configKey);
   },
 
   loadConfigTextAsync(configText: string, configKey: string | null = null): Promise<number> {
-    return NativeModules.TvCoreModule.loadConfigTextAsync(configText, configKey);
+    return getCore().loadConfigTextAsync(configText, configKey);
   },
 
   homeContentAsync(key: string, filter = false): Promise<string> {
-    return NativeModules.TvCoreModule.homeContentAsync(key, filter);
+    return getCore().homeContentAsync(key, filter);
   },
 
   categoryContentAsync(
@@ -98,28 +123,28 @@ export const nativeCore = {
     filter = false,
     extend = '{}'
   ): Promise<string> {
-    return NativeModules.TvCoreModule.categoryContentAsync(key, tid, page, filter, extend);
+    return getCore().categoryContentAsync(key, tid, page, filter, extend);
   },
 
   detailContentAsync(key: string, ids: string[]): Promise<string> {
-    return NativeModules.TvCoreModule.detailContentAsync(key, JSON.stringify(ids));
+    return getCore().detailContentAsync(key, JSON.stringify(ids));
   },
 
   searchContentAsync(key: string, keyword: string, quick = false, page = '1'): Promise<string> {
-    return NativeModules.TvCoreModule.searchContentAsync(key, keyword, quick, page);
+    return getCore().searchContentAsync(key, keyword, quick, page);
   },
 
   playerContentAsync(key: string, flag: string, id: string, vipFlags: string[] = []): Promise<string> {
-    return NativeModules.TvCoreModule.playerContentAsync(key, flag, id, JSON.stringify(vipFlags));
+    return getCore().playerContentAsync(key, flag, id, JSON.stringify(vipFlags));
   },
 
   fetchLiveAsync(url: string): Promise<string> {
-    return NativeModules.TvCoreModule.fetchLiveAsync(url);
+    return getCore().fetchLiveAsync(url);
   },
 
   loadConfigText(configText: string, configKey: string | null = null): number {
     try {
-      return NativeModules.TvCoreModule.loadConfigText(configText, configKey);
+      return getCore().loadConfigText(configText, configKey);
     } catch (e) {
       console.error('TvCoreModule.loadConfigText failed', e);
       return 0;
@@ -128,7 +153,7 @@ export const nativeCore = {
 
   hasSites(): boolean {
     try {
-      return NativeModules.TvCoreModule.hasSites();
+      return getCore().hasSites();
     } catch {
       return false;
     }
@@ -235,7 +260,7 @@ export const nativeCore = {
 
   isMiniPlayerVisible(): boolean {
     try {
-      return Boolean(NativeModules.TvCoreModule.isMiniPlayerVisible());
+      return Boolean(getCore().isMiniPlayerVisible());
     } catch {
       return false;
     }
@@ -253,7 +278,7 @@ export const nativeCore = {
 
   addHistory(item: MediaItem): boolean {
     try {
-      return NativeModules.TvCoreModule.addHistory(JSON.stringify(item));
+      return getCore().addHistory(JSON.stringify(item));
     } catch {
       return false;
     }
@@ -261,7 +286,7 @@ export const nativeCore = {
 
   clearHistory(): boolean {
     try {
-      return NativeModules.TvCoreModule.clearHistory();
+      return getCore().clearHistory();
     } catch {
       return false;
     }
@@ -277,7 +302,7 @@ export const nativeCore = {
 
   isTransferServerRunning(): boolean {
     try {
-      return NativeModules.TvCoreModule.isTransferServerRunning();
+      return getCore().isTransferServerRunning();
     } catch {
       return false;
     }
@@ -289,7 +314,7 @@ export const nativeCore = {
 
   deleteTransferFile(name: string): boolean {
     try {
-      return NativeModules.TvCoreModule.deleteTransferFile(name);
+      return getCore().deleteTransferFile(name);
     } catch {
       return false;
     }
@@ -324,7 +349,7 @@ export const nativeCore = {
 
   clearAppCache(): boolean {
     try {
-      return NativeModules.TvCoreModule.clearAppCache();
+      return getCore().clearAppCache();
     } catch {
       return false;
     }
@@ -344,7 +369,7 @@ export const nativeCore = {
     if (cached) return cached;
     let proxied = url;
     try {
-      proxied = NativeModules.TvCoreModule.imageUrl(url) || url;
+      proxied = getCore().imageUrl(url) || url;
     } catch {
       proxied = url;
     }
@@ -364,7 +389,7 @@ export const nativeCore = {
 
   toggleFavorite(item: MediaItem): boolean {
     try {
-      return NativeModules.TvCoreModule.toggleFavorite(JSON.stringify(item));
+      return getCore().toggleFavorite(JSON.stringify(item));
     } catch {
       return false;
     }
@@ -372,7 +397,7 @@ export const nativeCore = {
 
   isFavorite(id: string): boolean {
     try {
-      return NativeModules.TvCoreModule.isFavorite(id);
+      return getCore().isFavorite(id);
     } catch {
       return false;
     }
@@ -380,7 +405,7 @@ export const nativeCore = {
 
   clearFavorites(): boolean {
     try {
-      return NativeModules.TvCoreModule.clearFavorites();
+      return getCore().clearFavorites();
     } catch {
       return false;
     }
@@ -431,7 +456,7 @@ export const nativeCore = {
 
   importData(json: string): boolean {
     try {
-      return NativeModules.TvCoreModule.importData(json);
+      return getCore().importData(json);
     } catch {
       return false;
     }
@@ -439,7 +464,7 @@ export const nativeCore = {
 
   importConfigFile(path: string): number {
     try {
-      return NativeModules.TvCoreModule.importConfigFile(path);
+      return getCore().importConfigFile(path);
     } catch {
       return 0;
     }
@@ -484,7 +509,7 @@ export const nativeCore = {
 
   /** 异步通用 GET(网络在原生后台线程,JS 不阻塞)。 */
   httpGetAsync(url: string, timeoutMs = 15000): Promise<string> {
-    return NativeModules.TvCoreModule.httpGetAsync(url, timeoutMs);
+    return getCore().httpGetAsync(url, timeoutMs);
   },
 
   httpGetWithHeadersAsync(
@@ -492,7 +517,7 @@ export const nativeCore = {
     headers: Record<string, string> = {},
     timeoutMs = 15000
   ): Promise<string> {
-    return NativeModules.TvCoreModule.httpGetWithHeadersAsync(
+    return getCore().httpGetWithHeadersAsync(
       url,
       JSON.stringify(headers),
       timeoutMs
@@ -510,7 +535,7 @@ export const nativeCore = {
 
   /** 异步直播 EPG 抓取解析。 */
   fetchEpgAsync(address: string, channelName: string, date: string): Promise<EpgProgram[]> {
-    return NativeModules.TvCoreModule.fetchEpgAsync(address, channelName, date)
+    return getCore().fetchEpgAsync(address, channelName, date)
       .then((raw: string) => parseJson<EpgProgram[]>(raw, []))
       .catch(() => [] as EpgProgram[]);
   },
@@ -536,7 +561,7 @@ export interface EpgProgram {
 
 function callString(method: keyof NativeModulesMap['TvCoreModule'], ...args: unknown[]): string | null {
   try {
-    const fn = NativeModules.TvCoreModule[method] as (...params: unknown[]) => string | null;
+    const fn = getCore()[method] as (...params: unknown[]) => string | null;
     return fn(...args);
   } catch (e) {
     console.error(`TvCoreModule.${String(method)} failed`, e);
@@ -546,7 +571,7 @@ function callString(method: keyof NativeModulesMap['TvCoreModule'], ...args: unk
 
 function callVoid(method: keyof NativeModulesMap['TvCoreModule'], ...args: unknown[]): void {
   try {
-    const fn = NativeModules.TvCoreModule[method] as (...params: unknown[]) => void;
+    const fn = getCore()[method] as (...params: unknown[]) => void;
     fn(...args);
   } catch (e) {
     console.error(`TvCoreModule.${String(method)} failed`, e);

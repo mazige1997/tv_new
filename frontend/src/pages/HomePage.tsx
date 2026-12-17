@@ -4,6 +4,7 @@ import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
 import { parseVodClasses, parseVodList, parseFilters, parseHomeFilters } from '../types.js';
 import { useAsyncGuard } from '../hooks/useAsyncGuard.js';
+import { useMeasuredHeader } from '../hooks/useMeasuredHeader.js';
 import type { MediaItem, SiteInfo, CategoryFilter } from '../types.js';
 
 interface HomeCategory {
@@ -24,6 +25,12 @@ interface HomePageProps {
   multiRow?: boolean;
   /** 是否 TV 大屏:大屏分类栏用普通 view(flex 均分铺满),手机用 scroll-view(横向滚动) */
   isTv?: boolean;
+  /** <list list-type="flow"> 的列数,由 App 依屏幕短边计算(与 CSS cols-N 一致) */
+  columns: number;
+  /** App 预算的 list 高度(CSS px),已扣除底栏与页面 padding */
+  listBudgetPx: number;
+  /** 页面是否可见。隐藏页不挂载 list,避免零高度 list 触发 Lynx 报错。 */
+  active?: boolean;
   onSwitchSite: (key: string) => void;
   onOpenDetail: (item: MediaItem) => void;
   onNavigate: (tab: 'live' | 'search' | 'settings') => void;
@@ -53,10 +60,9 @@ export function HomePage(props: HomePageProps) {
   // "换一换":把推荐列表循环移位,让不同片子上到首屏(对齐优酷首页"换一换")。
   // 不改数据源、不发网络请求,纯前端轮转,热重载即时可见。
   const [recOffset, setRecOffset] = useState(0);
-  // 分批渲染(代码审查P0-3):加载更多无限追加,上千卡片会阻塞 Lynx 布局线程。
-  // 先渲首批,其余点"加载更多"追加——与 LivePage RENDER_BATCH 同一模式。
-  const RENDER_BATCH = 40;
-  const [shownCount, setShownCount] = useState(RENDER_BATCH);
+  // A6:分批渲染改为 Lynx <list> 原生回收复用。上千卡片只创建视口内平台视图,
+  // 不再由 JS 维护 shownCount。scrolltolower 自动续页,loadingRef 防重复触发。
+  const loadingRef = useRef(false);
 
   // 站点切换:才重置选中分类与内容(这是用户主动切换,应回到推荐)。
   // 注意不要把 homeRaw 放进依赖:App.applyHome 的重试会多次写 homeRaw,
@@ -78,7 +84,6 @@ export function HomePage(props: HomePageProps) {
     setCategories([]);
     catSigRef.current = '';
     setCatItems([]);
-    setShownCount(RENDER_BATCH);
     setFocused(null);
     setPage(1);
     setMaxPage(1);
@@ -89,6 +94,7 @@ export function HomePage(props: HomePageProps) {
     filterSelRef.current = {};
     setFilterOpen(false);
     setRecOffset(0);
+    loadingRef.current = false;
     setLoading(false);
   }, [props.currentSite]);
 
@@ -124,10 +130,11 @@ export function HomePage(props: HomePageProps) {
     if (!props.currentSite || !tid) return;
     const siteAtCall = props.currentSite;
     const gen = ++catGenRef.current;
+    loadingRef.current = true;
     setLoading(true);
     const fetch = async (attempt: number) => {
       // 期间用户又切了站点/分类:放弃本次重试,避免旧结果覆盖新视图。
-      if (gen !== catGenRef.current) return;
+      if (gen !== catGenRef.current) { loadingRef.current = false; return; }
       const raw = await nativeCore
         .categoryContentAsync(siteAtCall, tid, String(targetPage), true, JSON.stringify(filterSelRef.current))
         .catch(() => '');
@@ -147,6 +154,7 @@ export function HomePage(props: HomePageProps) {
         setCatItems((prev) => (append ? prev.concat(parsed) : parsed));
         setPage(targetPage);
         setMaxPage(count > 0 ? count : targetPage);
+        loadingRef.current = false;
         setLoading(false);
         return;
       }
@@ -194,7 +202,6 @@ export function HomePage(props: HomePageProps) {
     setFocused(null);
     setActiveCat(cat.id);
     setCatItems([]);
-    setShownCount(RENDER_BATCH);
     // 切分类:清空旧筛选;立即从 home.filters[tid] 解析该分类筛选(如52sofa),不等category返回。
     setFilterSel({});
     filterSelRef.current = {};
@@ -212,14 +219,25 @@ export function HomePage(props: HomePageProps) {
     filterSelRef.current = next;
     setFilterSel(next);
     setCatItems([]);
-    setShownCount(RENDER_BATCH);
     if (activeCat) loadCategory(activeCat, 1, false);
   };
 
   const gridItems = isRecommend ? recItems : catItems;
 
+  // <list> 触底自动续页:只有真实分类(page<maxPage)才发请求;
+  // loadingRef 同步置位,避免 scrolltolower 在同一帧多次触发重复拉页。
+  const loadMore = () => {
+    if (isRecommend || loadingRef.current || page >= maxPage || !activeCat) return;
+    loadCategory(activeCat, page + 1, true);
+  };
+
+  // 头部高度由 layoutchange 实测,与 App 传入的预算相减得 list 确定高度。
+  const [headerHeight, onHeaderLayout] = useMeasuredHeader();
+  const listHeight = Math.max(480, props.listBudgetPx - headerHeight);
+
   return (
     <view className="page home-page">
+      <view bindlayoutchange={onHeaderLayout('header')}>
       {/* 顶部搜索入口(优酷式):点击进搜索子页,替代原底部"搜索"Tab。 */}
       <TvFocusable className="home-search" onTap={() => props.onNavigate('search')}>
         <text className="home-search__icon">🔍</text>
@@ -317,6 +335,8 @@ export function HomePage(props: HomePageProps) {
         </view>
       ) : null}
 
+      </view>
+
       <view className={props.multiRow ? 'media-row media-row--multi' : 'media-row'}>
         <view className="section-head">
           <text className="section-title">
@@ -330,16 +350,36 @@ export function HomePage(props: HomePageProps) {
             </TvFocusable>
           ) : null}
         </view>
-        <view className="media-row__list">
-          {gridItems.slice(0, shownCount).map((item) => (
-            <MediaCard
-              key={`${activeCat}:${item.id}`}
-              item={item}
-              onTap={props.onOpenDetail}
-              onFocus={setFocused}
-            />
-          ))}
-        </view>
+        {/* A6:Lynx <list> 原生回收复用。全部数据交给 list,视口外平台视图自动回收;
+            span-count 与 App 的 cols-N 同源,触底自动拉下一页。 */}
+        {props.active !== false && gridItems.length > 0 && listHeight > 0 ? (
+          <list
+            id="home-card-list"
+            className="card-list"
+            style={{ height: `${listHeight}px` }}
+            scroll-y="true"
+            list-type="flow"
+            span-count={props.columns}
+            preload-buffer-count={4}
+            lower-threshold-item-count={props.columns * 2}
+            bindscrolltolower={loadMore}
+            {...({ 'list-main-axis-gap': 16, 'list-cross-axis-gap': 16 } as any)}
+          >
+            {gridItems.map((item) => (
+              <list-item
+                key={`${activeCat}:${item.id}`}
+                item-key={`${activeCat}:${item.id}`}
+                className="card-list-item"
+              >
+                <MediaCard
+                  item={item}
+                  onTap={props.onOpenDetail}
+                  onFocus={setFocused}
+                />
+              </list-item>
+            ))}
+          </list>
+        ) : null}
         {isRecommend && gridItems.length === 0 ? (
           <view className="home-empty">
             <text className="empty-hint">还没有影视数据,请先在设置中配置订阅地址</text>
@@ -348,25 +388,9 @@ export function HomePage(props: HomePageProps) {
             </TvFocusable>
           </view>
         ) : null}
-        {!isRecommend && gridItems.length > 0 && (shownCount < gridItems.length || page < maxPage) ? (
-          <TvFocusable
-            className="load-more"
-            onTap={() => {
-              // 本地分批优先(代码审查P0-3):已拉取未渲染的先追加,不重复网络请求。
-              if (shownCount < gridItems.length) {
-                setShownCount((n) => n + RENDER_BATCH);
-                return;
-              }
-              loadCategory(activeCat, page + 1, true);
-            }}
-          >
-            <text className="load-more__text">
-              {loading
-                ? '加载中…'
-                : shownCount < gridItems.length
-                  ? `加载更多 (${shownCount}/${gridItems.length})`
-                  : '加载更多'}
-            </text>
+        {!isRecommend && gridItems.length > 0 && page < maxPage ? (
+          <TvFocusable className="load-more" onTap={loadMore}>
+            <text className="load-more__text">{loading ? '加载中…' : '加载更多'}</text>
           </TvFocusable>
         ) : null}
         {!isRecommend && gridItems.length === 0 ? (

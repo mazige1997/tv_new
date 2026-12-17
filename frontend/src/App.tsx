@@ -370,6 +370,15 @@ export function App() {
     layoutDp >= 480 ? 4 : layoutDp >= 360 ? 3 : 2;
   const colsClass = `cols-${gridCols}`;
 
+  // A6:长列表交给原生 <list> 回收。list 必须给确定高度(CSS px)。
+  // Lynx 的 layoutchange.detail.height 与 CSS px 同单位(原生 rect / density),
+  // 而 profile.heightDp 也是 CSS px,二者可直接相减得到 list 高度。
+  // 先扣掉底栏与内容 padding,各页再减去自己头部实测高度。
+  const listBudgetPx = Math.max(
+    320,
+    Math.round(profile.heightDp - (profile.form === 'tv' ? 84 : 56) - 48)
+  );
+
   // 壁纸:内置几套渐变背景,索引来自设置(对齐旧"换张壁纸")。-1/未设置为默认(方案0)。
   const wallpaperIndex = config.wallpaper ?? 0;
   const wallpaperClass = `wallpaper-${wallpaperIndex < 0 ? 0 : wallpaperIndex % 6}`;
@@ -430,6 +439,9 @@ export function App() {
                   homeRaw={homeRaw}
                   homeRawSite={homeRawSite}
                   multiRow={config.homeMultiRow === true}
+                  columns={gridCols + (config.homeMultiRow === true ? 2 : 0)}
+                  listBudgetPx={listBudgetPx}
+                  active={!detail && tab === 'home'}
                   isTv={profile.form === 'tv'}
                   // 统一走 switchSite:落盘 homeSite + setConfig + applyHome。
                   // 此前这里内联了一个不落盘的轻量版本,首页切站点重启即丢。
@@ -447,6 +459,8 @@ export function App() {
                   sourceUrl={config.liveUrl || DEFAULT_LIVE_URL}
                   epgUrl={config.epgUrl || ''}
                   active={!detail && tab === 'live'}
+                  columns={gridCols}
+                  listBudgetPx={listBudgetPx}
                   lastChannel={config.liveLastChannel}
                 />
               </FocusScopeContext.Provider>
@@ -468,6 +482,8 @@ export function App() {
                   currentSite={currentSite}
                   fastSearch={config.fastSearch !== false}
                   searchThumb={config.searchThumb ?? true}
+                  columns={gridCols}
+                  listBudgetPx={listBudgetPx}
                   externalQuery={remoteQuery}
                   externalQuerySeq={remoteQuerySeq}
                   active={!detail && tab === 'search'}

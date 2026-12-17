@@ -3,6 +3,7 @@ import { MediaCard } from '../components/MediaCard.js';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { WordCloud } from '../components/WordCloud.js';
 import { nativeCore } from '../bridge/nativeCore.js';
+import { useMeasuredHeader } from '../hooks/useMeasuredHeader.js';
 import { parseVodList, sortSearchResults, splitWords } from '../types.js';
 import type { MediaItem, SiteInfo } from '../types.js';
 
@@ -18,6 +19,10 @@ interface SearchPageProps {
   externalQuerySeq?: number;
   /** 页面是否可见。隐藏时递增搜索代际,让在途响应失效(离开页面取消机制)。 */
   active?: boolean;
+  /** <list list-type="flow"> 的列数,由 App 依屏幕短边计算(与 CSS cols-N 一致) */
+  columns: number;
+  /** App 预算的 list 高度(CSS px),已扣除底栏与页面 padding */
+  listBudgetPx: number;
   onSwitchSite: (key: string) => void;
   onOpenDetail: (item: MediaItem) => void;
 }
@@ -82,10 +87,8 @@ export function SearchPage(props: SearchPageProps) {
     activeRef.current = nowActive;
   }, [props.active]);
 
-  // 分批渲染:快速搜索 12 站 × 多词可达数百条,一次性渲染数百张海报卡
-  // (image+text+命中层)会让 Lynx 布局线程长时间阻塞。先渲首批,其余点"加载更多"。
-  const RENDER_BATCH = 60;
-  const [shownCount, setShownCount] = useState(RENDER_BATCH);
+  // A6:结果列表交给 Lynx <list> 原生回收复用,不再 JS 分批/点"加载更多"。
+  // 快速搜索 12 站 × 多词可达数百条,list 只为视口内条目创建平台视图。
 
   const searchWord = (word: string) => {
     const w = word.trim();
@@ -115,7 +118,6 @@ export function SearchPage(props: SearchPageProps) {
     setSearched(true);
     setResults([]);
     setStatus(`正在搜索 0/${pairs.length} …`);
-    setShownCount(RENDER_BATCH);
     const merged: MediaItem[] = [];
     // 刷新节流:每完成一个任务就全量排序+setResults会造成数十次全列表重渲染,
     // 节流到 400ms 一次;被新搜索取代(代际变化)时直接丢弃本次所有回调。
@@ -173,6 +175,10 @@ export function SearchPage(props: SearchPageProps) {
   }, [props.externalQuerySeq]);
 
   const searchableSites = props.sites.filter((s) => s.searchable !== 0).slice(0, 12);
+
+  // 头部(搜索框+搜索源+状态行)高度由 layoutchange 实测,预算减去它即 list 高度。
+  const [headerHeight, onHeaderLayout] = useMeasuredHeader();
+  const listHeight = Math.max(480, props.listBudgetPx - headerHeight);
 
   // 搜索框组件:首屏与结果页共用,始终置顶为第一优先级(对齐主流视频 App)。
   const searchBar = (
@@ -311,35 +317,48 @@ export function SearchPage(props: SearchPageProps) {
       {props.externalQuerySeq && props.externalQuerySeq > 0 ? (
         <text className="remote-hint">{`远程搜索:${props.externalQuery ?? ''}`}</text>
       ) : null}
-      <text className="search-hint">{status}</text>
-      <view className={props.searchThumb ? 'search-results' : 'search-results search-results--list'}>
-        {results.slice(0, shownCount).map((item) => (
-          props.searchThumb ? (
-            <MediaCard
-              key={`${item.siteKey}:${item.id}`}
-              item={item}
-              badge={item.siteName}
-              onTap={props.onOpenDetail}
-            />
-          ) : (
-            <TvFocusable
-              key={`${item.siteKey}:${item.id}`}
-              className="search-list-row"
-              onTap={() => props.onOpenDetail(item)}
-            >
-              <text className="search-list-row__title" text-maxline="1">{item.title}</text>
-              <text className="search-list-row__sub" text-maxline="1">{item.remarks || item.year || item.siteName || ''}</text>
-            </TvFocusable>
-          )
-        ))}
+      <view bindlayoutchange={onHeaderLayout('hint')}>
+        <text className="search-hint">{status}</text>
       </view>
-      {results.length > shownCount ? (
-        <TvFocusable
-          className="load-more"
-          onTap={() => setShownCount((n) => n + RENDER_BATCH)}
+      {/* A6:数百条结果交给 <list> 回收复用;缩略图走 flow 多列,文字模式走 single 单列。 */}
+      {props.active !== false && results.length > 0 && listHeight > 0 ? (
+        <list
+          id="search-result-list"
+          className="card-list"
+          style={{ height: `${listHeight}px` }}
+          scroll-y="true"
+          list-type={props.searchThumb ? 'flow' : 'single'}
+          span-count={props.searchThumb ? props.columns : 1}
+          preload-buffer-count={4}
+          {...({
+            'list-main-axis-gap': props.searchThumb ? 14 : 0,
+            'list-cross-axis-gap': props.searchThumb ? 14 : 0,
+          } as any)}
         >
-          <text className="load-more__text">{`加载更多（${shownCount}/${results.length}）`}</text>
-        </TvFocusable>
+          {results.map((item) => (
+            <list-item
+              key={`${item.siteKey}:${item.id}`}
+              item-key={`${item.siteKey}:${item.id}`}
+              className="card-list-item"
+            >
+              {props.searchThumb ? (
+                <MediaCard
+                  item={item}
+                  badge={item.siteName}
+                  onTap={props.onOpenDetail}
+                />
+              ) : (
+                <TvFocusable
+                  className="search-list-row"
+                  onTap={() => props.onOpenDetail(item)}
+                >
+                  <text className="search-list-row__title" text-maxline="1">{item.title}</text>
+                  <text className="search-list-row__sub" text-maxline="1">{item.remarks || item.year || item.siteName || ''}</text>
+                </TvFocusable>
+              )}
+            </list-item>
+          ))}
+        </list>
       ) : null}
       {searched && results.length === 0 ? (
         <text className="empty-hint">没有找到相关内容</text>
@@ -352,12 +371,12 @@ export function SearchPage(props: SearchPageProps) {
       {props.sites.length > 0 ? (
         <view className={searched ? 'search-layout search-layout--result' : 'search-layout'}>
           {/* 顶部:搜索框置顶(第一优先级)+ 紧凑搜索源,跨栏共用。 */}
-          <view className="search-top">
+          <view className="search-top" bindlayoutchange={onHeaderLayout('top')}>
             {searchBar}
             {sourcePicker}
           </view>
 
-          {/* 未搜索:显示搜索发现/历史;已搜索:显示结果。二者互斥,不叠加空白面板。 */}
+          {/* 未搜索:搜索发现/历史;已搜索:结果。二者互斥,不叠加空白面板。 */}
           {searched ? resultPanel : discoverPanel}
         </view>
       ) : (

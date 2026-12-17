@@ -34,6 +34,17 @@ interface Registration {
   onFocusChange?: (focused: boolean) => void;
 }
 
+/** Lynx runtime 把 lynx 注入为词法全局,不一定是 globalThis 的属性(实测)。 */
+function getLynxApi(): any {
+  try {
+    // @ts-ignore lynx 由 Lynx runtime 注入
+    if (typeof lynx !== 'undefined') return lynx;
+  } catch {
+    // 部分执行平面没有该全局,继续走 globalThis。
+  }
+  return (globalThis as any).lynx;
+}
+
 const registrations = new Map<object, Registration>();
 let activeScope = 'default';
 let focusedToken: object | null = null;
@@ -196,7 +207,7 @@ function queryRects(regs: Registration[]): Promise<Array<Rect | null>> {
   return new Promise((resolve) => {
     const empty = (): null[] => regs.map(() => null);
     try {
-      const lynxApi = (globalThis as any).lynx;
+      const lynxApi = getLynxApi();
       if (!lynxApi?.createSelectorQuery) return resolve(empty());
       const byId = new Map<string, Rect>();
       let received = 0;
@@ -210,7 +221,9 @@ function queryRects(regs: Registration[]): Promise<Array<Rect | null>> {
       };
       const q = lynxApi.createSelectorQuery();
       for (const reg of regs) {
-        q.select(`#${reg.domId}`).boundingClientRect((rect: any) => {
+        // boundingClientRect 是元素 UI 方法:本项目 runtime 的 NodesRef 原型
+        // 没有直接方法,必须 invoke(见 docs/Lynx能力与特性.md §5.2)。
+        const onRect = (rect: any) => {
           if (rect) {
             byId.set(reg.domId, {
               x: Number(rect.left ?? rect.x ?? 0),
@@ -221,6 +234,11 @@ function queryRects(regs: Registration[]): Promise<Array<Rect | null>> {
           }
           received += 1;
           if (received >= regs.length) finish();
+        };
+        q.select(`#${reg.domId}`).invoke({
+          method: 'boundingClientRect',
+          success: onRect,
+          fail: () => onRect(null),
         });
       }
       q.exec();

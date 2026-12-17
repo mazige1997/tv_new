@@ -150,9 +150,15 @@ exec()                      → 提交执行
 
 ### 5.2 INodesRef（单节点）可用操作
 
-- **`invoke(options)`**（nodeRef.ts:52）：调用元素 UI 方法（UI 方法名注册在 behavior，如 scroll-view 的 scrollTo、list 的 scrollToItem 等）。
-- **`scrollIntoView(params)`**（nodeRef.ts:179）：`true | {align:'start'|'center'|'end'|'nearest'|'auto'}`。
-- **`boundingClientRect(cb)`**：官方推荐测量方式（js_libraries/types/skills/view.md §5 示例：`select('#box').boundingClientRect(cb).exec()`）。
+- **`invoke(options)`**（nodeRef.ts:52）：调用元素 UI 方法（UI 方法名注册在 behavior，如 scroll-view 的 scrollTo、list 的 scrollToPosition 等）。
+- **`boundingClientRect` / `scrollIntoView` 是元素 UI 方法，不是 NodesRef 自有方法**。
+  本地新源码 `nodeRef.ts:179` 虽给 NodesRef 加了 `scrollIntoView` 语法糖，且 `types/skills/view.md` 示例写 `select('#box').boundingClientRect(cb)`，
+  但**本项目实际运行的 `@lynx-js/react 0.130.0` 中 NodesRef 原型只有
+  `invoke / fields / animate / setNativeProps`**（真机实测原型枚举），直接调用
+  `.boundingClientRect(...)` 抛 `TypeError: ... is not a function`。
+  跨版本可用的唯一写法是 `invoke({ method: 'boundingClientRect', params, success, fail })`；
+  Android 实现见 `LynxBaseUI.boundingClientRect`（platform/android/.../behavior/ui/LynxBaseUI.java:944），
+  返回 `left/top/right/bottom/width/height`，单位为 CSS px（原生 rect / ScreenMetrics.density）。
 - `fields({id/dataset/tag/query/unique_id})`：只回元数据，**不含位置/尺寸**（nodes-ref.d.ts:24-30）。
 
 ### 5.3 MultiNodesRef（多节点）的硬限制 ⚠️
@@ -170,9 +176,13 @@ SelectorQuery 内部是 **task 累积 + 一次 exec 提交**（`addQueryObject/c
 ```ts
 const q = lynx.createSelectorQuery();
 for (const id of scopeIds) {
-  q.select('#' + id).boundingClientRect(cb);
+  q.select('#' + id).invoke({
+    method: 'boundingClientRect',
+    success: (res) => { /* res.left/top/width/height */ },
+    fail: () => {},
+  });
 }
-q.exec();   // 一次原生往返返回全部 rect
+q.exec();   // 提交查询(Invoke 立即下发,exec 提交 fields/path 等任务)
 ```
 
 一次 `exec()` 提交 N 个单节点查询，**这就是批量测量的官方机制**（不需要、也不能用 selectAll.invoke）。
@@ -246,10 +256,16 @@ public boolean dispatchKeyEvent(KeyEvent event) {
 v2 实现 `selectAll('.tv-focusable').invoke({method:'boundingClientRect'})` **必失败**（§5.3）。修正：
 
 ```ts
-// 一次 exec 批量查当前 scope 全部候选 rect（官方机制）
+// 一次 exec 批量查当前 scope 全部候选 rect。
+// 注意:boundingClientRect 是元素 UI 方法,必须 invoke 调用(见 §5.2);
+// 本项目 runtime 的 NodesRef 没有 .boundingClientRect 直接方法。
 const q = lynx.createSelectorQuery();
 scope.tokens.forEach(t => {
-  q.select('#' + t.domId).boundingClientRect((rect) => { positions[t.token] = rect; });
+  q.select('#' + t.domId).invoke({
+    method: 'boundingClientRect',
+    success: (res) => { positions[t.token] = res; },
+    fail: () => {},
+  });
 });
 q.exec();
 ```
@@ -287,13 +303,13 @@ q.exec();
 | 编号 | 源码事实 | 项目行动 |
 |---|---|---|
 | A1 | `:has()` 永不匹配（matcher 无分支） | 永久禁用；已用 class 方案替代 |
-| A2 | `selectAll().invoke` 不支持 | **已落地**：焦点管理器 v3 改批量 `select('#id').boundingClientRect + 一次 exec`，并修 token 身份/作用域/下标错位 |
+| A2 | `selectAll().invoke` 不支持；runtime 无 NodesRef.boundingClientRect | **已落地**：焦点管理器 v3 改批量 `select('#id').invoke({method:'boundingClientRect'}) + 一次 exec`，修 token 身份/作用域/下标错位；几何查询失败仍退化线性导航 |
 | A3 | `dispatchKeyEvent` 是预留钩子 | 保持"MainActivity 捕获→LynxEventBus"方案；未来可自定义 UIRenderer 深度接管 |
 | A4 | `LynxViewInsets`/`updateInsets` | 当前顶部间距用 `rootWindowInsets` 修正(已真机验证)；后续可迁 `updateInsets` 走引擎同步 |
 | A5 | `LynxColorScheme`/`setTheme` | 已按用户决策固定浅色单主题(`theme-light`)；暗色 CSS 已清理 |
-| A6 | `<list>` + preload-buffer-count | 设置页站源弹窗已用 `<list>`；首页/搜索/直播仍为分批渲染，迁 `<list>` 需固定高度容器，列为后续 |
+| A6 | `<list>` + preload-buffer-count | **已落地**：首页推荐/分类、搜索结果(网格/文字双模式)、直播频道全部迁 `<list>`；用 `layoutchange` 实测头部 + 设备 profile 预算算确定高度，`span-count` 与 cols-N 同源，`preload-buffer-count=4`，首页分类触底自动续页；隐藏页不挂载 list 避免零高度报错 |
 | A7 | Catalyzer/code cache | 已核对源码：`setEnableCreateViewAsync` 为 deprecated 空实现；`setEnableVSyncAlignedMessageLoop` 默认 false(实验性)未开；前端已用隐藏页懒挂载 + 减少二次渲染替代 |
-| A8 | `bindlayoutchange` 存在但 diff 触发 | **已落地**：方向键时批量查询几何；按键队列串行防并发乱序，80ms timer 必清理 |
+| A8 | `bindlayoutchange` 存在但 diff 触发 | **已落地**：方向键时批量查询几何(UI 方法必须 invoke)；按键队列串行防并发乱序，80ms timer 必清理；`bindlayoutchange` 另用于给 `<list>` 实测头部高度 |
 
 ---
 

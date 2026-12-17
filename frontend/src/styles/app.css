@@ -47,6 +47,17 @@ page {
   display: none;
   overflow: hidden;
 }
+/* ---------- A6:原生 <list> 容器 ----------
+ * Lynx list 不支持自适应高度,高度由页面用 layoutchange 实测头部后以 inline style
+ * 给定(见 useMeasuredHeader.ts);外层 scroll-view 保留滚动,保证小屏可达。
+ * 列间距走 list-main-axis-gap / list-cross-axis-gap 属性,不再用 CSS grid gap。
+ */
+.card-list {
+  width: 100%;
+}
+.card-list-item {
+  width: 100%;
+}
 .page {
   width: 100%;
 }
