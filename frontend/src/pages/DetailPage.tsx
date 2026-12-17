@@ -83,7 +83,7 @@ export function DetailPage(props: DetailPageProps) {
       setDetail(parsed);
       setLineIndex(0);
       setReversed(false);
-      setShowEpisodes(false);
+      setShowEpisodes(true);
       setFavorite(nativeCore.isFavorite(item.id));
       setSourceKey(siteKey);
       setHint('');
@@ -104,7 +104,8 @@ export function DetailPage(props: DetailPageProps) {
   // 用 ref 防止重复触发(换源/重渲染),离开详情时隐藏小窗。
   const miniStartedRef = useRef('');
   // 选集区:默认隐藏,点图标行"剧集"才展开/收起(对齐主流视频App交互)。
-  const [showEpisodes, setShowEpisodes] = useState(false);
+  // 选集默认展开(主流视频App做法:进详情即看到选集列表,点"剧集"可收起/展开)。
+  const [showEpisodes, setShowEpisodes] = useState(true);
   const focusEpisodes = () => setShowEpisodes((v) => !v);
   useEffect(() => {
     const first = episodes[0];
@@ -234,7 +235,7 @@ export function DetailPage(props: DetailPageProps) {
       setSourceKey(candidate.siteKey ?? sourceKey);
       setLineIndex(0);
       setReversed(false);
-      setShowEpisodes(false);
+      setShowEpisodes(true);
       setSourceOpen(false);
       setHint(`已切换到 ${candidate.siteName ?? candidate.siteKey}`);
       setFavorite(nativeCore.isFavorite(candidate.id));

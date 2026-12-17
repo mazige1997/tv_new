@@ -4582,7 +4582,51 @@ page {
 .app-root.theme-dark.form-mobile.screen-narrow .filter-toggle { background-color: #1E293B; }
 .app-root.form-mobile.screen-narrow .filter-toggle--active { background-color: #DBEAFE; }
 
-/* 详情页视频区紧贴状态栏:去掉.content顶部padding,让Lynx占位与原生小窗同起点 */
-.app-root.form-mobile.screen-narrow .content:has(.detail-page) { padding-top: 0; }
-/* :has 支持不确定时,用 detail-page 自身负margin抵消(双保险) */
-.app-root.form-mobile.screen-narrow .detail-page { margin-top: -12px; }
+
+/* 详情页视频区紧贴状态栏(2026-12-17):JSX动态加content--detail class去顶部padding。
+   Lynx不支持:has()伪类(官方仅:active/:hover/:not()/:root),故不能用.content:has(.detail-page)。 */
+.app-root.form-mobile.screen-narrow .content--detail {
+  padding-top: 0;
+}
+.app-root.form-mobile.screen-narrow .detail-page {
+  margin-top: 0;
+}
+
+/* 详情页间距重构(2026-12-17):标题远离小窗、贴近剧集行 */
+.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
+  padding-top: 12px;   /* 标题离小窗留白收敛(小窗贴顶后整体下移,这里不再需要大padding) */
+  padding-bottom: 4px;
+}
+.app-root.form-mobile.screen-narrow .detail__actions {
+  padding-top: 8px;    /* 剧集行靠近标题 */
+  padding-bottom: 12px;
+}
+
+/* 修正:老板要"标题远离小窗、贴近剧集"→增大标题上间距、减小标题到剧集间距 */
+.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
+  padding-top: 28px;
+  padding-bottom: 2px;
+}
+.app-root.form-mobile.screen-narrow .detail__actions {
+  padding-top: 4px;
+}
+
+/* ==========================================================================
+ * 详情页节奏优化 (2026-12-17, 小柚) - 基于真机截图
+ * ========================================================================== */
+/* 分组标题:收敛字号/字重,不再喧宾夺主 */
+.app-root.form-mobile.screen-narrow .detail-section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0F172A;
+}
+/* 线路/选集容器:收紧上下间距 */
+.app-root.form-mobile.screen-narrow .detail-lines { margin-top: 4px; margin-bottom: 4px; }
+.app-root.form-mobile.screen-narrow .detail-episodes { margin-top: 4px; padding-top: 10px; }
+/* 线路chip:紧凑 */
+.app-root.form-mobile.screen-narrow .line-chip { padding: 7px 14px; font-size: 13px; }
+/* 选集chip:紧凑方形 */
+.app-root.form-mobile.screen-narrow .episode-chip { min-width: 60px; height: 38px; }
+.app-root.form-mobile.screen-narrow .episode-chip__text { font-size: 13px; }
+/* 倒序按钮:弱化 */
+.app-root.form-mobile.screen-narrow .detail-episodes__reverse-text { font-size: 12px; }

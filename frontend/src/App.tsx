@@ -353,7 +353,7 @@ export function App() {
   return (
     <page className={`app-root form-${profile.form} ${screenClass} ${sizeClass} ${inputClass} ${colsClass} theme-light ${wallpaperClass}`}>
       <view className="shell">
-        <scroll-view className="content" scroll-y="true" ref={contentRef}>
+        <scroll-view className={`content ${detail ? 'content--detail' : ''}`} scroll-y="true" ref={contentRef}>
           {/* 子页顶部返回条:搜索/历史/收藏由主 Tab 进入,左上角返回回主 Tab。 */}
           {!detail && !isMainTab(tab) ? (
             <view className="sub-header">
