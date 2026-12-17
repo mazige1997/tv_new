@@ -4615,3 +4615,20 @@ page {
   padding-top: 4px;
   padding-bottom: 12px;
 }
+
+/* 剧集按钮与视频名左对齐(老板要求 2026-12-17):
+   按钮行由均分(space-around/flex:1)改为左对齐,首个按钮贴左,与标题同一左边界;按钮间固定间距。 */
+.app-root.form-mobile.screen-narrow .detail__actions {
+  justify-content: flex-start;
+}
+.app-root.form-mobile.screen-narrow .detail-icon-action {
+  flex: 0 0 auto;
+  min-width: 64px;
+  margin-right: 16px;
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.app-root.form-mobile.screen-narrow .detail-icon-action:last-child { margin-right: 0; }
+
+/* 剧集首项精确对齐标题:标题左边界=content14+banner6=20px,actions左边界=content14+padding,故padding-left设6px */
+.app-root.form-mobile.screen-narrow .detail__actions { padding-left: 6px; }
