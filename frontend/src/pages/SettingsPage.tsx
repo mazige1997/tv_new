@@ -58,11 +58,6 @@ interface SettingsPageProps {
 }
 
 const SCALE_LABELS = ['默认', '16:9', '4:3', '填充', '原始', '裁剪'];
-const THEME_OPTIONS: Array<{ label: string; value: Theme }> = [
-  { label: '跟随系统', value: 'system' },
-  { label: '浅色', value: 'light' },
-  { label: '深色', value: 'dark' },
-];
 const HOME_REC_OPTIONS: Array<{ label: string; value: HomeRec }> = [
   { label: '站点推荐', value: 'site' },
   { label: '观看历史', value: 'history' },
@@ -247,7 +242,6 @@ export function SettingsPage(props: SettingsPageProps) {
   };
 
   const playerLabel = PLAYER_OPTIONS.find((o) => o.value === draft.player)?.label ?? 'EXO播放器';
-  const themeLabel = draft.theme === 'light' ? '浅色' : draft.theme === 'dark' ? '深色' : '跟随系统';
   const homeRecLabel = draft.homeRec === 'history' ? '观看历史' : '站点推荐';
   const scaleLabel = SCALE_LABELS[draft.scale ?? 0] ?? '默认';
   const refreshLabel = REFRESH_OPTIONS.find((o) => o.value === (draft.configRefreshMode ?? 2))?.label ?? '定时更新';
@@ -335,21 +329,6 @@ export function SettingsPage(props: SettingsPageProps) {
               label={option.label}
               value={draft.player === option.value ? '当前' : ''}
               onTap={() => { patch('player', option.value); setSheet(null); }}
-            />
-          ))}
-          <SheetActions onClose={() => setSheet(null)} />
-        </view>
-      ) : null}
-
-      {sheet === 'theme' ? (
-        <view className="settings-sheet">
-          <text className="settings-sheet__title">主题模式</text>
-          {THEME_OPTIONS.map((option) => (
-            <SettingRow
-              key={option.value}
-              label={option.label}
-              value={draft.theme === option.value ? '当前' : ''}
-              onTap={() => { patch('theme', option.value); setSheet(null); }}
             />
           ))}
           <SheetActions onClose={() => setSheet(null)} />
@@ -734,10 +713,6 @@ export function SettingsPage(props: SettingsPageProps) {
           ) : null}
           <TvFocusable className="settings-item" onTap={() => setSheet('player')}>
             <text className="settings-item__label">播放器</text>
-            <text className="settings-item__arrow">›</text>
-          </TvFocusable>
-          <TvFocusable className="settings-item" onTap={() => setSheet('theme')}>
-            <text className="settings-item__label">主题</text>
             <text className="settings-item__arrow">›</text>
           </TvFocusable>
           <TvFocusable className="settings-item" onTap={() => setSheet('wallpaper')}>

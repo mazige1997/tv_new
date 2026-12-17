@@ -56,8 +56,9 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
         val vv = VideoView<AbstractPlayer>(context).apply {
             setPlayerFactory(factory)
             setRenderViewFactory(TextureRenderViewFactory.create())
-            // 等比缩放(不做CENTER_CROP):容器高度会按视频真实比例自适应,画面完整无裁切无黑边。
-            setScreenScaleType(VideoView.SCREEN_SCALE_DEFAULT)
+            // 容器高度已按视频真实比例自适应(见adaptToVideoSize),再用CENTER_CROP铺满,
+            // 消除等比缩放因比例浮点误差/比例下限夹持产生的上下黑边,画面紧贴容器顶部无留白。
+            setScreenScaleType(VideoView.SCREEN_SCALE_CENTER_CROP)
             addOnStateChangeListener(object : VideoView.SimpleOnStateChangeListener() {
                 override fun onPlayStateChanged(playState: Int) {
                     when (playState) {
@@ -132,8 +133,8 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
         val screenW = resources.displayMetrics.widthPixels
         val ratio = vh.toFloat() / vw.toFloat()
         val targetH = (screenW * ratio).toInt().coerceIn(
-            (screenW * 0.45f).toInt(),
-            (screenW * 0.75f).toInt()
+            (screenW * 0.30f).toInt(),  // 超宽视频(21:9≈0.43)不被夹持,避免容器过高留黑边
+            (screenW * 0.80f).toInt()
         )
         post {
             val lp = layoutParams ?: return@post

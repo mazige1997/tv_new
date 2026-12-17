@@ -4581,3 +4581,8 @@ page {
 }
 .app-root.theme-dark.form-mobile.screen-narrow .filter-toggle { background-color: #1E293B; }
 .app-root.form-mobile.screen-narrow .filter-toggle--active { background-color: #DBEAFE; }
+
+/* 详情页视频区紧贴状态栏:去掉.content顶部padding,让Lynx占位与原生小窗同起点 */
+.app-root.form-mobile.screen-narrow .content:has(.detail-page) { padding-top: 0; }
+/* :has 支持不确定时,用 detail-page 自身负margin抵消(双保险) */
+.app-root.form-mobile.screen-narrow .detail-page { margin-top: -12px; }
