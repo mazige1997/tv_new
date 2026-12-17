@@ -4286,3 +4286,135 @@ page {
 .app-root.form-mobile.screen-narrow .detail__lang { margin-left: 2px; }
 /* 简介胶囊紧凑 */
 .app-root.form-mobile.screen-narrow .detail__lang { padding: 3px 8px; }
+
+/* ==========================================================================
+ * 去图标后设置页收紧 (2026-12-17) - 纯文字cell不再预留图标空间
+ * ========================================================================== */
+/* 宫格cell:纯文字+值,高度收紧到56px */
+.app-root .me-grid__cell {
+  height: 56px;
+  padding-top: 0;
+  justify-content: center;
+}
+/* 快捷入口:纯文字胶囊,收紧 */
+.app-root .me-quick__item {
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.app-root .me-quick__label { margin-top: 0; }
+/* 设置分组cell同样收紧 */
+.app-root .settings-grids .me-grid__cell { height: 56px; padding-top: 0; justify-content: center; }
+/* 标签/值紧凑排列 */
+.app-root .me-grid__label { margin-top: 0; }
+.app-root .me-grid__value { margin-top: 2px; }
+
+/* 高特异性覆盖去图标后的cell高度(压过旧的102px规则) */
+.app-root.form-mobile.screen-narrow .me-grid__cell,
+.app-root.form-mobile.screen-narrow .settings-grids .me-grid__cell {
+  height: 54px;
+  padding-top: 0;
+  justify-content: center;
+}
+.app-root.form-mobile.screen-narrow .me-quick__item {
+  height: 44px;
+  padding: 0;
+}
+
+/* 功能宫格(无value)进一步压紧到44px */
+.app-root.form-mobile.screen-narrow .me-grid:not(.settings-grids .me-grid) .me-grid__cell { height: 44px; }
+
+/* ==========================================================================
+ * 设置页 v3 — 分组列表范式 (2026-12-17, 小柚)
+ * 主流视频App标准:卡片内一行一个设置项(左名称+右当前值+›),不再用宫格。
+ * 8pt间距;行高52px;分组标题卡片外灰色小字;浅深双主题同源。
+ * ========================================================================== */
+/* --- 列表行 --- */
+.settings-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  background-color: transparent;
+}
+.settings-item__label {
+  flex: 1;
+  font-size: 15px;
+  color: #0F172A;
+}
+.settings-item__value {
+  font-size: 13px;
+  color: #64748B;
+  margin-right: 6px;
+  max-width: 45%;
+  text-align: right;
+}
+.settings-item__arrow {
+  font-size: 18px;
+  color: #94A3B8;
+  width: 14px;
+  text-align: right;
+}
+/* 深色 */
+.app-root.theme-dark .settings-item__label { color: #E2E8F0; }
+.app-root.theme-dark .settings-item__value { color: #94A3B8; }
+.app-root.theme-dark .settings-item__arrow { color: #64748B; }
+
+/* --- 行间分隔线:除最后一行 --- */
+.setting-list > .settings-item:not(:last-child) {
+  border-bottom-width: 1px;
+  border-bottom-color: #F1F5F9;
+  border-bottom-style: solid;
+}
+.app-root.theme-dark .setting-list > .settings-item:not(:last-child) {
+  border-bottom-color: #1E293B;
+}
+
+/* --- 列表卡片容器 --- */
+.setting-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.app-root.theme-light .setting-list { background-color: #FFFFFF; }
+.app-root.theme-dark .setting-list { background-color: #162033; }
+/* 卡片之间的间距 */
+.setting-list { margin-bottom: 14px; }
+
+/* --- 分组标题(settings-grids 内的标题):卡片外灰色小字 --- */
+.settings-group-title {
+  color: #64748B;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 18px;
+  margin-bottom: 8px;
+  padding-left: 4px;
+}
+.app-root.theme-dark .settings-group-title { color: #94A3B8; }
+/* settings-grids 本身透明(只做分组容器),去掉旧的白底大卡片 */
+.settings-grids {
+  background-color: transparent;
+  border-width: 0;
+  padding: 0;
+}
+.settings-advanced { padding-left: 0; }
+/* 组内 setting-list 保留自己的卡片背景(上面已定义) */
+
+/* --- 顶部快捷入口:4个纯文字按钮一行 --- */
+.me-quick {
+  background-color: transparent;
+  padding: 0;
+  margin-bottom: 16px;
+}
+.me-quick__item {
+  height: 40px;
+  border-radius: 20px;
+  background-color: #F1F5F9;
+}
+.app-root.theme-dark .me-quick__item { background-color: #1E293B; }
+.me-quick__label { font-size: 13px; color: #334155; }
+.app-root.theme-dark .me-quick__label { color: #CBD5E1; }

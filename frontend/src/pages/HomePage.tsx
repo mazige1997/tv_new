@@ -38,7 +38,7 @@ interface HomePageProps {
 export function HomePage(props: HomePageProps) {
   const [focused, setFocused] = useState<MediaItem | null>(null);
   const [categories, setCategories] = useState<HomeCategory[]>([]);
-  const [activeCat, setActiveCat] = useState<string>('__rec__');
+  const [activeCat, setActiveCat] = useState<string>('');
   const [catItems, setCatItems] = useState<MediaItem[]>([]);
   const [page, setPage] = useState(1);
   const [maxPage, setMaxPage] = useState(1);
@@ -62,7 +62,7 @@ export function HomePage(props: HomePageProps) {
     // 否则 tid 不匹配导致 categoryContent 返回空。等新站点的 homeRaw 到位再重建。
     // 递增分类代际:作废进行中的旧站点分类/推荐请求(迟到响应覆盖新站点数据)。
     ++catGenRef.current;
-    setActiveCat('__rec__');
+    setActiveCat('');
     setCategories([]);
     catSigRef.current = '';
     setCatItems([]);
@@ -83,7 +83,9 @@ export function HomePage(props: HomePageProps) {
     setCategories(cats);
   }, [props.homeRaw, props.homeRawSite, props.currentSite]);
 
-  const isRecommend = activeCat === '__rec__';
+  // 去掉"精选"tab 后:activeCat 为空即代表"推荐视图"(首页 banner 用 props.items),
+  // 分类栏默认无选中项,用户点某个真实分类才切换(主流视频App做法)。
+  const isRecommend = activeCat === '';
   // 推荐区优先用 props.items;薄壳站无 home list 时回退到首个分类内容(catItems)。
   const rawRec = props.items.length > 0 ? props.items : catItems;
   // 换一换:每次前进 3 部,循环轮转;focus 优先(用户选中卡片时 hero 跟随焦点)。
@@ -176,15 +178,6 @@ export function HomePage(props: HomePageProps) {
         props.isTv ? (
           /* 大屏:普通 view 下 flex:1 均分生效,分类铺满整行、无右侧留白 */
           <view className="category-bar">
-            <TvFocusable
-              className={`category-chip ${isRecommend ? 'category-chip--active' : ''}`}
-              onTap={() => {
-                setActiveCat('__rec__');
-                setFocused(null);
-              }}
-            >
-              <text className="category-chip__text">精选</text>
-            </TvFocusable>
             {categories.map((cat) => (
               <TvFocusable
                 key={cat.id}
@@ -198,15 +191,6 @@ export function HomePage(props: HomePageProps) {
         ) : (
           /* 手机:scroll-view 横向滚动,chip 按内容宽度排布,全部分类可滑动访问 */
           <scroll-view className="category-bar" scroll-x="true">
-            <TvFocusable
-              className={`category-chip ${isRecommend ? 'category-chip--active' : ''}`}
-              onTap={() => {
-                setActiveCat('__rec__');
-                setFocused(null);
-              }}
-            >
-              <text className="category-chip__text">精选</text>
-            </TvFocusable>
             {categories.map((cat) => (
               <TvFocusable
                 key={cat.id}

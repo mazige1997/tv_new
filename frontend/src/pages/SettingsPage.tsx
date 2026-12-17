@@ -127,8 +127,8 @@ const GLYPH_SIZE: Record<string, 'lg' | 'md' | 'sm'> = {
   '≋': 'sm', '⌕': 'sm', 'ⓘ': 'sm', '◎': 'sm',
 };
 
-/** 设置网格单元:彩色圆图标 + 名称 + 当前值,与顶部个人中心宫格同一视觉语言。
- *  用于把设置页所有项统一成网格,消除"上面网格、下面列表"两种排版混用。 */
+/** 设置列表行:主流视频App范式(左名称 + 右当前值 + 箭头)。
+ *  glyph/color 入参保留兼容调用点但不渲染。 */
 function SettingGridCell(props: {
   glyph: string;
   color: string;
@@ -136,14 +136,11 @@ function SettingGridCell(props: {
   value?: string;
   onTap: () => void;
 }) {
-  const size = GLYPH_SIZE[props.glyph] ?? 'md';
   return (
-    <TvFocusable className="me-grid__cell" onTap={props.onTap}>
-      <view className={`me-grid__icon me-grid__icon--${props.color}`}>
-        <text className={`me-grid__glyph me-grid__glyph--${size}`}>{props.glyph}</text>
-      </view>
-      <text className="me-grid__label">{props.label}</text>
-      <text className="me-grid__value">{props.value ?? ''}</text>
+    <TvFocusable className="settings-item" onTap={props.onTap}>
+      <text className="settings-item__label">{props.label}</text>
+      <text className="settings-item__value">{props.value ?? ''}</text>
+      <text className="settings-item__arrow">›</text>
     </TvFocusable>
   );
 }
@@ -682,19 +679,15 @@ export function SettingsPage(props: SettingsPageProps) {
         {/* 顶部四个圆形快捷入口 */}
         <view className="me-quick">
           <TvFocusable className="me-quick__item" onTap={() => props.onOpenSub?.('history')}>
-            <view className="me-quick__icon me-quick__icon--history"><text className="me-quick__glyph">◷</text></view>
             <text className="me-quick__label">历史记录</text>
           </TvFocusable>
           <TvFocusable className="me-quick__item" onTap={() => props.onOpenSub?.('favorites')}>
-            <view className="me-quick__icon me-quick__icon--fav"><text className="me-quick__glyph">☆</text></view>
             <text className="me-quick__label">我的收藏</text>
           </TvFocusable>
           <TvFocusable className="me-quick__item" onTap={() => setSheet('site')}>
-            <view className="me-quick__icon me-quick__icon--site"><text className="me-quick__glyph">▤</text></view>
             <text className="me-quick__label">首页站源</text>
           </TvFocusable>
           <TvFocusable className="me-quick__item" onTap={() => setSheet('api')}>
-            <view className="me-quick__icon me-quick__icon--api"><text className="me-quick__glyph">⚙</text></view>
             <text className="me-quick__label">配置地址</text>
           </TvFocusable>
         </view>
@@ -724,56 +717,46 @@ export function SettingsPage(props: SettingsPageProps) {
         ) : null}
 
         {/* 功能宫格:3 列高频入口,点击打开对应设置弹层或子页 */}
-        <view className="me-grid">
+        <view className="setting-list">
           {/* 继续观看入口:收起态显示,点击展开;有历史才显示 */}
           {!continueOpen && (props.historyItems ?? []).length > 0 ? (
-            <TvFocusable className="me-grid__cell" onTap={() => setContinueOpen(true)}>
-              <view className="me-grid__icon me-grid__icon--history"><text className="me-grid__glyph">◉</text></view>
-              <text className="me-grid__label">继续观看</text>
-              <text className="me-grid__value">{props.historyItems!.length} 部</text>
+            <TvFocusable className="settings-item" onTap={() => setContinueOpen(true)}>
+              <text className="settings-item__label">继续观看</text>
+              <text className="settings-item__value">{props.historyItems!.length} 部</text>
             </TvFocusable>
           ) : null}
-          <TvFocusable className="me-grid__cell" onTap={() => setSheet('player')}>
-            <view className="me-grid__icon me-grid__icon--player"><text className="me-grid__glyph">▶</text></view>
-            <text className="me-grid__label">播放器</text>
+          <TvFocusable className="settings-item" onTap={() => setSheet('player')}>
+            <text className="settings-item__label">播放器</text>
           </TvFocusable>
-          <TvFocusable className="me-grid__cell" onTap={() => setSheet('theme')}>
-            <view className="me-grid__icon me-grid__icon--theme"><text className="me-grid__glyph">◐</text></view>
-            <text className="me-grid__label">主题</text>
+          <TvFocusable className="settings-item" onTap={() => setSheet('theme')}>
+            <text className="settings-item__label">主题</text>
           </TvFocusable>
-          <TvFocusable className="me-grid__cell" onTap={() => setSheet('wallpaper')}>
-            <view className="me-grid__icon me-grid__icon--wallpaper"><text className="me-grid__glyph">▧</text></view>
-            <text className="me-grid__label">壁纸</text>
+          <TvFocusable className="settings-item" onTap={() => setSheet('wallpaper')}>
+            <text className="settings-item__label">壁纸</text>
           </TvFocusable>
-          <TvFocusable className="me-grid__cell" onTap={() => setSheet('speed')}>
-            <view className="me-grid__icon me-grid__icon--speed"><text className="me-grid__glyph">»</text></view>
-            <text className="me-grid__label">倍速</text>
+          <TvFocusable className="settings-item" onTap={() => setSheet('speed')}>
+            <text className="settings-item__label">倍速</text>
           </TvFocusable>
-          <TvFocusable className="me-grid__cell" onTap={() => setSheet('danmuApi')}>
-            <view className="me-grid__icon me-grid__icon--danmu"><text className="me-grid__glyph">≋</text></view>
-            <text className="me-grid__label">弹幕</text>
+          <TvFocusable className="settings-item" onTap={() => setSheet('danmuApi')}>
+            <text className="settings-item__label">弹幕</text>
           </TvFocusable>
-          <TvFocusable className="me-grid__cell" onTap={() => setSheet('epg')}>
-            <view className="me-grid__icon me-grid__icon--epg"><text className="me-grid__glyph">▤</text></view>
-            <text className="me-grid__label">节目单</text>
+          <TvFocusable className="settings-item" onTap={() => setSheet('epg')}>
+            <text className="settings-item__label">节目单</text>
           </TvFocusable>
-          <TvFocusable className="me-grid__cell" onTap={() => {
+          <TvFocusable className="settings-item" onTap={() => {
             setSheetText(nativeCore.exportData());
             setSheet('backup');
           }}>
-            <view className="me-grid__icon me-grid__icon--backup"><text className="me-grid__glyph">⇄</text></view>
-            <text className="me-grid__label">备份恢复</text>
+            <text className="settings-item__label">备份恢复</text>
           </TvFocusable>
-          <TvFocusable className="me-grid__cell" onTap={() => {
+          <TvFocusable className="settings-item" onTap={() => {
             setSheetText(nativeCore.getLogContent() || '（暂无日志内容）');
             setSheet('logView');
           }}>
-            <view className="me-grid__icon me-grid__icon--log"><text className="me-grid__glyph">☰</text></view>
-            <text className="me-grid__label">诊断日志</text>
+            <text className="settings-item__label">诊断日志</text>
           </TvFocusable>
-          <TvFocusable className="me-grid__cell" onTap={() => setSheet('about')}>
-            <view className="me-grid__icon me-grid__icon--about"><text className="me-grid__glyph">ⓘ</text></view>
-            <text className="me-grid__label">关于</text>
+          <TvFocusable className="settings-item" onTap={() => setSheet('about')}>
+            <text className="settings-item__label">关于</text>
           </TvFocusable>
         </view>
       </view>
@@ -783,7 +766,7 @@ export function SettingsPage(props: SettingsPageProps) {
           外面统一包一层容器,让所有分组网格连成一整块卡片、无组间缝隙。 */}
       <view className="settings-grids">
       <text className="settings-group-title">配置</text>
-      <view className="me-grid">
+      <view className="setting-list">
         <SettingGridCell glyph="◷" color="history" label="配置历史"
           value={`${(draft.apiHistory ?? []).length} 条`} onTap={() => setSheet('history')} />
         <SettingGridCell glyph="≋" color="live" label="直播源"
@@ -791,7 +774,7 @@ export function SettingsPage(props: SettingsPageProps) {
       </view>
 
       <text className="settings-group-title">播放</text>
-      <view className="me-grid">
+      <view className="setting-list">
         <SettingGridCell glyph="✕" color="ad" label="去广告"
           value={draft.purify === true ? '开启' : '关闭'} onTap={() => patch('purify', draft.purify !== true)} />
         <SettingGridCell glyph="⇄" color="line" label="自动换线"
@@ -805,7 +788,7 @@ export function SettingsPage(props: SettingsPageProps) {
       </view>
 
       <text className="settings-group-title">界面与弹幕</text>
-      <view className="me-grid">
+      <view className="setting-list">
         <SettingGridCell glyph="◈" color="theme" label="首页推荐"
           value={homeRecLabel} onTap={() => setSheet('homeRec')} />
         <SettingGridCell glyph="▦" color="grid" label="首页多行"
@@ -815,7 +798,7 @@ export function SettingsPage(props: SettingsPageProps) {
       </view>
 
       <text className="settings-group-title">更多</text>
-      <view className="me-grid">
+      <view className="setting-list">
         <SettingGridCell glyph="⚙" color="api" label="进阶设置"
           value={advanced ? '收起' : '展开'} onTap={() => setAdvanced(!advanced)} />
       </view>
@@ -824,7 +807,7 @@ export function SettingsPage(props: SettingsPageProps) {
       {advanced ? (
         <view className="settings-advanced">
           <text className="settings-group-title">配置进阶</text>
-          <view className="me-grid">
+          <view className="setting-list">
             <SettingGridCell glyph="⚙" color="api" label="调试模式"
               value={draft.debug ? '已打开' : '已关闭'} onTap={() => patch('debug', !draft.debug)} />
             <SettingGridCell glyph="⟳" color="refresh" label="配置刷新"
@@ -840,7 +823,7 @@ export function SettingsPage(props: SettingsPageProps) {
           </view>
 
           <text className="settings-group-title">播放进阶</text>
-          <view className="me-grid">
+          <view className="setting-list">
             <SettingGridCell glyph="⛶" color="screen" label="画面缩放"
               value={scaleLabel} onTap={() => setSheet('scale')} />
             <SettingGridCell glyph="▣" color="ijk" label="IJK解码"
@@ -854,7 +837,7 @@ export function SettingsPage(props: SettingsPageProps) {
           </view>
 
           <text className="settings-group-title">界面与搜索</text>
-          <view className="me-grid">
+          <view className="setting-list">
             <SettingGridCell glyph="▤" color="screen" label="搜索展示"
               value={draft.searchThumb ? '缩略图' : '文字'} onTap={() => setSheet('searchView')} />
             <SettingGridCell glyph="⊕" color="api" label="聚合搜索"
@@ -870,7 +853,7 @@ export function SettingsPage(props: SettingsPageProps) {
           </view>
 
           <text className="settings-group-title">缓存与工具</text>
-          <view className="me-grid">
+          <view className="setting-list">
             <SettingGridCell glyph="⇩" color="backup" label="边下边播"
               value={draft.edgeCache === true ? '开启' : '关闭'} onTap={() => patch('edgeCache', draft.edgeCache !== true)} />
             <SettingGridCell glyph="▤" color="log" label="日志落盘"
