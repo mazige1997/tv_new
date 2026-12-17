@@ -32,6 +32,35 @@ export interface PlayLine {
   episodes: Array<{ name: string; url: string }>;
 }
 
+/** 影视分类筛选:TVBox spider category 返回的 filters(对齐原版 MovieSort.SortFilter)。
+ *  形如 { "类型": {"key":"类型","name":"类型","values":{"电影":"电影","电视剧":"电视剧"}} } */
+export interface CategoryFilter {
+  key: string;
+  name: string;
+  /** 可选项:显示名 -> 回传给 extend 的值 */
+  values: Record<string, string>;
+}
+
+/** 从 categoryContent 原始 JSON 解析 filters;无筛选返回空数组。 */
+export function parseFilters(raw: string | null | undefined): CategoryFilter[] {
+  const root = parseJson<{ filters?: Record<string, any> }>(raw, {});
+  const f = root?.filters;
+  if (!f || typeof f !== 'object') return [];
+  return Object.keys(f).map((k) => {
+    const item = f[k] ?? {};
+    const values: Record<string, string> = {};
+    const src = item.values ?? {};
+    if (typeof src === 'object') {
+      Object.keys(src).forEach((name) => { values[name] = String(src[name] ?? name); });
+    }
+    return {
+      key: String(item.key ?? k),
+      name: String(item.name ?? k),
+      values,
+    };
+  }).filter((g) => Object.keys(g.values).length > 0);
+}
+
 /** 传给原生播放器的播放列表项:点播 url=原始 epUrl;直播 urls=该台多线路。 */
 export interface PlayItem {
   name: string;

@@ -4418,3 +4418,45 @@ page {
 .app-root.theme-dark .me-quick__item { background-color: #1E293B; }
 .me-quick__label { font-size: 13px; color: #334155; }
 .app-root.theme-dark .me-quick__label { color: #CBD5E1; }
+
+/* ==========================================================================
+ * 影视分类条件筛选 (2026-12-17) - 仅站点返回filters时显示
+ * ========================================================================== */
+.filter-bar {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.filter-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+}
+.filter-group__name {
+  width: 52px;
+  flex-shrink: 0;
+  font-size: 13px;
+  color: #64748B;
+}
+.app-root.theme-dark .filter-group__name { color: #94A3B8; }
+.filter-group__values {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+}
+.filter-chip {
+  padding: 6px 12px;
+  margin-right: 8px;
+  border-radius: 14px;
+  background-color: #F1F5F9;
+}
+.filter-chip__text { font-size: 13px; color: #475569; }
+.filter-chip--active { background-color: #2563EB; }
+.filter-chip--active .filter-chip__text { color: #FFFFFF; font-weight: 600; }
+.app-root.theme-dark .filter-chip { background-color: #1E293B; }
+.app-root.theme-dark .filter-chip__text { color: #CBD5E1; }
+.app-root.theme-dark .filter-chip--active { background-color: #2563EB; }
+.app-root.theme-dark .filter-chip--active .filter-chip__text { color: #FFFFFF; }

@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from '@lynx-js/react';
 import { MediaCard } from '../components/MediaCard.js';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
-import { parseVodClasses, parseVodList } from '../types.js';
-import type { MediaItem, SiteInfo } from '../types.js';
+import { parseVodClasses, parseVodList, parseFilters } from '../types.js';
+import type { MediaItem, SiteInfo, CategoryFilter } from '../types.js';
 
 interface HomeCategory {
   id: string;
@@ -40,6 +40,10 @@ export function HomePage(props: HomePageProps) {
   const [categories, setCategories] = useState<HomeCategory[]>([]);
   const [activeCat, setActiveCat] = useState<string>('');
   const [catItems, setCatItems] = useState<MediaItem[]>([]);
+  // 影视分类条件筛选:站点返回 filters 才显示(对齐原版TVBox),选择存 extend 回传。
+  const [filters, setFilters] = useState<CategoryFilter[]>([]);
+  const [filterSel, setFilterSel] = useState<Record<string, string>>({});
+  const filterSelRef = useRef<Record<string, string>>({});
   const [page, setPage] = useState(1);
   const [maxPage, setMaxPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -108,9 +112,11 @@ export function HomePage(props: HomePageProps) {
       // 期间用户又切了站点/分类:放弃本次重试,避免旧结果覆盖新视图。
       if (gen !== catGenRef.current) return;
       const raw = await nativeCore
-        .categoryContentAsync(siteAtCall, tid, String(targetPage), false, '{}')
+        .categoryContentAsync(siteAtCall, tid, String(targetPage), true, JSON.stringify(filterSelRef.current))
         .catch(() => '');
       if (gen !== catGenRef.current) return;
+      // 站点返回 filters 才渲染筛选器(原版TVBox契约);当前订阅站点多为空,自动隐藏。
+      setFilters(targetPage === 1 ? parseFilters(raw) : []);
       const parsed = parseVodList(raw);
       const count = readPageCount(raw);
       if (parsed.length > 0 || attempt >= 6) {
@@ -158,7 +164,22 @@ export function HomePage(props: HomePageProps) {
     setFocused(null);
     setActiveCat(cat.id);
     setCatItems([]);
+    // 切分类:清空旧筛选(不同分类的筛选项不同)。
+    setFilterSel({});
+    filterSelRef.current = {};
     if (cat.id) loadCategory(cat.id, 1, false);
+  };
+
+  // 点筛选项:更新选中值(同组单选,再点已选可取消),并用新 extend 重新加载分类。
+  const chooseFilter = (group: CategoryFilter, value: string) => {
+    const next = { ...filterSelRef.current };
+    const current = next[group.key];
+    if (current === value) delete next[group.key];
+    else next[group.key] = value;
+    filterSelRef.current = next;
+    setFilterSel(next);
+    setCatItems([]);
+    if (activeCat) loadCategory(activeCat, 1, false);
   };
 
   const gridItems = isRecommend ? recItems : catItems;
@@ -202,6 +223,28 @@ export function HomePage(props: HomePageProps) {
             ))}
           </scroll-view>
         )
+      ) : null}
+
+      {/* 影视分类条件筛选:仅站点返回 filters 时显示(原版TVBox能力,当前订阅站点多为空) */}
+      {!isRecommend && filters.length > 0 ? (
+        <view className="filter-bar">
+          {filters.map((g) => (
+            <view className="filter-group" key={g.key}>
+              <text className="filter-group__name">{g.name}</text>
+              <scroll-view className="filter-group__values" scroll-x="true">
+                {Object.keys(g.values).map((name) => (
+                  <TvFocusable
+                    key={name}
+                    className={`filter-chip ${filterSel[g.key] === g.values[name] ? 'filter-chip--active' : ''}`}
+                    onTap={() => chooseFilter(g, g.values[name])}
+                  >
+                    <text className="filter-chip__text">{name}</text>
+                  </TvFocusable>
+                ))}
+              </scroll-view>
+            </view>
+          ))}
+        </view>
       ) : null}
 
       {isRecommend && hero ? (
