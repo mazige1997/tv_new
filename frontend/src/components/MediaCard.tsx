@@ -30,28 +30,3 @@ export function MediaCard(props: MediaCardProps) {
     </TvFocusable>
   );
 }
-
-interface MediaRowProps {
-  title: string;
-  items: MediaItem[];
-  onTap: (item: MediaItem) => void;
-  onFocus?: (item: MediaItem) => void;
-}
-
-export function MediaRow(props: MediaRowProps) {
-  return (
-    <view className="media-row">
-      <text className="section-title">{props.title}</text>
-      <view className="media-row__list">
-        {props.items.map((item) => (
-          <MediaCard
-            key={item.id}
-            item={item}
-            onTap={props.onTap}
-            onFocus={props.onFocus}
-          />
-        ))}
-      </view>
-    </view>
-  );
-}

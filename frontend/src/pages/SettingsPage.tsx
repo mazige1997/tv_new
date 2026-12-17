@@ -5,7 +5,6 @@ import { nativeCore } from '../bridge/nativeCore.js';
 import { DEFAULT_LIVE_URL } from '../types.js';
 import type { AppConfig, MediaItem, SiteInfo } from '../types.js';
 
-type Theme = NonNullable<AppConfig['theme']>;
 type HomeRec = NonNullable<AppConfig['homeRec']>;
 type Sheet =
   | 'api'
@@ -13,7 +12,6 @@ type Sheet =
   | 'site'
   | 'live'
   | 'player'
-  | 'theme'
   | 'homeRec'
   | 'scale'
   | 'refresh'
@@ -51,6 +49,8 @@ interface SettingsPageProps {
   favoritesCount?: number;
   /** 最近观看条目,用于"继续观看"横滑卡片。 */
   historyItems?: MediaItem[];
+  /** 设置页清空历史后通知 App 同步 historyItems。 */
+  onHistoryCleared?: () => void;
   /** 打开收藏/历史子页(由 App 统一导航)。 */
   onOpenSub?: (key: 'favorites' | 'history') => void;
   /** 打开影片详情(继续观看卡片点击)。 */
@@ -109,24 +109,8 @@ function SettingRow(props: SettingRowProps) {
   );
 }
 
-/** Unicode 字形视觉尺寸差异极大(✕满格 / ≋矮 / ◷小),统一 font-size 会参差不齐。
- *  按字形把 glyph 分到大/中/小三档,配 CSS 各档字号 + 统一基线,让图标在圆里视觉等大。 */
-const GLYPH_SIZE: Record<string, 'lg' | 'md' | 'sm'> = {
-  // 满格/大字:接近 em 方框,需缩小
-  '✕': 'lg', '✤': 'lg', '≣': 'lg', '▤': 'lg', '▦': 'lg', '▣': 'lg', '⊞': 'lg',
-  '⛶': 'lg', '◫': 'lg', '▭': 'lg',
-  // 中等:箭头/方块类
-  '⇄': 'md', '⇥': 'md', '⇤': 'md', '⟳': 'md', '◈': 'md', '◷': 'md', '⚙': 'md',
-  '▶': 'md', '⊕': 'md', '↥': 'md', '⇩': 'md',
-  // 偏小/矮:细线符号,需放大
-  '≋': 'sm', '⌕': 'sm', 'ⓘ': 'sm', '◎': 'sm',
-};
-
-/** 设置列表行:主流视频App范式(左名称 + 右当前值 + 箭头)。
- *  glyph/color 入参保留兼容调用点但不渲染。 */
+/** 设置列表行:主流视频App范式(左名称 + 右当前值 + 箭头)。 */
 function SettingGridCell(props: {
-  glyph: string;
-  color: string;
   label: string;
   value?: string;
   onTap: () => void;
@@ -190,6 +174,11 @@ export function SettingsPage(props: SettingsPageProps) {
   const [importDraft, setImportDraft] = useState('');
   const [danmuApiDraft, setDanmuApiDraft] = useState(props.config.danmuApi ?? '');
   const [epgDraft, setEpgDraft] = useState(props.config.epgUrl ?? '');
+  // 静态 DoH 列表/版本号只取一次,避免每次渲染跨桥。
+  const [dohProviders] = useState(() => nativeCore.getDohProviders());
+  const [appVersion] = useState(() => nativeCore.getAppVersion() || '0.1.0-lynx');
+  // 历史条数用 App 传入的 historyItems,不在 render 里调 getHistory()(审查P2-13)。
+  const historyCount = (props.historyItems ?? []).length;
 
   // 原生/遥控接口改了 homeSite 时同步草稿，避免下一次保存把旧站源写回去。
   // 远程配置变更全量同步 draft:仅同步 homeSite 会让其他字段(播放器/主题等)
@@ -256,7 +245,6 @@ export function SettingsPage(props: SettingsPageProps) {
   const renderLabel = RENDER_OPTIONS.find((o) => o.value === (draft.renderType ?? 0))?.label ?? 'TextureView';
   // -1/未设置为默认壁纸(方案0),与 App.tsx 的 wallpaperClass 计算一致。
   const wallpaperLabel = (draft.wallpaper ?? 0) < 0 ? '默认' : `方案${draft.wallpaper! % 6}`;
-  const dohProviders = nativeCore.getDohProviders();
   const dohLabel = dohProviders.find((p) => p.url === (draft.dohUrl ?? ''))?.name
     ?? (draft.dohUrl ? '自定义' : '系统DNS');
 
@@ -633,7 +621,7 @@ export function SettingsPage(props: SettingsPageProps) {
       {sheet === 'about' ? (
         <view className="settings-sheet">
           <text className="settings-sheet__title">关于 New TV</text>
-          <text className="settings-sheet__text">{`版本 ${nativeCore.getAppVersion() || '0.1.0-lynx'}`}</text>
+          <text className="settings-sheet__text">{`版本 ${appVersion}`}</text>
           <text className="settings-sheet__text">UI: ReactLynx / 核心: Rust / 播放器: DKPlayer</text>
           <SettingRow label="未迁移功能清单" value="查看" onTap={() => setSheet('unmigrated')} />
           <SettingRow label="检查更新" value="GitHub Releases" onTap={() => nativeCore.openExternalUrl('https://github.com/mazige1997/tv_new/releases')} />
@@ -764,39 +752,39 @@ export function SettingsPage(props: SettingsPageProps) {
       <view className="settings-grids">
       <text className="settings-group-title">配置</text>
       <view className="setting-list">
-        <SettingGridCell glyph="◷" color="history" label="配置历史"
+        <SettingGridCell label="配置历史"
           value={`${(draft.apiHistory ?? []).length} 条`} onTap={() => setSheet('history')} />
-        <SettingGridCell glyph="≋" color="live" label="直播源"
+        <SettingGridCell label="直播源"
           value={draft.liveUrl ? '已设置' : '默认'} onTap={() => setSheet('live')} />
       </view>
 
       <text className="settings-group-title">播放</text>
       <view className="setting-list">
-        <SettingGridCell glyph="✕" color="ad" label="去广告"
+        <SettingGridCell label="去广告"
           value={draft.purify === true ? '开启' : '关闭'} onTap={() => patch('purify', draft.purify !== true)} />
-        <SettingGridCell glyph="⇄" color="line" label="自动换线"
+        <SettingGridCell label="自动换线"
           value={draft.autoSwitch !== false ? '开启' : '关闭'} onTap={() => persist({ ...draft, autoSwitch: draft.autoSwitch === false })} />
-        <SettingGridCell glyph="▣" color="screen" label="屏显"
+        <SettingGridCell label="屏显"
           value={draft.screenDisplay === true ? '开启' : '关闭'} onTap={() => patch('screenDisplay', draft.screenDisplay !== true)} />
-        <SettingGridCell glyph="⇥" color="intro" label="片头跳过"
+        <SettingGridCell label="片头跳过"
           value={draft.introSkip ? `${draft.introSkip}s` : '关闭'} onTap={() => setSheet('introSkip')} />
-        <SettingGridCell glyph="⇤" color="outro" label="片尾跳过"
+        <SettingGridCell label="片尾跳过"
           value={draft.outroSkip ? `${draft.outroSkip}s` : '关闭'} onTap={() => setSheet('outroSkip')} />
       </view>
 
       <text className="settings-group-title">界面与弹幕</text>
       <view className="setting-list">
-        <SettingGridCell glyph="◈" color="theme" label="首页推荐"
+        <SettingGridCell label="首页推荐"
           value={homeRecLabel} onTap={() => setSheet('homeRec')} />
-        <SettingGridCell glyph="▦" color="grid" label="首页多行"
+        <SettingGridCell label="首页多行"
           value={draft.homeMultiRow === true ? '开启' : '关闭'} onTap={() => patch('homeMultiRow', draft.homeMultiRow !== true)} />
-        <SettingGridCell glyph="✤" color="danmu" label="弹幕开关"
+        <SettingGridCell label="弹幕开关"
           value={draft.danmuOpen === true ? '开启' : '关闭'} onTap={() => patch('danmuOpen', draft.danmuOpen !== true)} />
       </view>
 
       <text className="settings-group-title">更多</text>
       <view className="setting-list">
-        <SettingGridCell glyph="⚙" color="api" label="进阶设置"
+        <SettingGridCell label="进阶设置"
           value={advanced ? '收起' : '展开'} onTap={() => setAdvanced(!advanced)} />
       </view>
 
@@ -805,75 +793,76 @@ export function SettingsPage(props: SettingsPageProps) {
         <view className="settings-advanced">
           <text className="settings-group-title">配置进阶</text>
           <view className="setting-list">
-            <SettingGridCell glyph="⚙" color="api" label="调试模式"
+            <SettingGridCell label="调试模式"
               value={draft.debug ? '已打开' : '已关闭'} onTap={() => patch('debug', !draft.debug)} />
-            <SettingGridCell glyph="⟳" color="refresh" label="配置刷新"
+            <SettingGridCell label="配置刷新"
               value={refreshLabel} onTap={() => setSheet('refresh')} />
             {draft.configRefreshMode === 2 ? (
-              <SettingGridCell glyph="◷" color="history" label="刷新间隔"
+              <SettingGridCell label="刷新间隔"
                 value={`${draft.configRefreshHours ?? 12} 小时`} onTap={() => setSheet('refreshHours')} />
             ) : null}
-            <SettingGridCell glyph="▶" color="live" label="进入直播"
+            <SettingGridCell label="进入直播"
               value={draft.defaultLive === true ? '开启' : '关闭'} onTap={() => patch('defaultLive', draft.defaultLive !== true)} />
-            <SettingGridCell glyph="≣" color="line" label="线路选择"
+            <SettingGridCell label="线路选择"
               value={`${(draft.apiHistory ?? []).length} 条`} onTap={() => setSheet('lineSelect')} />
           </view>
 
           <text className="settings-group-title">播放进阶</text>
           <view className="setting-list">
-            <SettingGridCell glyph="⛶" color="screen" label="画面缩放"
+            <SettingGridCell label="画面缩放"
               value={scaleLabel} onTap={() => setSheet('scale')} />
-            <SettingGridCell glyph="▣" color="ijk" label="IJK解码"
+            <SettingGridCell label="IJK解码"
               value={ijkCodecLabel} onTap={() => setSheet('ijkCodec')} />
-            <SettingGridCell glyph="◫" color="render" label="渲染方式"
+            <SettingGridCell label="渲染方式"
               value={renderLabel} onTap={() => setSheet('renderType')} />
-            <SettingGridCell glyph="◎" color="dns" label="安全DNS"
+            <SettingGridCell label="安全DNS"
               value={dohLabel} onTap={() => setSheet('doh')} />
-            <SettingGridCell glyph="▭" color="subtitle" label="内置字幕"
+            <SettingGridCell label="内置字幕"
               value={draft.subtitle !== false ? '开启' : '关闭'} onTap={() => patch('subtitle', draft.subtitle === false)} />
           </view>
 
           <text className="settings-group-title">界面与搜索</text>
           <view className="setting-list">
-            <SettingGridCell glyph="▤" color="screen" label="搜索展示"
+            <SettingGridCell label="搜索展示"
               value={draft.searchThumb ? '缩略图' : '文字'} onTap={() => setSheet('searchView')} />
-            <SettingGridCell glyph="⊕" color="api" label="聚合搜索"
+            <SettingGridCell label="聚合搜索"
               value={draft.fastSearch !== false ? '开启' : '关闭'} onTap={() => persist({ ...draft, fastSearch: draft.fastSearch === false })} />
-            <SettingGridCell glyph="⊞" color="grid" label="历史合并"
+            <SettingGridCell label="历史合并"
               value={draft.historyMerge === true ? '开启' : '关闭'} onTap={() => patch('historyMerge', draft.historyMerge !== true)} />
-            <SettingGridCell glyph="◷" color="history" label="历史记录"
+            <SettingGridCell label="历史记录"
               value={historyNumLabel} onTap={() => setSheet('historyNum')} />
-            <SettingGridCell glyph="✤" color="danmu" label="弹幕地址"
+            <SettingGridCell label="弹幕地址"
               value={draft.danmuApi ? '自定义' : '内置'} onTap={() => setSheet('danmuApi')} />
-            <SettingGridCell glyph="◈" color="danmu" label="弹幕外观"
+            <SettingGridCell label="弹幕外观"
               value={`${draft.danmuSize ?? 100}%`} onTap={() => setSheet('danmuView')} />
           </view>
 
           <text className="settings-group-title">缓存与工具</text>
           <view className="setting-list">
-            <SettingGridCell glyph="⇩" color="backup" label="边下边播"
+            <SettingGridCell label="边下边播"
               value={draft.edgeCache === true ? '开启' : '关闭'} onTap={() => patch('edgeCache', draft.edgeCache !== true)} />
-            <SettingGridCell glyph="▤" color="log" label="日志落盘"
+            <SettingGridCell label="日志落盘"
               value={draft.logDisk !== false ? '开启' : '关闭'} onTap={() => {
                 const next = draft.logDisk === false;
                 nativeCore.setLogDisk(next);
                 patch('logDisk', next);
               }} />
-            <SettingGridCell glyph="✕" color="ad" label="清空缓存"
+            <SettingGridCell label="清空缓存"
               value="缓存" onTap={() => {
                 nativeCore.clearAppCache();
                 nativeCore.showToast('缓存已清空');
               }} />
-            <SettingGridCell glyph="✕" color="ad" label="清空历史"
-              value={`${nativeCore.getHistory().length} 条`} onTap={() => {
+            <SettingGridCell label="清空历史"
+              value={`${historyCount} 条`} onTap={() => {
                 nativeCore.clearHistory();
+                props.onHistoryCleared?.();
                 nativeCore.showToast('观看历史已清空');
               }} />
-            <SettingGridCell glyph="⌕" color="epg" label="视频嗅探"
+            <SettingGridCell label="视频嗅探"
               value="网页" onTap={() => nativeCore.openSniffer('')} />
-            <SettingGridCell glyph="↥" color="backup" label="检查更新"
+            <SettingGridCell label="检查更新"
               value="Releases" onTap={() => nativeCore.openExternalUrl('https://github.com/mazige1997/tv_new/releases')} />
-            <SettingGridCell glyph="ⓘ" color="about" label="功能状态"
+            <SettingGridCell label="功能状态"
               value="查看" onTap={() => setSheet('unmigrated')} />
           </view>
 

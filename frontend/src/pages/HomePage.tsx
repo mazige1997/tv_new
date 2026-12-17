@@ -82,6 +82,14 @@ export function HomePage(props: HomePageProps) {
     setFocused(null);
     setPage(1);
     setMaxPage(1);
+    // 旧站点筛选条件/展开态/换一换偏移/loading 必须一并复位:
+    // 否则新站点会沿用旧筛选 extend(返回空)或 loading 卡在 true。
+    setFilters([]);
+    setFilterSel({});
+    filterSelRef.current = {};
+    setFilterOpen(false);
+    setRecOffset(0);
+    setLoading(false);
   }, [props.currentSite]);
 
   // homeRaw 变化:只更新分类 tab 列表,不动选中状态。
@@ -163,17 +171,21 @@ export function HomePage(props: HomePageProps) {
     ) {
       const genAtStart = catGenRef.current;
       prefetchedRef.current = `${props.currentSite}:${categories[0]?.id}`;
+      let cancelled = false;
       const timer = setTimeout(async () => {
-        // 期间切了站点/分类:旧站点的推荐数据不得写入新视图。
+        // 期间切了站点/分类/卸载:旧站点的推荐数据不得写入新视图。
         if (genAtStart !== catGenRef.current) return;
         const raw = await nativeCore
           .categoryContentAsync(props.currentSite, categories[0].id, '1', false, '{}')
           .catch(() => '');
-        if (genAtStart !== catGenRef.current) return;
+        if (cancelled || genAtStart !== catGenRef.current) return;
         const parsed = parseVodList(raw);
         if (parsed.length > 0) setCatItems(parsed);
       }, 300);
-      return () => clearTimeout(timer);
+      return () => {
+        cancelled = true;
+        clearTimeout(timer);
+      };
     }
     return undefined;
   }, [categories, props.items.length, props.currentSite, catItems.length]);

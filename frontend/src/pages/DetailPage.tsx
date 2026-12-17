@@ -79,7 +79,8 @@ export function DetailPage(props: DetailPageProps) {
       setLineIndex(0);
       setReversed(false);
       setShowEpisodes(true);
-      setFavorite(nativeCore.isFavorite(shown.id));
+      // 用当前条目 id(不是上一部 detail.item.id),换片时收藏状态才正确(审查P2-11)。
+      setFavorite(nativeCore.isFavorite(item.id));
       setSourceKey(siteKey);
       setHint('');
     };
@@ -154,7 +155,7 @@ export function DetailPage(props: DetailPageProps) {
   // 播放一集:playerContent -> 小窗切集+hideForExpand保留状态 -> openPlayer 全屏。
   // 全屏返回后 onResume 的 restoreForReturn 续播刚看那集(用户决策 FR-5.4)。
   const playEpisode = async (epUrl: string, epName: string) => {
-    const gen = guard.begin(); // 竞态守卫:换源/离开后旧解析不得打开播放器(代码审查P1-6)
+    const gen = guard.begin(); // 竞态守卫:换源/离开/连点两集,旧解析不得打开播放器
     let url = epUrl;
     let headers = '';
     let parse = '0';
@@ -165,8 +166,8 @@ export function DetailPage(props: DetailPageProps) {
       const raw = await nativeCore
         .playerContentAsync(sourceKey, playFlag, epUrl, vipFlags)
         .catch(() => '');
-      setHint('');
       if (!guard.isValid(gen)) return;
+      setHint('');
       const result = parseJson<PlayerResult>(raw, {});
       const parsedUrl = result.playUrl || result.url || '';
       if (parsedUrl) url = parsedUrl;
@@ -207,6 +208,9 @@ export function DetailPage(props: DetailPageProps) {
   // 换源代际:快速重复点"换源"或在搜索未完成时切换,旧一轮的迟到结果
   // 会覆盖新一轮候选列表。每次 openSources 递增,回调先校验,过期即弃。
   const sourceSeqRef = useRef(0);
+  // 卸载作废换源在途请求,避免离开详情后仍 setState/弹面板。
+  useEffect(() => () => { sourceSeqRef.current += 1; }, []);
+
   const openSources = () => {
     const candidates = props.sites.filter(
       (s) => s.key !== sourceKey && s.searchable !== 0 && s.changeable !== 0
@@ -221,18 +225,27 @@ export function DetailPage(props: DetailPageProps) {
     setSourceSites(candidates.map((s) => s.name));
     setHint('正在搜索其他片源…');
     const merged: MediaItem[] = [];
-    const searches = candidates.map(async (s) => {
-      const raw = await nativeCore
-        .searchContentAsync(s.key, shown.title, false, '1')
-        .catch(() => '');
-      if (seq !== sourceSeqRef.current) return;
-      for (const found of parseVodDetailList(raw)) {
-        if (isSameTitle(found.title, shown.title)) {
-          merged.push({ ...found, siteKey: s.key, siteName: s.name });
+    // 并发池限流:可换源站可能有几十个,全量并发会挤爆原生线程池/阻塞 JS 回调;
+    // 限制同时 4 个请求(与 SearchPage 的并发池同一模式)。
+    const MAX_CONCURRENT = 4;
+    let cursor = 0;
+    const worker = async (): Promise<void> => {
+      while (seq === sourceSeqRef.current && cursor < candidates.length) {
+        const s = candidates[cursor++];
+        const raw = await nativeCore
+          .searchContentAsync(s.key, shown.title, false, '1')
+          .catch(() => '');
+        if (seq !== sourceSeqRef.current) return;
+        for (const found of parseVodDetailList(raw)) {
+          if (isSameTitle(found.title, shown.title)) {
+            merged.push({ ...found, siteKey: s.key, siteName: s.name });
+          }
         }
       }
-    });
-    Promise.all(searches).then(() => {
+    };
+    Promise.all(
+      Array.from({ length: Math.min(MAX_CONCURRENT, candidates.length) }, () => worker())
+    ).then(() => {
       if (seq !== sourceSeqRef.current) return;
       setSourceCandidates(merged);
       setSourceOpen(true);

@@ -6,7 +6,7 @@ import { nativeCore } from './bridge/nativeCore.js';
 import { handleDpadKey, setActiveScope, type DpadDir } from './focus/remoteFocus.js';
 import { useAsyncGuard } from './hooks/useAsyncGuard.js';
 import { MediaCard } from './components/MediaCard.js';
-import { TvFocusable } from './components/TvFocusable.js';
+import { FocusScopeContext, TvFocusable } from './components/TvFocusable.js';
 import { DetailPage } from './pages/DetailPage.js';
 import { HistoryPage } from './pages/HistoryPage.js';
 import { HomePage } from './pages/HomePage.js';
@@ -58,6 +58,9 @@ function resolveSiteKey(cfg: AppConfig, sites: SiteInfo[], preferred?: string): 
 
 export function App() {
   const [tab, setTab] = useState<Tab>('home');
+  // 保活页懒挂载:首次进入才挂载,之后保持挂载保活。启动时只建首页,
+  // 避免 6 个页面(设置页 890 行)首帧全量建树阻塞布局线程。
+  const [visited, setVisited] = useState<Record<string, boolean>>({ home: true });
   // 子页返回目标:进入 search/history/favorites 前所在的主 Tab。
   const [backTab, setBackTab] = useState<MainTab>('home');
   const [detail, setDetail] = useState<MediaItem | null>(null);
@@ -135,10 +138,20 @@ export function App() {
   // 避免 v1 的"焦点落到隐藏页"缺陷(设计文档 §3.3)。scope 命名与页面一一对应。
   const activeScope = detail ? 'detail' : tab;
   useEffect(() => { setActiveScope(activeScope); }, [activeScope]);
+  useEffect(() => {
+    setVisited((prev) => (prev[tab] ? prev : { ...prev, [tab]: true }));
+  }, [tab]);
 
   // 卸载清理 repaint 防抖 timer(代码审查P1-10)。
-  useEffect(() => () => { if (repaintTimerRef.current) clearTimeout(repaintTimerRef.current); }, []);
+  useEffect(() => () => {
+    if (repaintTimerRef.current) {
+      clearTimeout(repaintTimerRef.current);
+      repaintTimerRef.current = null;
+    }
+  }, []);
 
+  // 应用配置远程变更:apiUrl/homeSite 重载站点,代际守卫丢弃旧一轮迟到结果。
+  const configReloadSeqRef = useRef(0);
   useLynxGlobalEventListener('remoteConfigChanged', (key: string, value: string) => {
     if (!key) return;
     const next = nativeCore.getConfig();
@@ -146,12 +159,15 @@ export function App() {
     // apiUrl/homeSite 远程变更都要重新解析当前站点。
     // 这里走 Lynx 全局事件，和原生 /action 遥控接口共用一条配置刷新链路。
     if (key === 'apiUrl' || key === 'homeSite') {
+      const seq = ++configReloadSeqRef.current;
       const reload = async () => {
         let loaded = nativeCore.getSites();
         if (next.apiUrl && (key === 'apiUrl' || loaded.length === 0)) {
           await nativeCore.loadSitesAsync(next.apiUrl, null).catch(() => 0);
+          if (seq !== configReloadSeqRef.current) return;
           loaded = nativeCore.getSites();
         }
+        if (seq !== configReloadSeqRef.current) return;
         setSites(loaded);
         const siteKey = resolveSiteKey(next, loaded, currentSite);
         setCurrentSite(siteKey);
@@ -177,7 +193,9 @@ export function App() {
     setHomeRawSite('');
     setItems([]);
     if (cfg.homeRec === 'history') {
-      setItems(nativeCore.getHistory()); setHistoryItems(nativeCore.getHistory());
+      const hist = nativeCore.getHistory();
+      setItems(hist);
+      setHistoryItems(hist);
       return;
     }
     if (!siteKey) return;
@@ -263,9 +281,11 @@ export function App() {
       return;
     }
     // 订阅地址变化:异步重载(下载配置+装载爬虫),期间 UI 立即响应不冻结。
+    const seq = ++configReloadSeqRef.current;
     const reload = async () => {
       if (!next.apiUrl) return;
       await nativeCore.loadSitesAsync(next.apiUrl, null).catch(() => 0);
+      if (seq !== configReloadSeqRef.current) return;
       const loaded = nativeCore.getSites();
       setSites(loaded);
       // 关键:保持用户当前站点。只有配置地址变化(站点列表重建)或当前站点已不在新列表
@@ -300,10 +320,9 @@ export function App() {
     setDetail(null);
     setTab(key);
     nudgeRepaint();
-    if (key === 'home' && config.homeRec === 'history') setItems(nativeCore.getHistory()); setHistoryItems(nativeCore.getHistory());
-    if (key === 'share') {
-      // 分享页内的推送/传输状态由各自组件 mount 时刷新,这里无需动作。
-    }
+    const hist = nativeCore.getHistory();
+    setHistoryItems(hist);
+    if (key === 'home' && config.homeRec === 'history') setItems(hist);
   };
 
   // 打开子页(搜索/历史/收藏):记录来源主 Tab,供返回条返回。
@@ -313,7 +332,7 @@ export function App() {
     setTab(key);
     nudgeRepaint();
     if (key === 'favorites') setFavorites(nativeCore.getFavorites());
-    if (key === 'history') setItems(nativeCore.getHistory()); setHistoryItems(nativeCore.getHistory());
+    if (key === 'history') setHistoryItems(nativeCore.getHistory());
   };
 
   // 子页返回:回到进入前的主 Tab。
@@ -362,10 +381,20 @@ export function App() {
   const nudgeRepaint = () => {
     const el = contentRef.current;
     if (!el?.invoke) return;
+    // 连续导航先清上一次未执行的回弹,避免 60ms timer 叠加。
+    if (repaintTimerRef.current) {
+      clearTimeout(repaintTimerRef.current);
+      repaintTimerRef.current = null;
+    }
     try {
       el.invoke({ method: 'scrollBy', params: { offset: 1 } });
       repaintTimerRef.current = setTimeout(() => {
-        el.invoke({ method: 'scrollBy', params: { offset: -1 } });
+        repaintTimerRef.current = null;
+        try {
+          el.invoke({ method: 'scrollBy', params: { offset: -1 } });
+        } catch {
+          // scrollBy 不可用时静默:page-slot 不透明背景仍可覆盖大部分残影。
+        }
       }, 60);
     } catch {
       // scrollBy 不可用时静默:page-slot 不透明背景仍可覆盖大部分残影。
@@ -374,9 +403,11 @@ export function App() {
 
   return (
     <page className={`app-root form-${profile.form} ${screenClass} ${sizeClass} ${inputClass} ${colsClass} theme-light ${wallpaperClass}`}>
+      <FocusScopeContext.Provider value={activeScope}>
       <view className="shell">
         <scroll-view className={`content ${detail ? 'content--detail' : ''}`} scroll-y="true" ref={contentRef}>
-          {/* 子页顶部返回条:搜索/历史/收藏由主 Tab 进入,左上角返回回主 Tab。 */}
+          {/* 子页顶部返回条:搜索/历史/收藏由主 Tab 进入,左上角返回回主 Tab。
+              外层 Provider = activeScope,故返回条/底部导航参与当前页的遥控焦点导航。 */}
           {!detail && !isMainTab(tab) ? (
             <view className="sub-header">
               <TvFocusable className="sub-header__back" onTap={goBack}>
@@ -386,101 +417,132 @@ export function App() {
             </view>
           ) : null}
 
-          {/* 页面保活:所有 tab 页常驻挂载,非活动页 display:none(Lynx 源码
-              DisplayType::kNone 原生支持,display:none 节点不参与布局与焦点)。
-              此前用条件渲染,切走即销毁组件,切回来重新拉数据+重建整棵树,
-              是"切个页签像卡了一下"的主要来源;保活后切页零重载、滚动位置保留。 */}
-          <view className={`page-slot${!detail && tab === 'home' ? '' : ' page-slot--hidden'}`}>
-            <HomePage
-              items={items}
-              sites={sites}
-              currentSite={currentSite}
-              homeRaw={homeRaw}
-              homeRawSite={homeRawSite}
-              multiRow={config.homeMultiRow === true}
-              isTv={profile.form === 'tv'}
-              // 统一走 switchSite:落盘 homeSite + setConfig + applyHome。
-              // 此前这里内联了一个不落盘的轻量版本,首页切站点重启即丢。
-              onSwitchSite={switchSite}
-              onOpenDetail={openDetail}
-              onNavigate={(t) => (t === 'search' ? openSub('search') : goMain(t))}
-            />
-          </view>
-          <view className={`page-slot${!detail && tab === 'live' ? '' : ' page-slot--hidden'}`}>
-            <LivePage
-              sourceUrl={config.liveUrl || DEFAULT_LIVE_URL}
-              epgUrl={config.epgUrl || ''}
-              active={!detail && tab === 'live'}
-              lastChannel={config.liveLastChannel}
-            />
-          </view>
-          {/* 分享页:推送 + 传输合并为一个主 Tab,内部用分段切换。 */}
-          <view className={`page-slot${!detail && tab === 'share' ? '' : ' page-slot--hidden'}`}>
-            <SharePage active={!detail && tab === 'share'} />
-          </view>
-          <view className={`page-slot${!detail && tab === 'search' ? '' : ' page-slot--hidden'}`}>
-            <SearchPage
-              sites={sites}
-              currentSite={currentSite}
-              fastSearch={config.fastSearch !== false}
-              searchThumb={config.searchThumb ?? true}
-              externalQuery={remoteQuery}
-              externalQuerySeq={remoteQuerySeq}
-              active={!detail && tab === 'search'}
-              onSwitchSite={switchSite}
-              onOpenDetail={openDetail}
-            />
-          </view>
-          <view className={`page-slot${!detail && tab === 'history' ? '' : ' page-slot--hidden'}`}>
-            <HistoryPage active={!detail && tab === 'history'} onOpenDetail={openDetail} />
-          </view>
-          <view className={`page-slot${!detail && tab === 'favorites' ? '' : ' page-slot--hidden'}`}>
-            <view className="page favorites-page">
-              <view className="transfer-head">
-                <text className="detail-section-title">共 {favorites.length} 部</text>
-                {favorites.length > 0 ? (
-                  <TvFocusable className="pill" onTap={() => {
-                    nativeCore.clearFavorites();
-                    setFavorites([]);
-                  }}>
-                    <text className="pill__text">清空收藏</text>
-                  </TvFocusable>
-                ) : null}
-              </view>
-              <view className="search-results">
-                {favorites.map((item) => (
-                  <MediaCard key={`${item.siteKey}:${item.id}`} item={item} badge={item.siteName} onTap={openDetail} />
-                ))}
-              </view>
-              {favorites.length === 0 ? <text className="empty-hint">暂无收藏,在详情页点"加入收藏"</text> : null}
+          {/* 页面保活 + 懒挂载:首次进入才挂载,之后 display:none 保活(Lynx 原生支持)。
+              启动只建首页,避免全部 tab 首帧同时建树;真正隐藏页的控件用各自
+              FocusScope 隔离,不参与当前页遥控导航。 */}
+          {visited.home ? (
+            <view className={`page-slot${!detail && tab === 'home' ? '' : ' page-slot--hidden'}`}>
+              <FocusScopeContext.Provider value="home">
+                <HomePage
+                  items={items}
+                  sites={sites}
+                  currentSite={currentSite}
+                  homeRaw={homeRaw}
+                  homeRawSite={homeRawSite}
+                  multiRow={config.homeMultiRow === true}
+                  isTv={profile.form === 'tv'}
+                  // 统一走 switchSite:落盘 homeSite + setConfig + applyHome。
+                  // 此前这里内联了一个不落盘的轻量版本,首页切站点重启即丢。
+                  onSwitchSite={switchSite}
+                  onOpenDetail={openDetail}
+                  onNavigate={(t) => (t === 'search' ? openSub('search') : goMain(t))}
+                />
+              </FocusScopeContext.Provider>
             </view>
-          </view>
-          <view className={`page-slot${!detail && tab === 'settings' ? '' : ' page-slot--hidden'}`}>
-            <SettingsPage
-              config={config}
-              sites={sites}
-              currentSite={currentSite}
-              onSwitchSite={switchSite}
-              onSaved={onConfigSaved}
-              active={!detail && tab === 'settings'}
-              favoritesCount={favorites.length}
-              historyItems={historyItems}
-              onOpenSub={openSub}
-              onOpenDetail={openDetail}
-            />
-          </view>
+          ) : null}
+          {visited.live ? (
+            <view className={`page-slot${!detail && tab === 'live' ? '' : ' page-slot--hidden'}`}>
+              <FocusScopeContext.Provider value="live">
+                <LivePage
+                  sourceUrl={config.liveUrl || DEFAULT_LIVE_URL}
+                  epgUrl={config.epgUrl || ''}
+                  active={!detail && tab === 'live'}
+                  lastChannel={config.liveLastChannel}
+                />
+              </FocusScopeContext.Provider>
+            </view>
+          ) : null}
+          {/* 分享页:推送 + 传输合并为一个主 Tab,内部用分段切换。 */}
+          {visited.share ? (
+            <view className={`page-slot${!detail && tab === 'share' ? '' : ' page-slot--hidden'}`}>
+              <FocusScopeContext.Provider value="share">
+                <SharePage active={!detail && tab === 'share'} />
+              </FocusScopeContext.Provider>
+            </view>
+          ) : null}
+          {visited.search ? (
+            <view className={`page-slot${!detail && tab === 'search' ? '' : ' page-slot--hidden'}`}>
+              <FocusScopeContext.Provider value="search">
+                <SearchPage
+                  sites={sites}
+                  currentSite={currentSite}
+                  fastSearch={config.fastSearch !== false}
+                  searchThumb={config.searchThumb ?? true}
+                  externalQuery={remoteQuery}
+                  externalQuerySeq={remoteQuerySeq}
+                  active={!detail && tab === 'search'}
+                  onSwitchSite={switchSite}
+                  onOpenDetail={openDetail}
+                />
+              </FocusScopeContext.Provider>
+            </view>
+          ) : null}
+          {visited.history ? (
+            <view className={`page-slot${!detail && tab === 'history' ? '' : ' page-slot--hidden'}`}>
+              <FocusScopeContext.Provider value="history">
+                <HistoryPage active={!detail && tab === 'history'} onOpenDetail={openDetail} />
+              </FocusScopeContext.Provider>
+            </view>
+          ) : null}
+          {visited.favorites ? (
+            <view className={`page-slot${!detail && tab === 'favorites' ? '' : ' page-slot--hidden'}`}>
+              <FocusScopeContext.Provider value="favorites">
+                <view className="page favorites-page">
+                  <view className="transfer-head">
+                    <text className="detail-section-title">共 {favorites.length} 部</text>
+                    {favorites.length > 0 ? (
+                      <TvFocusable className="pill" onTap={() => {
+                        nativeCore.clearFavorites();
+                        setFavorites([]);
+                      }}>
+                        <text className="pill__text">清空收藏</text>
+                      </TvFocusable>
+                    ) : null}
+                  </view>
+                  <view className="search-results">
+                    {favorites.map((item) => (
+                      <MediaCard key={`${item.siteKey}:${item.id}`} item={item} badge={item.siteName} onTap={openDetail} />
+                    ))}
+                  </view>
+                  {favorites.length === 0 ? <text className="empty-hint">暂无收藏,在详情页点"加入收藏"</text> : null}
+                </view>
+              </FocusScopeContext.Provider>
+            </view>
+          ) : null}
+          {visited.settings ? (
+            <view className={`page-slot${!detail && tab === 'settings' ? '' : ' page-slot--hidden'}`}>
+              <FocusScopeContext.Provider value="settings">
+                <SettingsPage
+                  config={config}
+                  sites={sites}
+                  currentSite={currentSite}
+                  onSwitchSite={switchSite}
+                  onSaved={onConfigSaved}
+                  active={!detail && tab === 'settings'}
+                  favoritesCount={favorites.length}
+                  historyItems={historyItems}
+                  onHistoryCleared={() => setHistoryItems([])}
+                  onOpenSub={openSub}
+                  onOpenDetail={openDetail}
+                />
+              </FocusScopeContext.Provider>
+            </view>
+          ) : null}
           {detail ? (
-            <DetailPage
-              item={detail}
-              siteKey={detail.siteKey ?? currentSite}
-              sites={sites}
-              detailRaw={detailRaw}
-              widthDp={profile.widthDp}
-              onBack={() => {
-                setDetail(null);
-                nudgeRepaint();
-              }}
-            />
+            <FocusScopeContext.Provider value="detail">
+              <DetailPage
+                key={`${detail.siteKey ?? currentSite}:${detail.id}`}
+                item={detail}
+                siteKey={detail.siteKey ?? currentSite}
+                sites={sites}
+                detailRaw={detailRaw}
+                widthDp={profile.widthDp}
+                onBack={() => {
+                  setDetail(null);
+                  nudgeRepaint();
+                }}
+              />
+            </FocusScopeContext.Provider>
           ) : null}
         </scroll-view>
 
@@ -497,6 +559,7 @@ export function App() {
           ))}
         </view>
       </view>
+      </FocusScopeContext.Provider>
     </page>
   );
 }

@@ -40,6 +40,9 @@ export function SearchPage(props: SearchPageProps) {
   // 搜索源模式:null=沿用 props.fastSearch 默认;'__all__'=快速搜索(聚合全部站点);
   // 其它=指定单站。让"快速搜索"成为搜索页内可见可切的一等功能(对齐旧 FastSearchActivity)。
   const [sourceMode, setSourceMode] = useState<string | null>(null);
+  // 输入框打字只更新 ref,不触发整页 setState(搜索页词云/榜单节点多,
+  // 每输入一个字符重渲染整页会明显卡顿);确认/点搜索时再取当前值。
+  const keywordRef = useRef('');
 
   // 三态:null=不指定(跟随 App 的 currentSite/fastSearch 默认配置);
   // '__all__'=显式指定"全部站点"聚合搜索;其它 key=显式指定单站。
@@ -88,6 +91,7 @@ export function SearchPage(props: SearchPageProps) {
     const w = word.trim();
     if (!w) return;
     const seq = ++searchSeqRef.current;
+    keywordRef.current = w;
     setKeyword(w);
     nativeCore.addSearchWord(w);
     setHistory(nativeCore.getSearchWords());
@@ -178,10 +182,10 @@ export function SearchPage(props: SearchPageProps) {
         placeholder="输入片名、演员搜索"
         placeholder-color="#8B95A5"
         default-value={keyword}
-        bindinput={(e: any) => setKeyword(e.detail?.value ?? '')}
-        bindconfirm={() => searchWord(keyword)}
+        bindinput={(e: any) => { keywordRef.current = e.detail?.value ?? ''; }}
+        bindconfirm={() => searchWord(keywordRef.current)}
       />
-      <TvFocusable className="search-button" onTap={() => searchWord(keyword)}>
+      <TvFocusable className="search-button" onTap={() => searchWord(keywordRef.current)}>
         <text className="search-button__text">搜索</text>
       </TvFocusable>
       <TvFocusable className="remote-search-button" onTap={() => nativeCore.showRemoteSearchQr()}>

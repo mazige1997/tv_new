@@ -34,8 +34,12 @@ export function useAsyncGuard() {
   }, []);
 
   return {
-    /** 请求前取当前代际 */
-    begin: () => genRef.current,
+    /**
+     * 请求前开启新一代:每次调用递增,旧代际的在途请求自动作废(后发先至)。
+     * 之前这里直接返回当前值不递增,两个并发请求拿到同一 gen,旧响应仍能
+     * 通过校验覆盖新状态(DetailPage 连点两集/换源解析共用问题)。
+     */
+    begin: () => ++genRef.current,
     /** 响应回来时校验:组件仍挂载且代际未过期 */
     isValid: (gen: number) => mountedRef.current && gen === genRef.current,
     /** 切换上下文(切站点/换源/切分类)时手动作废在途请求 */

@@ -78,6 +78,13 @@ export function LivePage(props: LivePageProps) {
     if (!url.trim()) return;
     guard.invalidate();
     const gen = guard.begin();
+    // 切源作废在途 EPG 请求与防抖 timer,避免旧频道节目单写回新源。
+    epgSeqRef.current += 1;
+    if (epgTimerRef.current) {
+      clearTimeout(epgTimerRef.current);
+      epgTimerRef.current = null;
+    }
+    setEpgList([]);
     setSourceUrl(url);
     setLoading(true);
     setShownCount(RENDER_BATCH);
@@ -132,6 +139,7 @@ export function LivePage(props: LivePageProps) {
     const seq = ++epgSeqRef.current;
     const epgTag = ch.epg || ch.name;
     epgTimerRef.current = setTimeout(() => {
+      epgTimerRef.current = null;
       nativeCore
         .fetchEpgAsync(epgBase, epgTag, todayString())
         .then((list) => {
@@ -140,6 +148,15 @@ export function LivePage(props: LivePageProps) {
         .catch(() => {});
     }, 300);
   };
+
+  // 卸载清理 EPG 防抖 timer 并作废在途请求。
+  useEffect(() => () => {
+    epgSeqRef.current += 1;
+    if (epgTimerRef.current) {
+      clearTimeout(epgTimerRef.current);
+      epgTimerRef.current = null;
+    }
+  }, []);
 
   /** 进入分组/播放频道前校验分组密码,与旧项目 isNeedInputPassword 一致。 */
   const requireGroup = (groupName: string, then: () => void): void => {

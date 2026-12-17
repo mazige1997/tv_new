@@ -3,73 +3,29 @@ page {
   color: #f2f6fc;
   font-size: 16px;
 }
-
 .app-root {
   width: 100%;
   height: 100%;
 }
-
 /* 壁纸方案:改内容区底色,设置页"壁纸"切换即时可见(对齐旧"换张壁纸")。 */
-.app-root.wallpaper-0 .content { background-color: #0d1117; } /* 不透明:透明区域会露出切页残影 */
+.app-root.wallpaper-0 .content { background-color: #0d1117; }
+/* 不透明:透明区域会露出切页残影 */
 .app-root.wallpaper-1 .content { background-color: #141d2b; }
 .app-root.wallpaper-2 .content { background-color: #1b1526; }
 .app-root.wallpaper-3 .content { background-color: #0f201c; }
 .app-root.wallpaper-4 .content { background-color: #241a12; }
 .app-root.wallpaper-5 .content { background-color: #1a1a2e; }
-
 .shell {
   display: flex;
   flex-direction: row;
   width: 100%;
   height: 100%;
 }
-
-.nav-rail {
-  width: 160px;
-  background-color: #111827;
-  padding: 24px 12px;
-  display: flex;
-  flex-direction: column;
-}
-
-.brand {
-  color: #4da3ff;
-  font-size: 22px;
-  font-weight: bold;
-  margin-bottom: 32px;
-}
-
-.nav-item {
-  padding: 14px 18px;
-  margin-bottom: 10px;
-  border-radius: 10px;
-}
-
-.nav-item__text {
-  color: #c6d0dc;
-  font-size: 18px;
-}
-
-.nav-item.is-active {
-  background-color: #1d4ed8;
-}
-
-.nav-item.is-active .nav-item__text {
-  color: #ffffff;
-}
-
-.nav-rail__footer {
-  margin-top: auto;
-  color: #64748b;
-  font-size: 13px;
-}
-
 .content {
   flex: 1;
   padding: 24px 32px;
   /* Lynx 无 CSS overflow 滚动:滚动由 <scroll-view scroll-y> 承担(见 App.tsx)。 */
 }
-
 /* 页面保活槽位:所有 tab 页常驻挂载,非活动页 display:none。
    Lynx 源码 enum_handler.cc 确认 DisplayType::kNone 原生支持,
    display:none 节点不参与布局/绘制/焦点遍历,切页零重载。
@@ -91,18 +47,9 @@ page {
   display: none;
   overflow: hidden;
 }
-
 .page {
   width: 100%;
 }
-
-.page-title {
-  color: #f8fafc;
-  font-size: 30px;
-  font-weight: bold;
-  margin-bottom: 20px;
-}
-
 /* ---------- TV 焦点:由 Lynx focus engine + :focus 驱动 ---------- */
 .tv-focusable {
   position: relative;
@@ -110,7 +57,6 @@ page {
   border-color: transparent;
   border-style: solid;
 }
-
 /* 命中层:覆盖整个控件,Lynx Android 上 text/image 子元素不冒泡 tap,
    由该层统一接收点击(见 TvFocusable.tsx)。 */
 .tv-focusable__hit {
@@ -121,18 +67,14 @@ page {
   height: 100%;
   background-color: rgba(0, 0, 0, 0.02);
 }
-
 .tv-focusable:focus {
   border-color: #60a5fa;
   background-color: #1e3a5f;
 }
-
-.tv-focusable:focus .nav-item__text,
 .tv-focusable:focus .media-card__title,
 .tv-focusable:focus .channel-card__name {
   color: #ffffff;
 }
-
 /* ---------- 首页 ----------
    Hero 横幅:Lynx 默认 linear 布局下,子元素 cross-axis 会 stretch 撑满父宽,
    此前 width:58vw + align-self:flex-start 被 stretch 覆盖 → 宽度撑满全屏,
@@ -146,32 +88,27 @@ page {
   margin-bottom: 20px;
   justify-content: flex-end;
 }
-
 .hero__bg {
   position: absolute;
   width: 100%;
   height: 100%;
 }
-
 .hero__scrim {
   position: absolute;
   width: 100%;
   height: 100%;
   background-color: rgba(0, 0, 0, 0.55);
 }
-
 .hero__content {
   padding: 22px 28px;
   justify-content: flex-end;
 }
-
 .hero__title {
   font-size: 30px;
   font-weight: bold;
   color: #ffffff;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
 }
-
 /* 简介最多两行,Lynx text-maxline 官方截断(替代 JS slice,省略号由引擎渲染)。 */
 .hero__desc {
   font-size: 15px;
@@ -179,31 +116,26 @@ page {
   margin-top: 8px;
   margin-bottom: 14px;
 }
-
 .hero__play {
   padding: 10px 24px;
   border-radius: 22px;
   background-color: #2563eb;
   align-self: flex-start;
 }
-
 .hero__play-text {
   color: #ffffff;
   font-size: 18px;
   font-weight: bold;
 }
-
 .section-title {
   color: #e8eef7;
   font-size: 22px;
   font-weight: bold;
   margin-bottom: 14px;
 }
-
 .media-row {
   margin-bottom: 28px;
 }
-
 /* 海报网格:Lynx display:grid + repeat(n,1fr) 官方二维网格,列宽精确等分铺满,
    彻底消除 flex-wrap+max-width 导致的一行只放几张、右侧大片留白问题。
    grid item 默认 stretch,卡片 width:100% 填满单元,海报用 aspect-ratio 锁定比例。 */
@@ -214,40 +146,33 @@ page {
   width: 100%;
   align-items: start;
 }
-
 /* 多行模式:一行更多(缩略图墙),9 列。 */
 .media-row--multi .media-row__list {
   grid-template-columns: repeat(9, 1fr);
 }
-
 .media-card {
   width: 100%;
   border-radius: 12px;
   background-color: #161e2b;
   overflow: hidden;
 }
-
 .media-card__poster {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
 }
-
 .media-card__meta {
   padding: 10px;
 }
-
 .media-card__title {
   font-size: 16px;
   color: #e8eef7;
 }
-
 .media-card__sub {
   font-size: 13px;
   color: #94a3b8;
   margin-top: 4px;
 }
-
 /* ---------- 直播 ---------- */
 .live-actions {
   display: flex;
@@ -255,7 +180,6 @@ page {
   flex-wrap: wrap;
   margin-bottom: 18px;
 }
-
 .pill {
   padding: 8px 18px;
   border-radius: 20px;
@@ -263,12 +187,10 @@ page {
   margin-right: 12px;
   margin-bottom: 10px;
 }
-
 .pill__text {
   color: #dbe4f0;
   font-size: 15px;
 }
-
 /* 频道网格:grid 等分铺满(6 列),消除 flex-wrap 右侧留白。 */
 .channel-grid {
   display: grid;
@@ -277,56 +199,42 @@ page {
   width: 100%;
   align-items: start;
 }
-
 .channel-card {
   width: 100%;
   padding: 18px;
   border-radius: 12px;
   background-color: #161e2b;
 }
-
 .channel-card.is-active {
   background-color: #1e3a5f;
 }
-
 .channel-card__name {
   font-size: 19px;
   color: #ffffff;
 }
-
 .channel-card__group {
   color: #94a3b8;
   font-size: 13px;
   margin-top: 8px;
 }
-
-.live-source {
-  color: #64748b;
-  font-size: 14px;
-  margin-bottom: 14px;
-}
-
 .live-lines {
   background-color: #0f172a;
   border-radius: 12px;
   padding: 16px;
   margin-bottom: 18px;
 }
-
 .live-lines__title {
   color: #f8fafc;
   font-size: 17px;
   font-weight: bold;
   margin-bottom: 12px;
 }
-
 .live-lines__list {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
-
 .line-chip {
   padding: 8px 16px;
   margin-right: 10px;
@@ -334,22 +242,18 @@ page {
   border-radius: 20px;
   background-color: #1e293b;
 }
-
 .line-chip:focus {
   background-color: #3b82f6;
 }
-
 .line-chip__text {
   color: #f8fafc;
   font-size: 15px;
 }
-
 .empty-hint {
   color: #94a3b8;
   font-size: 15px;
   margin-top: 16px;
 }
-
 .home-empty {
   display: flex;
   flex-direction: column;
@@ -357,7 +261,6 @@ page {
   justify-content: center;
   padding: 48px 24px;
 }
-
 /* ---------- 搜索 ---------- */
 /* 搜索源折叠条:提升到页面顶部跨双栏显示(设计 P0),一眼可见当前模式/站点。
    小屏 search-layout 是 flex column,grid-column 无效无副作用;大屏两列网格跨满整行。 */
@@ -399,14 +302,12 @@ page {
 .search-source__list > view:last-child {
   margin-right: 0;
 }
-
 .search-bar {
   display: flex;
   flex-direction: row;
   align-items: stretch;
   margin-bottom: 22px;
 }
-
 .search-input {
   flex: 1;
   height: 52px;
@@ -419,7 +320,6 @@ page {
   /* Lynx input 占位符用 -x- 前缀属性;默认继承文本色导致深底上几乎不可见。 */
   -x-placeholder-color: #8b95a5;
 }
-
 .search-button {
   width: 128px;
   min-width: 128px;
@@ -428,13 +328,11 @@ page {
   align-items: center;
   justify-content: center;
 }
-
 .search-button__text {
   color: #ffffff;
   font-size: 17px;
   font-weight: bold;
 }
-
 /* 搜索/收藏结果:grid 等分铺满(6 列),与首页海报网格统一。 */
 .search-results {
   display: grid;
@@ -443,7 +341,6 @@ page {
   width: 100%;
   align-items: start;
 }
-
 .app-root.form-mobile .search-results {
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
@@ -451,14 +348,12 @@ page {
 .app-root.screen-narrow .search-results {
   grid-template-columns: repeat(2, 1fr);
 }
-
 /* 远程搜索提示行(左栏顶部,原生 /action do=search 下发后立即可见)。 */
 .remote-hint {
   color: #7cb8ff;
   font-size: 14px;
   margin-bottom: 10px;
 }
-
 /* 手机竖屏搜索页紧凑化:控制区元素过大导致输入框被推到半屏以下(实测截图)。 */
 .app-root.form-mobile .word-chip {
   padding: 7px 14px;
@@ -468,18 +363,12 @@ page {
 .app-root.form-mobile .search-source__toggle {
   padding: 10px 14px;
 }
-.app-root.form-mobile .search-empty {
-  padding: 28px 20px;
-  margin-top: 16px;
-}
-
 /* 列表视图(搜索结果列表模式):单列。 */
 .search-results--list {
   display: flex;
   flex-direction: column;
   gap: 0;
 }
-
 .search-list-row {
   display: flex;
   flex-direction: row;
@@ -490,17 +379,14 @@ page {
   border-bottom-color: #1f2937;
   width: 100%;
 }
-
 .search-list-row__title {
   font-size: 17px;
   color: #e8eef7;
 }
-
 .search-list-row__sub {
   font-size: 13px;
   color: #94a3b8;
 }
-
 /* ---------- 设置 ---------- */
 .setting-row {
   display: flex;
@@ -511,13 +397,11 @@ page {
   border-radius: 10px;
   background-color: #161e2b;
 }
-
 .setting-label {
   width: 130px;
   font-size: 17px;
   color: #dbe4f0;
 }
-
 .setting-input {
   flex: 1;
   height: 42px;
@@ -528,129 +412,38 @@ page {
   font-size: 16px;
   margin-right: 12px;
 }
-
 .setting-value {
   color: #60a5fa;
   font-size: 15px;
 }
-
-.save-button {
-  padding: 12px 30px;
-  border-radius: 10px;
-  background-color: #2563eb;
-  margin-top: 16px;
-  align-self: flex-start;
-}
-
-.save-button__text {
-  color: #ffffff;
-  font-size: 17px;
-}
-
 .save-hint {
   color: #4ade80;
   font-size: 15px;
   margin-top: 10px;
 }
-
-.rust-hint {
-  color: #94a3b8;
-  font-size: 14px;
-  margin-top: 20px;
-}
-
 /* ---------- 详情 ---------- */
 .detail__banner {
   display: flex;
   flex-direction: row;
 }
-
 /* 详情页竖版海报:宽 + aspect-ratio 锁定,去掉硬编码 height(对齐 Lynx 声明式布局)。 */
-.detail__poster {
-  width: 280px;
-  height: auto;
-  aspect-ratio: 0.6667;
-  border-radius: 14px;
-  margin-right: 28px;
-}
-
 .detail__info {
   flex: 1;
 }
-
 .detail__title {
   color: #f8fafc;
   font-size: 34px;
   font-weight: bold;
 }
-
-.detail__meta {
-  color: #94a3b8;
-  font-size: 16px;
-  margin-top: 10px;
-}
-
 /* 简介:默认一行,点击整行可展开/收起(JS 截断 + 展开提示,不依赖 line-clamp)。
    Lynx 默认 linear 布局,flex-direction 需配合 display:flex 才生效。 */
-.detail__desc-row {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  margin-top: 18px;
-}
-.detail__desc {
-  color: #cbd5e1;
-  font-size: 16px;
-  flex: 1;
-}
-.detail__desc-toggle {
-  color: #60a5fa;
-  font-size: 15px;
-  margin-left: 12px;
-}
-
 /* 详情操作行:grid 等分布局统一在文件末尾"尺寸分档"区定义(避免 flex/grid 重复冲突)。
    这里只保留基础外边距。 */
 .detail__actions {
   margin-top: 24px;
 }
-
 /* ---- 站点切换 ---- */
-.site-bar {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  margin-bottom: 14px;
-}
-
 /* 当前站点名:只占一行,点击展开站点列表(对齐旧项目顶部状态栏) */
-.site-bar__current {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  padding: 6px 14px;
-  border-radius: 18px;
-  background-color: #1e293b;
-}
-.site-bar__current:focus { background-color: #3b82f6; }
-.site-bar__current-name {
-  color: #f8fafc;
-  font-size: 16px;
-  font-weight: bold;
-}
-.site-bar__current-arrow {
-  color: #94a3b8;
-  font-size: 14px;
-  margin-left: 8px;
-}
-
-.site-bar__list {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  margin-top: 10px;
-}
-
 .site-chip {
   padding: 8px 16px;
   margin-right: 10px;
@@ -658,26 +451,21 @@ page {
   border-radius: 20px;
   background-color: #1e293b;
 }
-
 .site-chip:focus {
   background-color: #3b82f6;
 }
-
 .site-chip--active {
   background-color: #2563eb;
 }
-
 .site-chip__text {
   color: #f8fafc;
   font-size: 15px;
 }
-
 .search-hint {
   color: #cbd5e1;
   font-size: 14px;
   margin-top: 16px;
 }
-
 /* ---------- 传输 / 推送 ---------- */
 .transfer-address {
   display: flex;
@@ -687,20 +475,17 @@ page {
   border-radius: 12px;
   background-color: #f1f5f9;
 }
-
 .transfer-address__label {
   font-size: 14px;
   color: #64748b;
   margin-bottom: 10px;
 }
-
 .transfer-address__url {
   font-size: 18px;
   color: #0f172a;
   font-weight: bold;
   margin-bottom: 14px;
 }
-
 /* 传输/推送地址卡片的按钮行:扫码 + 复制并排,避免各自独占一行浪费空间。 */
 .address-actions {
   display: flex;
@@ -710,7 +495,6 @@ page {
 }
 .address-actions .pill { margin-right: 10px; }
 .address-actions .pill:last-child { margin-right: 0; }
-
 .transfer-head {
   display: flex;
   flex-direction: row;
@@ -718,12 +502,10 @@ page {
   justify-content: space-between;
   margin-bottom: 12px;
 }
-
 .transfer-files {
   display: flex;
   flex-direction: column;
 }
-
 .transfer-file {
   display: flex;
   flex-direction: row;
@@ -733,40 +515,17 @@ page {
   border-radius: 8px;
   background-color: #f8fafc;
 }
-
 .transfer-file__name {
   flex: 1;
   font-size: 15px;
   color: #0f172a;
 }
-
 .transfer-file__size {
   font-size: 13px;
   color: #64748b;
   margin-right: 16px;
 }
-
 /* ---------- 首页快捷入口 / 分类导航 ---------- */
-.quick-actions {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-
-.quick-action {
-  padding: 10px 22px;
-  margin-right: 12px;
-  margin-bottom: 8px;
-  border-radius: 22px;
-  background-color: #1f2937;
-}
-
-.quick-action__text {
-  color: #dbe4f0;
-  font-size: 15px;
-}
-
 .category-bar {
   display: flex;
   flex-direction: row;
@@ -778,7 +537,6 @@ page {
   border-bottom-color: #334155;
   border-bottom-style: solid;
 }
-
 .category-chip {
   /* Lynx 4.2:flex:1 单值展开为 1 1 0%(铺满);三值 flex:1 1 0 的无单位 0 会被误解析为 flex 值,
      导致 chip 退化为内容宽度、不铺满整行(官方 flex 文档明确要求 basis 的 0 带单位)。 */
@@ -794,21 +552,17 @@ page {
 .category-chip:last-child {
   margin-right: 0;
 }
-
 .category-chip--active {
   background-color: #2563eb;
 }
-
 .category-chip__text {
   color: #cbd5e1;
   font-size: 15px;
   text-align: center;
 }
-
 .category-chip--active .category-chip__text {
   color: #ffffff;
 }
-
 .media-card__badge {
   position: absolute;
   top: 8px;
@@ -819,7 +573,6 @@ page {
   color: #ffffff;
   font-size: 12px;
 }
-
 .load-more {
   padding: 12px 30px;
   margin-top: 8px;
@@ -827,12 +580,10 @@ page {
   background-color: #1e293b;
   align-self: flex-start;
 }
-
 .load-more__text {
   color: #93c5fd;
   font-size: 15px;
 }
-
 /* ---------- 详情页:线路 / 选集 / 换源 ---------- */
 .detail-section-title {
   color: #60a5fa;
@@ -841,34 +592,27 @@ page {
   margin-top: 20px;
   margin-bottom: 12px;
 }
-
 .detail-lines__list {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
 }
-
 .line-chip--active {
   background-color: #2563eb;
 }
-
 .detail-episodes {
   margin-top: 8px;
 }
-
 /* .episode-grid 的 grid 定义统一在文件末尾"尺寸分档"区,避免重复覆盖。 */
-
 /* 长剧集分组标题(对齐旧 EpisodePickerDialog) */
 .episode-group {
   margin-bottom: 14px;
 }
-
 .episode-group__title {
   color: #fbbf24;
   font-size: 14px;
   margin-bottom: 8px;
 }
-
 /* 选集与首页分类同款自适应:按 basis 换行、每行 flex 均分铺满,
    最后一项贴右边,消除选集区右侧留白。 */
 .episode-chip {
@@ -885,12 +629,10 @@ page {
 .episode-grid > view:last-child {
   margin-right: 0;
 }
-
 .episode-chip__text {
   color: #e2e8f0;
   font-size: 14px;
 }
-
 /* 换源固定层(设计 P1):蒙层 + 面板脱离主线内容,打开时不挤压线路/选集。
    Lynx 支持 position:fixed(相对视口);面板限高内部可滚动。 */
 .source-sheet-layer {
@@ -951,7 +693,6 @@ page {
   color: #cbd5e1;
   font-size: 14px;
 }
-
 /* 换源结果:grid 等分铺满(8 列)。 */
 .source-grid {
   display: grid;
@@ -967,32 +708,27 @@ page {
 .app-root.screen-narrow .source-grid {
   grid-template-columns: repeat(2, 1fr);
 }
-
 .source-card {
   width: 100%;
   border-radius: 10px;
   background-color: #16202e;
   overflow: hidden;
 }
-
 .source-card__poster {
   width: 100%;
   height: auto;
   aspect-ratio: 0.6667;
 }
-
 .source-card__title {
   color: #e8eef7;
   font-size: 14px;
   padding: 6px;
 }
-
 .source-card__site {
   color: #60a5fa;
   font-size: 12px;
   padding: 0 6px 6px 6px;
 }
-
 /* ---------- 搜索:历史词 / 分词词云 ---------- */
 /* 标签独占一行,chip 在独立容器里横向 wrap(Lynx view 默认 display:block,
    必须显式 display:flex,否则 flex-direction:row 不生效、chip 被逐个拉满整行)。 */
@@ -1006,7 +742,6 @@ page {
   border-top-color: #1f2937;
   border-top-style: solid;
 }
-
 /* 折叠头:label + 计数 + 展开/收起提示在同一行。可折叠时整头是 TvFocusable,
    焦点视觉由 :focus 驱动;点击只切本组展开态,不触发搜索。 */
 .word-cloud__toggle {
@@ -1037,14 +772,12 @@ page {
 .word-cloud__label--history { color: #93c5fd; }
 .word-cloud__label--guess { color: #7dd3fc; }
 .word-cloud__label--words { color: #cbd5e1; }
-
 .word-cloud__items {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
 }
-
 .word-chip {
   display: flex;
   flex-direction: row;
@@ -1060,17 +793,14 @@ page {
 .word-cloud__items > view:last-child {
   margin-right: 0;
 }
-
 .word-chip--history { background-color: #1e293b; }
 .word-chip--guess { background-color: #1e3a5f; }
 .word-chip--words { background-color: #243044; }
 .word-chip--clear { background-color: #7f1d1d; }
-
 .word-chip__text {
   color: #cbd5e1;
   font-size: 14px;
 }
-
 /* ---------- 单 APK 自适应:手机触控布局 ----------
  * 默认样式是 TV 横屏 + 遥控器焦点布局;原生 getDeviceProfile() 判定为手机时,
  * 根元素加 form-mobile,把侧边导航改成顶部横向导航并压缩卡片/字号。
@@ -1079,82 +809,23 @@ page {
 .app-root.form-mobile .shell {
   flex-direction: column;
 }
-
-.app-root.form-mobile .nav-rail {
-  width: 100%;
-  height: auto;
-  flex-direction: row;
-  align-items: center;
-  padding: 10px 12px;
-}
-
-.app-root.form-mobile .brand {
-  font-size: 16px;
-  margin-bottom: 0;
-  margin-right: 12px;
-}
-
-.app-root.form-mobile .nav-item {
-  flex: 1;
-  justify-content: center;
-  padding: 8px 6px;
-  margin-right: 4px;
-  margin-bottom: 0;
-}
-
 /* 窄屏(手机竖屏)导航项文字收紧,避免 8 个均分后挤压折行。 */
-.app-root.form-mobile.screen-narrow .nav-rail {
-  padding: 8px 6px;
-}
-
-.app-root.form-mobile.screen-narrow .brand {
-  font-size: 14px;
-  margin-right: 6px;
-}
-
-.app-root.form-mobile.screen-narrow .nav-item {
-  padding: 8px 2px;
-  margin-right: 2px;
-}
-
-.app-root.form-mobile.screen-narrow .nav-item__text {
-  font-size: 12px;
-}
-
-.app-root.form-mobile .nav-item__text {
-  font-size: 14px;
-}
-
-.app-root.form-mobile .nav-rail__footer {
-  display: none;
-}
-
 .app-root.form-mobile .content {
   padding: 12px 14px;
 }
-
-.app-root.form-mobile .page-title {
-  font-size: 22px;
-  margin-bottom: 12px;
-}
-
 .app-root.form-mobile .hero {
   width: 100%;
   height: 180px;
 }
-
 .app-root.form-mobile .hero__content {
   padding: 12px;
 }
-
 .app-root.form-mobile .hero__title {
   font-size: 22px;
 }
-
 .app-root.form-mobile .hero__desc {
   font-size: 13px;
 }
-
 /* 手机竖屏 3 列网格铺满,海报改 2/3 竖版(对齐旧工程 MobileComponents 的 0.6667)。 */
 .app-root.form-mobile .media-row__list {
   grid-template-columns: repeat(3, 1fr);
@@ -1163,21 +834,17 @@ page {
 .app-root.form-mobile .media-row--multi .media-row__list {
   grid-template-columns: repeat(4, 1fr);
 }
-
 .app-root.form-mobile .media-card__poster {
   width: 100%;
   height: auto;
   aspect-ratio: 0.6667;
 }
-
 .app-root.form-mobile .media-card__meta {
   padding: 6px 8px;
 }
-
 .app-root.form-mobile .media-card__title {
   font-size: 13px;
 }
-
 .app-root.form-mobile .channel-grid {
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
@@ -1185,23 +852,14 @@ page {
 .app-root.screen-narrow .channel-grid {
   grid-template-columns: repeat(2, 1fr);
 }
-
 .app-root.form-mobile .channel-card {
   padding: 12px;
 }
-
 .app-root.form-mobile .channel-card__name {
   font-size: 15px;
 }
-
-.app-root.form-mobile .site-bar {
-  flex-direction: column;
-  align-items: flex-start;
-}
-
 /* 搜索栏在手机/TV 都保持横排:输入框自适应 + 按钮固定宽度,
    不再竖排,避免搜索按钮被拉成占满整行的巨大色块。 */
-
 /* 手机设置项统一横排(label 左 / value 右),与弹层内排版一致,消除两种排版混用。
    此前 form-mobile 全局设 column,导致主列表竖排、弹层横排,同屏观感割裂。 */
 .app-root.form-mobile .setting-row {
@@ -1209,14 +867,12 @@ page {
   align-items: center;
   min-height: 56px;
 }
-
 .app-root.form-mobile .setting-label {
   width: auto;
   flex: 1;
   margin-bottom: 0;
   margin-right: 10px;
 }
-
 /* 值右对齐、单行截断,长地址(直播源)不撑破卡片 */
 .app-root.form-mobile .setting-value {
   max-width: 55%;
@@ -1225,60 +881,36 @@ page {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-
 .app-root.form-mobile .setting-input {
   margin-right: 0;
   margin-bottom: 8px;
 }
-
 .app-root.form-mobile .detail__banner {
   flex-direction: column;
 }
-
 /* 手机端海报:去掉固定 240px 高度,改 aspect-ratio 比例锁定 + 宽度分档,
    竖屏堆叠时不再因高度写死而变形或挤占信息区。 */
-.app-root.form-mobile .detail__poster {
-  width: 160px;
-  height: auto;
-  aspect-ratio: 0.6667;
-  margin-right: 0;
-  margin-bottom: 14px;
-}
-.app-root.form-mobile.screen-narrow .detail__poster {
-  width: 132px;
-}
-
 .app-root.form-mobile .detail__title {
   font-size: 24px;
 }
-
-.app-root.form-mobile .quick-action {
-  padding: 8px 14px;
-  margin-right: 8px;
-}
-
 .app-root.form-mobile .category-chip {
   padding: 6px 12px;
   margin-right: 8px;
 }
-
 .app-root.form-mobile .episode-chip {
   min-width: 64px;
   padding: 8px 10px;
   margin-right: 8px;
   margin-bottom: 8px;
 }
-
 .app-root.form-mobile .source-card__poster {
   width: 100%;
   height: auto;
   aspect-ratio: 0.6667;
 }
-
 .app-root.form-mobile .tv-focusable:focus {
   border-width: 1px;
 }
-
 /* 注意:Lynx 不支持 @media 查询,窄屏适配改由 App 依据 getDeviceProfile()
    动态加 screen-narrow class(见 App.tsx) + 下方 vw 流式宽度实现。 */
 .app-root.screen-narrow .hero {
@@ -1288,18 +920,12 @@ page {
 .app-root.screen-narrow .media-row__list {
   grid-template-columns: repeat(2, 1fr);
 }
-
-.app-root.screen-narrow .page-title {
-  font-size: 20px;
-}
-
 /* ---------- 设置页 ---------- */
 .settings-subtitle {
   color: #64748b;
   font-size: 14px;
   margin-bottom: 18px;
 }
-
 .settings-group-title {
   color: #60a5fa;
   font-size: 16px;
@@ -1307,11 +933,9 @@ page {
   margin-top: 18px;
   margin-bottom: 8px;
 }
-
 .settings-advanced {
   padding-left: 12px;
 }
-
 .settings-sheet {
   background-color: #111827;
   border-width: 2px;
@@ -1321,34 +945,28 @@ page {
   padding: 16px;
   margin-top: 18px;
 }
-
 .settings-sheet__title {
   color: #ffffff;
   font-size: 20px;
   font-weight: bold;
   margin-bottom: 12px;
 }
-
 /* 动态站点列表用 Lynx list 承载：高度确定、item-key 稳定、行高可预测。 */
 .settings-sheet__list {
   height: 320px;
   margin-bottom: 8px;
 }
-
 .settings-sheet__list-item {
   height: 58px;
 }
-
 .settings-sheet__list-item .setting-row {
   margin-bottom: 6px;
 }
-
 .settings-sheet__text {
   color: #cbd5e1;
   font-size: 14px;
   margin-bottom: 8px;
 }
-
 /* 日志/备份文本:限高可滚动查看 */
 .settings-sheet__log {
   color: #a7f3d0;
@@ -1356,32 +974,25 @@ page {
   max-height: 240px;
   margin-bottom: 8px;
 }
-
 .settings-debug {
   color: #94a3b8;
   font-size: 12px;
   margin-top: 10px;
 }
-
 .app-root.form-mobile .settings-sheet {
   padding: 12px;
 }
-
 .app-root.form-mobile .settings-sheet__list {
   height: 260px;
 }
-
 .app-root.form-mobile .settings-sheet__list-item {
   height: 86px;
 }
-
 /* ---------- 主题模式:浅色 ---------- */
 .app-root.theme-light {
   background-color: #f8fafc;
   color: #0f172a;
 }
-
-.app-root.theme-light .nav-rail,
 .app-root.theme-light .setting-row,
 .app-root.theme-light .settings-sheet,
 .app-root.theme-light .media-card,
@@ -1390,8 +1001,6 @@ page {
 .app-root.theme-light .line-chip {
   background-color: #e2e8f0;
 }
-
-.app-root.theme-light .page-title,
 .app-root.theme-light .settings-subtitle,
 .app-root.theme-light .settings-group-title,
 .app-root.theme-light .setting-label,
@@ -1399,13 +1008,9 @@ page {
 .app-root.theme-light .settings-sheet__text,
 .app-root.theme-light .settings-debug,
 .app-root.theme-light .detail__title,
-.app-root.theme-light .detail__desc,
-.app-root.theme-light .site-bar__label,
 .app-root.theme-light .section-title {
   color: #334155;
 }
-
-.app-root.theme-light .nav-item__text,
 .app-root.theme-light .site-chip__text,
 .app-root.theme-light .line-chip__text,
 .app-root.theme-light .media-card__title,
@@ -1418,28 +1023,20 @@ page {
 /* 折叠组的语义色在浅色主题下加深,保证对比度。 */
 .app-root.theme-light .word-cloud__label--history { color: #1d4ed8; }
 .app-root.theme-light .word-cloud__label--guess { color: #0369a1; }
-
 .app-root.theme-light .settings-sheet__title {
   color: #0f172a;
 }
-
 .app-root.theme-light .setting-input,
 .app-root.theme-light .search-input {
   background-color: #ffffff;
   color: #0f172a;
 }
-
-.app-root.theme-light .nav-item.is-active,
 .app-root.theme-light .site-chip--active {
   background-color: #2563eb;
 }
-
-.app-root.theme-light .nav-item.is-active .nav-item__text,
 .app-root.theme-light .site-chip--active .site-chip__text {
   color: #ffffff;
 }
-
-
 /* ---------- 直播 EPG 节目单 ---------- */
 .epg-panel {
   margin-top: 16px;
@@ -1450,39 +1047,33 @@ page {
   border-style: solid;
   border-radius: 10px;
 }
-
 .epg-panel__title {
   color: #60a5fa;
   font-size: 15px;
   font-weight: bold;
   margin-bottom: 6px;
 }
-
 .epg-panel__now {
   color: #f2f6fc;
   font-size: 14px;
   margin-bottom: 4px;
 }
-
 .epg-panel__next {
   color: #94a3b8;
   font-size: 13px;
 }
-
 .app-root.theme-light .epg-panel {
   background-color: #eef2ff;
   border-color: #cbd5e1;
 }
 .app-root.theme-light .epg-panel__now { color: #0f172a; }
 .app-root.theme-light .epg-panel__next { color: #475569; }
-
 /* 弹窗面板:顶部显示,加显著边框便于识别 */
 .settings-sheet {
   margin-top: 8px;
   margin-bottom: 16px;
   border-color: #4da3ff;
 }
-
 /* ---------- 按屏宽动态列数 ----------
  * Lynx 不支持 @media；App.tsx 依据原生 getDeviceProfile().widthDp 加 cols-N class。
  * 大屏 5~8 列、小屏 2~3 列；依旧是 display:grid + repeat(N,1fr)，不是 flex-wrap。
@@ -1493,37 +1084,31 @@ page {
 .app-root.cols-2 .search-results,
 .app-root.cols-2 .source-grid { grid-template-columns: repeat(2, 1fr); }
 .app-root.cols-2 .media-row--multi .media-row__list { grid-template-columns: repeat(3, 1fr); }
-
 .app-root.cols-3 .media-row__list,
 .app-root.cols-3 .channel-grid,
 .app-root.cols-3 .search-results,
 .app-root.cols-3 .source-grid { grid-template-columns: repeat(3, 1fr); }
 .app-root.cols-3 .media-row--multi .media-row__list { grid-template-columns: repeat(4, 1fr); }
-
 .app-root.cols-4 .media-row__list,
 .app-root.cols-4 .channel-grid,
 .app-root.cols-4 .search-results,
 .app-root.cols-4 .source-grid { grid-template-columns: repeat(4, 1fr); }
 .app-root.cols-4 .media-row--multi .media-row__list { grid-template-columns: repeat(5, 1fr); }
-
 .app-root.cols-5 .media-row__list,
 .app-root.cols-5 .channel-grid,
 .app-root.cols-5 .search-results,
 .app-root.cols-5 .source-grid { grid-template-columns: repeat(5, 1fr); }
 .app-root.cols-5 .media-row--multi .media-row__list { grid-template-columns: repeat(7, 1fr); }
-
 .app-root.cols-6 .media-row__list,
 .app-root.cols-6 .channel-grid,
 .app-root.cols-6 .search-results,
 .app-root.cols-6 .source-grid { grid-template-columns: repeat(6, 1fr); }
 .app-root.cols-6 .media-row--multi .media-row__list { grid-template-columns: repeat(8, 1fr); }
-
 .app-root.cols-8 .media-row__list,
 .app-root.cols-8 .channel-grid,
 .app-root.cols-8 .search-results,
 .app-root.cols-8 .source-grid { grid-template-columns: repeat(8, 1fr); }
 .app-root.cols-8 .media-row--multi .media-row__list { grid-template-columns: repeat(10, 1fr); }
-
 /* ---------- 全尺寸分档与输入适配 ----------
  * 由 App.tsx 依据 DeviceProfileProvider 加 size-compact/small/medium/large/xlarge/xxlarge
  * 和 input-touch/input-remote。覆盖手机、10/13寸平板、21~100寸电视。
@@ -1533,28 +1118,22 @@ page {
 .input-touch .word-chip,
 .input-touch .site-chip,
 .input-touch .line-chip,
-.input-touch .episode-chip,
-.input-touch .nav-item,
-.input-touch .quick-action {
+.input-touch .episode-chip {
   min-height: 46px;
 }
-
 .input-touch .search-button,
 .input-touch .search-list-row {
   min-height: 50px;
 }
-
 .input-touch .channel-card,
 .input-touch .setting-row {
   min-height: 58px;
 }
-
 .input-remote .tv-focusable:focus {
   border-width: 3px;
   border-color: #7cc4ff;
   background-color: #153a68;
 }
-
 .input-remote .tv-focusable:focus .pill__text,
 .input-remote .tv-focusable:focus .word-chip__text,
 .input-remote .tv-focusable:focus .site-chip__text,
@@ -1563,7 +1142,6 @@ page {
 .input-remote .tv-focusable:focus .setting-value {
   color: #ffffff;
 }
-
 /* 搜索页:统一单栏纵向流(对齐主流视频 App)。
    顶部搜索区全宽置顶 -> 搜索发现(未搜)/结果(已搜)全宽铺满。
    此前的大屏双栏(左控制 320px + 右结果)实测把搜索框压窄、文字折行、词云与结果
@@ -1574,7 +1152,6 @@ page {
   width: 100%;
   align-items: stretch;
 }
-
 /* 顶部搜索区:搜索框 + 紧凑搜索源,整块全宽,不参与任何分栏。 */
 .search-top {
   width: 100%;
@@ -1585,7 +1162,6 @@ page {
 .app-root.size-xxlarge .search-top {
   max-width: 1100px;
 }
-
 .search-discover {
   width: 100%;
 }
@@ -1594,11 +1170,9 @@ page {
 .app-root.size-xxlarge .search-discover {
   max-width: 1100px;
 }
-
 .search-main {
   width: 100%;
 }
-
 /* 搜索源紧凑条:标签短、当前值不折行(text 不设 flex:1,靠 flex 子项自然宽度 +
    search-source__current 的 max-width 约束 + text-maxline 截断)。 */
 .app-root.size-large .search-source,
@@ -1606,43 +1180,29 @@ page {
 .app-root.size-xxlarge .search-source {
   grid-column: auto;
 }
-
 /* 字号/间距随屏幕连续分档;移动端保持紧凑,大屏信息层级更高。 */
-.app-root.size-compact .page-title { font-size: 20px; }
-.app-root.size-small .page-title { font-size: 24px; }
-.app-root.size-medium .page-title { font-size: 28px; }
-.app-root.size-large .page-title { font-size: 30px; }
-.app-root.size-xlarge .page-title { font-size: 34px; }
-.app-root.size-xxlarge .page-title { font-size: 40px; }
-
 .app-root.size-compact .search-input { height: 46px; font-size: 15px; }
 .app-root.size-small .search-input { height: 52px; font-size: 16px; }
 .app-root.size-medium .search-input { height: 60px; font-size: 18px; }
 .app-root.size-large .search-input { height: 64px; font-size: 20px; }
 .app-root.size-xlarge .search-input { height: 72px; font-size: 23px; }
 .app-root.size-xxlarge .search-input { height: 82px; font-size: 27px; }
-
 .app-root.size-compact .search-button { width: 104px; min-width: 104px; }
 .app-root.size-small .search-button { width: 120px; min-width: 120px; }
 .app-root.size-medium .search-button { width: 144px; min-width: 144px; }
 .app-root.size-large .search-button { width: 168px; min-width: 168px; }
 .app-root.size-xlarge .search-button { width: 196px; min-width: 196px; }
 .app-root.size-xxlarge .search-button { width: 224px; min-width: 224px; }
-
 .app-root.size-xlarge .search-button__text,
 .app-root.size-xxlarge .search-button__text { font-size: 22px; }
-
 .app-root.size-large .word-cloud__label,
 .app-root.size-xlarge .word-cloud__label,
 .app-root.size-xxlarge .word-cloud__label { font-size: 18px; }
-
 .app-root.size-large .word-chip,
 .app-root.size-xlarge .word-chip,
 .app-root.size-xxlarge .word-chip { padding: 12px 22px; }
-
 .app-root.size-xlarge .word-chip__text,
 .app-root.size-xxlarge .word-chip__text { font-size: 18px; }
-
 /* 详情:大屏海报更高、信息字号更大;操作行改成等宽 grid,不再 flex 挤压或溢出。 */
 .detail__actions {
   display: grid;
@@ -1651,40 +1211,30 @@ page {
   width: 100%;
   align-items: start;
 }
-
 .app-root.size-small .detail__actions { grid-template-columns: repeat(3, 1fr); }
 .app-root.size-medium .detail__actions { grid-template-columns: repeat(3, 1fr); }
 /* 大屏用 3/4 列,保证中文按钮文案不截断;100寸宽屏可到6列。 */
 .app-root.size-large .detail__actions { grid-template-columns: repeat(3, 1fr); }
 .app-root.size-xlarge .detail__actions { grid-template-columns: repeat(4, 1fr); }
 .app-root.size-xxlarge .detail__actions { grid-template-columns: repeat(6, 1fr); }
-
 .detail__actions .hero__play,
 .detail__actions .pill {
   margin: 0;
   width: 100%;
   align-self: stretch;
 }
-
 .detail__actions .pill {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 42px;
 }
-
 .app-root.size-xlarge .detail__actions .pill,
 .app-root.size-xxlarge .detail__actions .pill { min-height: 58px; }
-
 .app-root.size-medium .detail__title { font-size: 38px; }
 .app-root.size-large .detail__title { font-size: 42px; }
 .app-root.size-xlarge .detail__title { font-size: 48px; }
 .app-root.size-xxlarge .detail__title { font-size: 56px; }
-
-.app-root.size-large .detail__poster { width: 320px; }
-.app-root.size-xlarge .detail__poster { width: 380px; }
-.app-root.size-xxlarge .detail__poster { width: 440px; }
-
 /* 选集:改用 Lynx grid 等分,按屏幕从 3 列到 12 列;遥控焦点和触摸点击一致。 */
 .episode-grid {
   display: grid;
@@ -1693,13 +1243,11 @@ page {
   width: 100%;
   align-items: start;
 }
-
 .app-root.size-small .episode-grid { grid-template-columns: repeat(4, 1fr); }
 .app-root.size-medium .episode-grid { grid-template-columns: repeat(6, 1fr); }
 .app-root.size-large .episode-grid { grid-template-columns: repeat(8, 1fr); }
 .app-root.size-xlarge .episode-grid { grid-template-columns: repeat(10, 1fr); }
 .app-root.size-xxlarge .episode-grid { grid-template-columns: repeat(12, 1fr); }
-
 .episode-chip {
   margin: 0;
   min-height: 42px;
@@ -1707,38 +1255,30 @@ page {
   align-items: center;
   justify-content: center;
 }
-
 .app-root.size-xlarge .episode-chip,
 .app-root.size-xxlarge .episode-chip {
   min-height: 58px;
   border-radius: 12px;
 }
-
 .app-root.size-xlarge .episode-chip__text,
 .app-root.size-xxlarge .episode-chip__text { font-size: 18px; }
-
 /* 直播:大屏频道卡与分组按钮更易读,仍由 cols-N 控制网格列数。 */
 .app-root.size-xlarge .channel-card,
 .app-root.size-xxlarge .channel-card {
   padding: 26px;
   border-radius: 16px;
 }
-
 .app-root.size-xlarge .channel-card__name,
 .app-root.size-xxlarge .channel-card__name { font-size: 26px; }
-
 .app-root.size-xlarge .channel-card__group,
 .app-root.size-xxlarge .channel-card__group { font-size: 18px; }
-
 .app-root.size-xlarge .pill,
 .app-root.size-xxlarge .pill {
   padding: 12px 24px;
   min-height: 52px;
 }
-
 .app-root.size-xlarge .pill__text,
 .app-root.size-xxlarge .pill__text { font-size: 19px; }
-
 /* 设置:大屏行高/字号放大,输入框更易点;列表弹层保持 Lynx list。 */
 .app-root.size-xlarge .setting-row,
 .app-root.size-xxlarge .setting-row {
@@ -1746,32 +1286,25 @@ page {
   min-height: 68px;
   border-radius: 14px;
 }
-
 .app-root.size-xlarge .setting-label,
 .app-root.size-xxlarge .setting-label { font-size: 22px; width: 190px; }
-
 .app-root.size-xlarge .setting-value,
 .app-root.size-xxlarge .setting-value { font-size: 20px; }
-
 .app-root.size-xlarge .setting-input,
 .app-root.size-xxlarge .setting-input {
   height: 62px;
   font-size: 20px;
   border-radius: 12px;
 }
-
 .app-root.size-xlarge .settings-sheet__list { height: 420px; }
 .app-root.size-xxlarge .settings-sheet__list { height: 520px; }
-
 .app-root.size-xlarge .settings-sheet__list-item,
 .app-root.size-xxlarge .settings-sheet__list-item { height: 76px; }
-
 /* 手机竖屏仍然紧凑:避免小尺寸被大屏档位误伤。 */
 .app-root.size-compact .episode-chip { min-height: 38px; }
 .app-root.size-compact .detail__actions .pill { min-height: 38px; }
 .app-root.size-compact .channel-card { padding: 12px; }
 .app-root.size-compact .setting-row { min-height: 52px; }
-
 /* ---------- 搜索页重做(单栏范式)补充覆盖 ---------- */
 /* 搜索源紧凑条:单行不折。toggle 固定行高,current 占剩余宽度且不换行。 */
 .search-source { margin-bottom: 14px; }
@@ -1785,7 +1318,6 @@ page {
 .app-root.size-large .search-source__toggle,
 .app-root.size-xlarge .search-source__toggle,
 .app-root.size-xxlarge .search-source__toggle { height: 52px; }
-
 /* 搜索发现:词块区留白精简,作为首屏主内容自然铺排。 */
 .search-discover .word-cloud:first-child {
   border-top-width: 0;
@@ -1793,7 +1325,6 @@ page {
   margin-bottom: 24px;
 }
 .search-discover .word-cloud:first-child .word-cloud__label { font-size: 16px; }
-
 /* 搜索结果状态行:紧凑,与结果网格留白协调。 */
 .search-hint {
   display: block;
@@ -1801,10 +1332,8 @@ page {
   color: #94a3b8;
   font-size: 14px;
 }
-
 /* 已搜索:结果网格恢复按屏幕分档的全局 cols-* 列数(不再受旧双栏 3/4/5 列限制)。
    旧的 size-large/xlarge/xxlarge 专属 3/4/5 列规则已被本段覆盖删除,统一走文件末尾 cols 档位。 */
-
 /* ---------- 远程搜索入口按钮(搜索框右侧) ---------- */
 .remote-search-button {
   min-width: 108px;
@@ -1834,7 +1363,6 @@ page {
 .app-root.screen-narrow .remote-search-button__text { font-size: 14px; }
 .app-root.screen-narrow .search-input { margin-right: 8px; }
 .app-root.form-mobile.screen-narrow .search-input { padding: 8px 12px; }
-
 /* ---------- 详情页重做(主流视频 App 范式) ----------
  * 竖屏:小海报 + 标题/评分/元信息/简介并排,操作区独立一行(播放突出)。
  * 覆盖上方 .form-mobile .detail__banner { flex-direction: column } 的旧堆叠布局。 */
@@ -1842,89 +1370,38 @@ page {
   flex-direction: row;
   align-items: flex-start;
 }
-.app-root.form-mobile .detail__poster,
-.app-root.form-mobile.screen-narrow .detail__poster {
-  width: 180px;
-  margin-right: 18px;
-  margin-bottom: 0;
-  flex-shrink: 0;
-}
 .app-root.form-mobile .detail__info {
   flex: 1;
 }
 .app-root.form-mobile .detail__title { font-size: 22px; }
-
 /* 评分+元信息一行:评分配色突出,元信息次之。 */
-.detail__score-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  margin-top: 8px;
-}
-.detail__score {
-  color: #fbbf24;
-  font-size: 17px;
-  font-weight: bold;
-  margin-right: 14px;
-}
-.detail__meta-inline {
-  color: #94a3b8;
-  font-size: 14px;
-  flex: 1;
-}
-
 /* 简介:固定两行宽度内的省略,展开态由 JSX 去掉 text-maxline。 */
-.detail__desc-row { margin-top: 10px; }
-.detail__desc { font-size: 14px; line-height: 1.4; }
-
 /* 操作区:独立于信息区,全宽;竖屏播放按钮独占整行,次要按钮紧凑排列。 */
 .detail__actions {
   margin-top: 20px;
   grid-template-columns: repeat(5, 1fr);
   gap: 10px;
 }
-.detail__actions .detail-action--primary {
-  grid-column: 1 / 6;
-}
 .detail__actions .pill { min-height: 46px; }
 .app-root.form-mobile .detail__actions .pill { min-height: 44px; }
 .app-root.form-mobile .detail__actions .pill__text { font-size: 13px; }
-
 /* 大屏恢复多列(播放不再独占整行,信息在大屏本就横向宽裕)。 */
 .app-root.size-large .detail__actions,
 .app-root.size-xlarge .detail__actions,
 .app-root.size-xxlarge .detail__actions {
   grid-template-columns: repeat(6, 1fr);
 }
-.app-root.size-large .detail__actions .detail-action--primary,
-.app-root.size-xlarge .detail__actions .detail-action--primary,
-.app-root.size-xxlarge .detail__actions .detail-action--primary {
-  grid-column: auto;
-}
-
 /* ---------- 详情页竖屏精修(实测溢出修复) ---------- */
 /* 海报固定宽高:避免 aspect-ratio 在无约束 flex 里把高度撑到占满屏。 */
-.app-root.form-mobile .detail__poster,
-.app-root.form-mobile.screen-narrow .detail__poster {
-  width: 128px;
-  height: 190px;
-  aspect-ratio: auto;
-}
 /* 次要按钮竖屏 3 列:5 列每格太窄致中文竖排。 */
 .app-root.form-mobile.screen-narrow .detail__actions {
   grid-template-columns: repeat(3, 1fr);
 }
 /* 简介紧凑:3 行内,字号收小。 */
-.app-root.form-mobile .detail__desc { font-size: 13px; }
-.app-root.form-mobile .detail__score-row { flex-wrap: wrap; }
-
 /* 次要按钮竖排根治:3 列时主按钮跨 3 列(不是 5 列),每格更宽文字不折。 */
 .app-root.form-mobile.screen-narrow .detail__actions {
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
-}
-.app-root.form-mobile.screen-narrow .detail__actions .detail-action--primary {
-  grid-column: 1 / 4;
 }
 .app-root.form-mobile.screen-narrow .detail__actions .pill {
   min-height: 48px;
@@ -1933,35 +1410,22 @@ page {
   font-size: 15px;
   white-space: nowrap;
 }
-
 /* ============================================================
  * 大屏 TV (form-tv) 布局精修 — 对齐主流大厂 TV 视频 App 范式
  * 只作用于 form-tv,不影响已多轮实测的 form-mobile 竖屏布局。
  * ============================================================ */
-
 /* ---------- 详情页:定高海报(不撑满屏)+播放主按钮独立一行+次要按钮一行铺满 ---------- */
 .app-root.form-tv .detail__banner { align-items: flex-start; }
-.app-root.form-tv .detail__poster {
-  width: 260px;
-  height: 380px;
-  aspect-ratio: auto;       /* 去掉 0.6667 比例锁定,防 aspect×width 把高度撑到近全屏 */
-  flex-shrink: 0;
-  margin-right: 32px;
-}
 .app-root.form-tv .detail__info { flex: 1; }
-.app-root.form-tv .detail__score-row { margin-top: 14px; }
-.app-root.form-tv .detail__desc-row { margin-top: 14px; }
 /* 5 列:播放按钮独占首行,5 个次要操作铺满次行,文字均单行不折。 */
 .app-root.form-tv .detail__actions {
   grid-template-columns: repeat(5, 1fr);
   gap: 12px;
   margin-top: 24px;
 }
-.app-root.form-tv .detail__actions .detail-action--primary { grid-column: 1 / 6; }
 .app-root.form-tv .detail__actions .hero__play-text { font-size: 22px; white-space: nowrap; }
 .app-root.form-tv .detail__actions .pill { min-height: 54px; }
 .app-root.form-tv .detail__actions .pill__text { font-size: 18px; white-space: nowrap; }
-
 /* ---------- 设置页:限宽 + 标签左/值右对齐,消除右侧大块空白 ---------- */
 .app-root.form-tv .setting-row {
   max-width: 880px;
@@ -1973,7 +1437,6 @@ page {
 .app-root.form-tv .setting-value { flex: 1; text-align: right; font-size: 18px; }
 .app-root.form-tv .settings-group-title { font-size: 19px; margin-top: 22px; }
 .app-root.form-tv .settings-subtitle { font-size: 15px; }
-
 /* ---------- 首页:大屏 Hero 加高 + 字号层级;海报行标题更清晰 ---------- */
 .app-root.form-tv .hero { height: 320px; margin-bottom: 26px; }
 .app-root.form-tv .hero__title { font-size: 40px; }
@@ -1982,17 +1445,14 @@ page {
 .app-root.form-tv .section-title { font-size: 26px; margin-bottom: 16px; }
 .app-root.form-tv .category-bar { margin-bottom: 22px; }
 .app-root.form-tv .category-chip__text { font-size: 19px; }
-
 /* ---------- 搜索页:大屏热词/发现字号与间距适配 ---------- */
 .app-root.form-tv .word-chip__text { font-size: 17px; }
 .app-root.size-large .word-chip__text { font-size: 17px; }
 .app-root.form-tv .search-discover .word-cloud:first-child { margin-bottom: 28px; }
-
 /* ---------- 直播页:大屏频道卡字号适配(网格列数由 cols-N 控制) ---------- */
 .app-root.size-large .channel-card { padding: 20px; }
 .app-root.size-large .channel-card__name { font-size: 22px; }
 .app-root.size-large .channel-card__group { font-size: 15px; }
-
 /* ============================================================
  * 大屏 TV 设置弹层:从内联卡片改为居中模态框 + 紧凑列表
  * ============================================================ */
@@ -2021,7 +1481,6 @@ page {
   border-bottom-style: solid;
 }
 .app-root.form-tv .settings-sheet__text { font-size: 16px; line-height: 1.5; }
-
 /* 站点列表:大屏每行列更高但间距紧凑,list 高度够显示 6-7 项。 */
 .app-root.form-tv .settings-sheet__list {
   height: 440px;
@@ -2046,7 +1505,6 @@ page {
 .app-root.form-tv .settings-sheet__list-item .setting-value {
   font-size: 17px;
 }
-
 /* 弹层内的普通 SettingRow(关闭/选项):限宽、紧凑、统一对齐。 */
 .app-root.form-tv .settings-sheet > .setting-row {
   max-width: none;
@@ -2058,33 +1516,19 @@ page {
   margin-top: 10px;
   background-color: #1e293b;
 }
-.app-root.form-tv .settings-sheet .save-button { margin-top: 14px; }
-
 /* ============================================================
  * 大屏 TV 第二轮严格审计修正(2026-12-13)
  * 逐页实测截图定位的问题,只作用 form-tv,不影响手机布局。
  * ============================================================ */
-
 /* --- P0:页面标题黑色不可见(根因:.page-title 无 color,Lynx text 不继承 page 的 color)。
        已在本文件基础规则补 color:#f8fafc;此处仅统一大屏字阶与间距。 --- */
-.app-root.form-tv .page-title { font-size: 38px; margin-bottom: 10px; }
 .app-root.form-tv .settings-subtitle { margin-bottom: 18px; }
-
 /* --- P1:详情页右栏信息区。源站常返回空 score/year/desc,右侧只剩一行标题显得空旷。
        放大标题/元信息字阶,补全行间距,让信息区纵向更饱满、对齐大屏阅读距离。 --- */
 .app-root.form-tv .detail__title { font-size: 46px; line-height: 1.25; }
-.app-root.form-tv .detail__score-row { min-height: 34px; margin-top: 18px; }
-.app-root.form-tv .detail__score { font-size: 24px; }
-.app-root.form-tv .detail__meta-inline,
-.app-root.form-tv .detail__meta { font-size: 20px; margin-top: 12px; }
-.app-root.form-tv .detail__desc-row { margin-top: 22px; }
-.app-root.form-tv .detail__desc { font-size: 20px; line-height: 1.6; }
-.app-root.form-tv .detail__desc-toggle { font-size: 18px; }
 /* 海报随信息区字阶同步放大,避免左小右空的比例失衡。 */
-.app-root.form-tv .detail__poster { width: 300px; height: 440px; }
 /* 兜底"暂无简介"与线路空提示:字号提升,避免小字挤在按钮下方。 */
 .app-root.form-tv .detail-content .empty-hint { font-size: 20px; margin-top: 24px; }
-
 /* --- P1:首页首屏。banner 高 320 在 1080p 上占比偏小、卡片标题 16px 偏小。
        加大 banner 与卡片标题字阶,让大屏首屏信息密度接近主流 TV App。 --- */
 .app-root.form-tv .hero { height: 380px; }
@@ -2093,17 +1537,14 @@ page {
 .app-root.form-tv .media-card__title { font-size: 19px; }
 .app-root.form-tv .media-card__sub { font-size: 15px; }
 .app-root.form-tv .media-row { margin-bottom: 34px; }
-
 /* --- P1:分类页/搜索结果卡片标题折行(中文长标题 text-maxline 不稳),
        拉开 meta 内边距与行高,让两行标题也有稳定高度。 --- */
 .app-root.form-tv .media-card__meta { padding: 12px 14px; }
-
 /* --- P1:设置项行高与字阶,匹配大屏遥控器阅读距离。 --- */
 .app-root.form-tv .setting-row { min-height: 66px; }
 .app-root.form-tv .setting-label { font-size: 21px; }
 .app-root.form-tv .setting-value { font-size: 20px; }
 .app-root.form-tv .settings-group-title { font-size: 23px; }
-
 /* ============================================================
  * 手机 (form-mobile) 设置弹层:修复 setting-row 竖排导致的超高间距
  * 根因:.form-mobile .setting-row { flex-direction:column } 全局误伤弹层内的行,
@@ -2157,11 +1598,9 @@ page {
   padding: 8px 12px;
 }
 .app-root.form-mobile .settings-sheet > .setting-row .setting-label { width: auto; margin-bottom: 0; flex: 1; }
-
 /* ============================================================
  * 手机小屏严格审计修正(对齐主流视频 App 范式)
  * ============================================================ */
-
 /* P0 分类条中文竖排根治:flex:1 均分把 8 个 chip 压到 ~45dp,中文逐字竖排。
    改为单行横向 scroll-view:chip 不伸缩、按内容宽度、文字 nowrap,
    单行紧凑且全部分类可滑动访问(对齐爱奇艺/腾讯视频手机端分类栏)。 */
@@ -2180,7 +1619,6 @@ page {
   white-space: nowrap;
   line-height: 22px;
 }
-
 /* P1 卡片标题/副标题长中文折行重叠:text-maxline 对长中文不可靠,
    用 nowrap + ellipsis 强制单行截断,避免压住副标题/溢出卡片。 */
 .app-root.form-mobile .media-card__title,
@@ -2191,7 +1629,6 @@ page {
   line-height: 20px;
 }
 .app-root.form-mobile .media-card__meta { height: 48px; }
-
 /* 大屏分类栏:容器已从 scroll-view 改回普通 view(见 HomePage isTv 分支),
    flex:1 均分天然生效铺满整行;这里只补 chip 间距与高度,让大屏分类更舒展。 */
 .app-root.form-tv .category-bar {
@@ -2201,14 +1638,12 @@ page {
   margin-right: 12px;
   padding: 10px 6px;
 }
-
 /* ============================================================
  * 优酷风格 · 手机版 UI 重塑(2026-12-14)
  * 参考 /cankao 四张优酷截图:白底、文字频道Tab(选中加粗+下划线)、
  * 大Banner圆角、section 标题+换一换、3列竖版海报带角标。
  * 只作用 form-mobile.screen-narrow,不改大屏 TV 已验证布局。
  * ============================================================ */
-
 /* --- 频道 Tab:去掉胶囊底色,改文字选中加粗 + 底部指示条(优酷顶部频道样式) --- */
 .app-root.form-mobile.screen-narrow .category-bar {
   padding-bottom: 0;
@@ -2241,7 +1676,6 @@ page {
   border-bottom-color: #2563eb;
   border-bottom-style: solid;
 }
-
 /* --- section 标题行:左标题 + 右"换一换"(优酷"今日给您的专属推荐") --- */
 .section-head {
   display: flex;
@@ -2261,7 +1695,6 @@ page {
   color: #2563eb;
   font-size: 14px;
 }
-
 /* --- 卡片角标:优酷左上角 VIP/独播 高对比彩色角标 --- */
 .app-root.form-mobile .media-card__badge {
   top: 0;
@@ -2273,13 +1706,11 @@ page {
   font-size: 11px;
   font-weight: bold;
 }
-
 /* 频道Tab文字色适配深色主题(默认):优酷白底黑字 -> 本项目深底用亮字,浅色主题保留优酷黑字。 */
 .app-root.form-mobile.screen-narrow .category-chip__text { color: #94a3b8; }
 .app-root.form-mobile.screen-narrow .category-chip--active .category-chip__text { color: #ffffff; }
 .app-root.theme-light.form-mobile.screen-narrow .category-chip__text { color: #6b7280; }
 .app-root.theme-light.form-mobile.screen-narrow .category-chip--active .category-chip__text { color: #111827; }
-
 /* ============================================================
  * 优酷风格 · 搜索页热搜榜(2026-12-14)
  * ============================================================ */
@@ -2344,7 +1775,6 @@ page {
 .app-root.theme-light .hot-rank__title { color: #111827; }
 .app-root.theme-light .hot-rank__word { color: #1f2937; }
 .app-root.theme-light .hot-rank__row { border-bottom-color: #e5e7eb; }
-
 /* ============================================================
  * 优酷风格 · 详情页操作行/信息区(2026-12-14)
  * ============================================================ */
@@ -2352,9 +1782,6 @@ page {
 .app-root.form-mobile.screen-narrow .detail__actions {
   grid-template-columns: repeat(5, 1fr);
   gap: 8px;
-}
-.app-root.form-mobile.screen-narrow .detail__actions .detail-action--primary {
-  grid-column: 1 / 6;
 }
 .app-root.form-mobile.screen-narrow .detail__actions .pill {
   min-height: 46px;
@@ -2364,21 +1791,12 @@ page {
   font-size: 13px;
 }
 /* 详情信息区文字提亮(避免半透明观感),标题居中对齐优酷详情头图感。 */
-.app-root.form-mobile.screen-narrow .detail__title {
-  color: #f8fafc;
-  text-align: center;
-  font-size: 20px;
-}
-.app-root.form-mobile.screen-narrow .detail__desc {
-  color: #cbd5e1;
-}
-
 /* ============================================================
  * 优酷风格 · 浅色主题内容区完整覆盖(2026-12-14)
  * 根因:theme-light 此前只改 nav/设置行,内容区仍用深色壁纸底,
  *      导致深底+深字(section-title/hot-rank 等)几乎不可见。
  *      当前设备为浅色主题,补全内容区白底 + 卡片浅灰 + 文字深色,
- *      整体呈现优酷白底设计语言。深色主题(theme-dark)不受影响。
+ *      整体呈现优酷白底设计语言。
  * ============================================================ */
 .app-root.theme-light .content,
 .app-root.theme-light .page-slot,
@@ -2416,9 +1834,6 @@ page {
 .app-root.theme-light .detail__actions .pill__text {
   color: #1f2937;
 }
-.app-root.theme-light .detail__desc {
-  color: #4b5563;
-}
 .app-root.theme-light .detail-section-title {
   color: #2563eb;
 }
@@ -2438,7 +1853,6 @@ page {
   color: #ffffff;
 }
 /* 详情主播放按钮保持蓝色(不变) */
-
 /* 浅色主题:搜索源折叠条 + 词云 chip 改浅色(消除深蓝残留) */
 .app-root.theme-light .search-source__toggle {
   background-color: #e8edf5;
@@ -2472,22 +1886,10 @@ page {
 .app-root.theme-light .empty-hint {
   color: #6b7280;
 }
-
 /* 修正:form-mobile.screen-narrow 曾把详情标题写死白色,浅色主题下白底看不见。 */
 .app-root.theme-light.form-mobile.screen-narrow .detail__title {
   color: #111827;
 }
-.app-root.theme-light.form-mobile.screen-narrow .detail__desc {
-  color: #4b5563;
-}
-.app-root.theme-light .detail__meta,
-.app-root.theme-light .detail__meta-inline {
-  color: #6b7280;
-}
-.app-root.theme-light .detail__desc-toggle {
-  color: #2563eb;
-}
-
 /* ============================================================
  * 导航重构:底部 4 Tab + 子页返回条 + 首页搜索框 + 分享页 (2026-12-14)
  * 目标结构(手机+TV 统一):
@@ -2495,7 +1897,6 @@ page {
  *   子页(搜索/历史/收藏):顶部返回条,回到来源主 Tab
  *   推送/传输并入分享页;收藏/历史入口并入设置页"我的"分组
  * ============================================================ */
-
 /* ---- 1. shell 统一纵向:content 在上,底部导航在下 ---- */
 .app-root.form-tv .shell {
   flex-direction: column;
@@ -2503,7 +1904,6 @@ page {
 .app-root .content {
   flex: 1;
 }
-
 /* ---- 2. 底部导航容器 ---- */
 .bottom-nav {
   display: flex;
@@ -2561,7 +1961,6 @@ page {
 .app-root.theme-light .bottom-nav__item--active .bottom-nav__text {
   color: #2563eb;
 }
-
 /* ---- 3. 子页顶部返回条 ---- */
 .sub-header {
   display: flex;
@@ -2607,7 +2006,6 @@ page {
 .app-root.theme-light .sub-header__title {
   color: #111827;
 }
-
 /* ---- 4. 首页顶部搜索入口(优酷式圆角搜索框) ---- */
 .home-search {
   display: flex;
@@ -2661,7 +2059,6 @@ page {
 .app-root.theme-light .home-search__go {
   color: #2563eb;
 }
-
 /* ---- 5. 分享页分段 Tab(推送/传输) ---- */
 .share-tabs {
   display: flex;
@@ -2715,12 +2112,7 @@ page {
 .app-root.theme-light .share-tab--active .share-tab__text {
   color: #ffffff;
 }
-
 /* ---- 6. 设置页"我的"分组入口高亮 ---- */
-.settings-mine .setting-row:first-of-type {
-  margin-top: 2px;
-}
-
 /* ============================================================
  * 设置页 → 个人中心"我的"(对齐优酷截图 2026-12-14)
  * 结构:4 圆形快捷入口 + 继续观看横滑 + 3 列功能宫格 + 原设置分组
@@ -2730,49 +2122,7 @@ page {
   width: 100%;
   margin-bottom: 18px;
 }
-
 /* 顶部四个圆形快捷入口 */
-.me-quick {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-around;
-  width: 100%;
-  padding: 14px 6px;
-  margin-bottom: 14px;
-  border-radius: 14px;
-  background-color: #161f2e;
-}
-.me-quick__item {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-.me-quick__icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 26px;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 8px;
-}
-.me-quick__icon--history { background-color: #3b82f6; }
-.me-quick__icon--fav { background-color: #f59e0b; }
-.me-quick__icon--site { background-color: #10b981; }
-.me-quick__icon--api { background-color: #8b5cf6; }
-.me-quick__glyph {
-  color: #ffffff;
-  font-size: 28px;
-  text-align: center;
-}
-.me-quick__label {
-  color: #cbd5e1;
-  font-size: 13px;
-  text-align: center;
-}
-
 /* 继续观看横滑卡片 */
 .me-continue {
   width: 100%;
@@ -2823,74 +2173,21 @@ page {
   font-size: 11px;
   margin-top: 2px;
 }
-
 /* 功能宫格 3 列 */
-.me-grid {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  width: 100%;
-  padding: 8px;
-  border-radius: 14px;
-  background-color: #161f2e;
-}
-.me-grid__cell {
-  width: 33.33%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 76px;
-  border-radius: 10px;
-  margin-bottom: 4px;
-}
-.me-grid__glyph {
-  color: #93c5fd;
-  font-size: 24px;
-  text-align: center;
-  margin-bottom: 6px;
-}
-.me-grid__label {
-  color: #cbd5e1;
-  font-size: 13px;
-  text-align: center;
-}
-
 /* 手机窄屏:图标/宫格略收紧 */
-.app-root.form-mobile.screen-narrow .me-quick__icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 23px;
-}
-.app-root.form-mobile.screen-narrow .me-quick__glyph { font-size: 24px; }
-.app-root.form-mobile.screen-narrow .me-grid__cell { height: 68px; }
 /* TV 大屏:放大 */
-.app-root.form-tv .me-quick__icon { width: 68px; height: 68px; border-radius: 34px; }
-.app-root.form-tv .me-quick__glyph { font-size: 36px; }
-.app-root.form-tv .me-quick__label,
-.app-root.form-tv .me-grid__label { font-size: 18px; }
 .app-root.form-tv .me-continue__title { font-size: 22px; }
-.app-root.form-tv .me-grid__cell { height: 96px; }
-.app-root.form-tv .me-grid__glyph { font-size: 30px; }
-
 /* 浅色主题:白卡片 + 深字 + 彩色图标保留 */
-.app-root.theme-light .me-quick,
-.app-root.theme-light .me-continue,
-.app-root.theme-light .me-grid { background-color: #ffffff; }
-.app-root.theme-light .me-quick__label,
-.app-root.theme-light .me-grid__label,
+.app-root.theme-light .me-continue { background-color: #ffffff; }
 .app-root.theme-light .me-continue__name { color: #1f2937; }
 .app-root.theme-light .me-continue__title { color: #111827; }
 .app-root.theme-light .me-continue__ep { color: #6b7280; }
 .app-root.theme-light .me-continue__more-text { color: #2563eb; }
-.app-root.theme-light .me-grid__glyph { color: #2563eb; }
-
 /* ============================================================
  * UI 精调:字体 / 颜色 / 焦点 / 搜索框 / 弹窗 (2026-12-14)
  * 对照优酷参考图,统一字阶与配色,强化焦点反馈,修复搜索占位截断。
  * 全部为末尾覆盖,不动既有规则;深浅主题分别处理。
  * ============================================================ */
-
 /* ---------- 1. 字体:统一手机字阶 ---------- */
 /* section 标题:22px 过粗过大,收敛到 18px 常规粗 */
 .app-root.form-mobile.screen-narrow .section-title {
@@ -2903,10 +2200,7 @@ page {
 /* 底部导航文字:13 → 14px,选中加粗 */
 .app-root.form-mobile.screen-narrow .bottom-nav__text { font-size: 14px; }
 /* 个人中心标签微调 */
-.app-root.form-mobile.screen-narrow .me-quick__label { font-size: 12px; }
-.app-root.form-mobile.screen-narrow .me-grid__label { font-size: 12px; }
 .app-root.form-mobile.screen-narrow .me-continue__name { font-size: 12px; }
-
 /* ---------- 2. 搜索框精调 ---------- */
 /* 首页搜索入口:深色底提亮层次、占位更清晰、右侧搜索键更醒目 */
 .home-search {
@@ -2920,7 +2214,6 @@ page {
 .app-root.theme-light .home-search__icon,
 .app-root.theme-light .home-search__ph { color: #64748b; }
 .app-root.theme-light .home-search__go { color: #2563eb; }
-
 /* 搜索页:手机窄屏把"搜索/远程搜索"按钮换行到第二行,输入框独占首行,
    彻底解决占位文字被挤截断(优酷搜索框即输入框大字主体)。 */
 .app-root.form-mobile.screen-narrow .search-bar {
@@ -2967,21 +2260,17 @@ page {
   background-color: #e2e8f0;
 }
 .app-root.theme-light.form-mobile.screen-narrow .remote-search-button__text { color: #475569; }
-
 /* ---------- 3. 焦点:强化 TV 遥控器焦点、手机 active 反馈 ---------- */
 .app-root.input-remote .tv-focusable:focus {
   border-color: #7dd3fc;
   background-color: #1d4ed8;
 }
-.app-root.input-remote .tv-focusable:focus .bottom-nav__text,
-.app-root.input-remote .tv-focusable:focus .me-grid__label,
-.app-root.input-remote .tv-focusable:focus .me-quick__label {
+.app-root.input-remote .tv-focusable:focus .bottom-nav__text {
   color: #ffffff;
 }
 /* 手机:底部导航按下的瞬时反馈(active) */
 .app-root.form-mobile .bottom-nav__item:active { background-color: #1e293b; }
 .app-root.theme-light.form-mobile .bottom-nav__item:active { background-color: #e2e8f0; }
-
 /* ---------- 4. 弹窗精调:更明确的模态卡片 ---------- */
 .settings-sheet {
   border-radius: 16px;
@@ -3012,14 +2301,6 @@ page {
 .app-root.form-mobile.screen-narrow .settings-sheet .setting-label { font-size: 15px; width: 120px; }
 .app-root.form-mobile.screen-narrow .settings-sheet .setting-value { font-size: 14px; }
 /* 保存按钮居中更像主操作 */
-.settings-sheet .save-button {
-  align-self: stretch;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
-  margin-top: 14px;
-}
-.app-root.form-mobile.screen-narrow .settings-sheet .save-button__text { font-size: 15px; }
 /* 浅色主题弹层:白底 + 蓝边 + 分隔线 */
 .app-root.theme-light .settings-sheet {
   background-color: #ffffff;
@@ -3031,7 +2312,6 @@ page {
 }
 .app-root.theme-light .settings-sheet .setting-label { color: #1f2937; }
 .app-root.theme-light .settings-sheet .setting-value { color: #2563eb; }
-
 /* ============================================================
  * 弹窗底部操作区精调:主操作 + 关闭等宽并排、同款按钮 (2026-12-14)
  * 解决"蓝色通栏保存 + 灰色SettingRow关闭"上下排列、样式不协调。
@@ -3066,80 +2346,18 @@ page {
 .app-root.form-mobile.screen-narrow .sheet-action { height: 44px; }
 .app-root.form-mobile.screen-narrow .sheet-action__text { font-size: 14px; }
 /* 旧的 save-button 已弃用(保留规则防止其它残留引用异常) */
-.settings-sheet .save-button { display: none; }
-
 /* ============================================================
  * 设置宫格图标精致化:统一彩色圆形底 + 白色符号(和顶部快捷入口一致)
  * 解决原几何线条/彩色emoji混用、风格粗糙突兀 (2026-12-14)
  * ============================================================ */
-.me-grid__icon {
-  display: flex;
-  width: 46px;
-  height: 46px;
-  border-radius: 23px;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 8px;
-}
-.me-grid__glyph {
-  color: #ffffff;
-  font-size: 22px;
-  text-align: center;
-  font-weight: bold;
-}
 /* 九个图标各自配色,色系统一为柔和的品牌色 */
-.me-grid__icon--player    { background-color: #3b82f6; }
-.me-grid__icon--theme     { background-color: #8b5cf6; }
-.me-grid__icon--wallpaper { background-color: #ec4899; }
-.me-grid__icon--speed     { background-color: #f59e0b; }
-.me-grid__icon--danmu     { background-color: #14b8a6; }
-.me-grid__icon--epg       { background-color: #0ea5e9; }
-.me-grid__icon--backup    { background-color: #22c55e; }
-.me-grid__icon--log       { background-color: #64748b; }
-.me-grid__icon--about     { background-color: #6366f1; }
-.app-root.form-mobile.screen-narrow .me-grid__icon { width: 42px; height: 42px; border-radius: 21px; }
-.app-root.form-mobile.screen-narrow .me-grid__glyph { font-size: 20px; }
 /* 宫格 cell 需要更高容纳圆形图标 */
-.app-root.form-mobile.screen-narrow .me-grid__cell { height: 84px; }
-.app-root.form-tv .me-grid__icon { width: 60px; height: 60px; border-radius: 30px; }
-.app-root.form-tv .me-grid__glyph { font-size: 30px; }
-.app-root.form-tv .me-grid__cell { height: 110px; }
-
 /* ============================================================
  * 设置网格单元:图标+名称+当前值,全设置页统一网格形态 (2026-12-14)
  * ============================================================ */
-.me-grid__value {
-  color: #64748b;
-  font-size: 11px;
-  text-align: center;
-  margin-top: 3px;
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.app-root.theme-light .me-grid__value { color: #64748b; }
-.app-root.form-tv .me-grid__value { font-size: 15px; }
 /* 网格单元容纳三行(图标+名称+值) */
-.app-root.form-mobile.screen-narrow .me-grid__cell { height: 92px; }
-.app-root.form-tv .me-grid__cell { height: 118px; }
 /* 网格间分组标题留白 */
-.me-grid { margin-bottom: 6px; }
-
 /* 进阶/普通设置网格新增图标配色 */
-.me-grid__icon--live      { background-color: #ef4444; }
-.me-grid__icon--ad        { background-color: #f43f5e; }
-.me-grid__icon--line      { background-color: #3b82f6; }
-.me-grid__icon--screen    { background-color: #0ea5e9; }
-.me-grid__icon--intro     { background-color: #a855f7; }
-.me-grid__icon--outro     { background-color: #a855f7; }
-.me-grid__icon--grid      { background-color: #14b8a6; }
-.me-grid__icon--refresh   { background-color: #06b6d4; }
-.me-grid__icon--ijk       { background-color: #f59e0b; }
-.me-grid__icon--render    { background-color: #8b5cf6; }
-.me-grid__icon--dns       { background-color: #22c55e; }
-.me-grid__icon--subtitle  { background-color: #6366f1; }
-
 /* ============================================================
  * 设置网格连成一体:所有分组网格包在一块卡片内,消除组间黑色缝隙 (2026-12-14)
  * ============================================================ */
@@ -3158,13 +2376,6 @@ page {
   padding-left: 4px;
 }
 .settings-grids > .settings-group-title:first-child { margin-top: 4px; }
-/* 块内 me-grid:去掉各自的背景/圆角/内边距,透明铺在统一卡片上 */
-.settings-grids > .me-grid {
-  padding: 0;
-  margin-bottom: 0;
-  border-radius: 0;
-  background-color: transparent;
-}
 /* 进阶区同样融入统一卡片 */
 .settings-grids .settings-advanced { padding-left: 0; }
 .settings-grids .settings-advanced > .settings-group-title {
@@ -3172,19 +2383,9 @@ page {
   margin-bottom: 4px;
   padding-left: 4px;
 }
-.settings-grids .settings-advanced > .me-grid {
-  padding: 0;
-  margin-bottom: 0;
-  border-radius: 0;
-  background-color: transparent;
-}
 /* 浅色主题:整块白底 */
 .app-root.theme-light .settings-grids { background-color: #ffffff; }
-
 /* 补齐设置网格遗漏的图标配色 */
-.me-grid__icon--history { background-color: #3b82f6; }
-.me-grid__icon--api { background-color: #8b5cf6; }
-
 /* 继续观看:查看全部历史入口 */
 .me-continue__all {
   align-items: center;
@@ -3195,7 +2396,6 @@ page {
 }
 .me-continue__all-text { color: #60a5fa; font-size: 13px; text-align: center; }
 .app-root.theme-light .me-continue__all-text { color: #2563eb; }
-
 /* ============================================================
  * 详情页顶部视频区(优酷式小窗播放占位,2026-12-14)
  * 原生 MiniPlayerView 浮在此区域自动播放;此为 Lynx 侧占位/点击全屏入口。
@@ -3211,35 +2411,8 @@ page {
   align-items: center;
   justify-content: center;
 }
-.detail-video-stage__poster {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.35;
-}
-.detail-video-stage__play {
-  width: 56px;
-  height: 56px;
-  border-radius: 28px;
-  background-color: rgba(37, 99, 235, 0.85);
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-.detail-video-stage__play-text { color: #ffffff; font-size: 26px; text-align: center; }
-.detail-video-stage__hint {
-  position: absolute;
-  bottom: 10px;
-  color: #cbd5e1;
-  font-size: 12px;
-  z-index: 2;
-}
 .app-root.form-tv .detail-video-stage { height: 42vw; }
 .app-root.theme-light .detail-video-stage { background-color: transparent; }
-.app-root.theme-light .detail-video-stage__hint { color: #475569; }
-
 /* ============================================================
  * 详情页:去掉海报+简介,顶部视频区改透明等高占位 (2026-12-14)
  * 原生小窗浮在此处播放,Lynx 不再渲染海报/按钮/文字,避免双层画面。
@@ -3256,18 +2429,14 @@ page {
 .detail__info { width: 100%; }
 .detail-page .detail__title { text-align: left; }
 .app-root.form-tv .detail-video-stage { height: 42vw; }
-
 /* 标题区顶部留白:避免被原生小窗黑色边缘压住 */
 .detail-hero .detail__banner { padding-top: 10px; }
-.app-root.form-mobile.screen-narrow .detail-hero .detail__banner { padding-top: 14px; }
-
 /* ============================================================
  * 详情页按优酷参考图重构(2026-12-14)
  * 结构:通栏视频(原生浮层) / Tab / 标题+chip / 图标操作行 / 选集
  * ============================================================ */
 /* 详情页整体:让视频区能通栏(抵消 content 左右 padding) */
 .detail-page { padding-left: 0; padding-right: 0; }
-
 /* 顶部通栏视频占位:全宽 16:9,紧贴状态栏(原生小窗浮在此处) */
 .detail-video-stage {
   width: 100%;
@@ -3276,7 +2445,6 @@ page {
   margin-bottom: 0;
 }
 .app-root.form-tv .detail-video-stage { height: 42vw; }
-
 /* 信息区:参考图左对齐、紧凑 */
 .detail-hero .detail__banner { padding: 14px 16px 10px; }
 .detail__title-row {
@@ -3315,7 +2483,6 @@ page {
   background-color: #1e293b;
 }
 .detail__chip--hot { color: #fbbf24; background-color: #3f2d12; }
-
 /* 图标操作行:4 等分,线性图标 + 小字(对齐参考图) */
 .detail__actions {
   display: flex;
@@ -3334,18 +2501,12 @@ page {
   justify-content: center;
   height: 56px;
 }
-.detail-icon-action__glyph {
-  color: #cbd5e1;
-  font-size: 24px;
-  text-align: center;
-}
 .detail-icon-action__label {
   color: #94a3b8;
   font-size: 11px;
   text-align: center;
   margin-top: 4px;
 }
-
 /* 选集区:标题行 + 倒序按钮 */
 .detail-episodes__head {
   display: flex;
@@ -3357,7 +2518,6 @@ page {
 .detail-episodes__reverse { padding: 6px 10px; }
 .detail-episodes__reverse-text { color: #60a5fa; font-size: 13px; }
 .detail-content { padding: 6px 16px 16px; }
-
 /* 浅色主题(优酷白底):标题深字、chip浅灰、图标深色、分隔线浅灰 */
 .app-root.theme-light .detail-video-stage { background-color: transparent; }
 .app-root.theme-light .detail__title { color: #111827; }
@@ -3365,23 +2525,15 @@ page {
 .app-root.theme-light .detail__chip { color: #475569; background-color: #f1f5f9; }
 .app-root.theme-light .detail__chip--hot { color: #d97706; background-color: #fef3c7; }
 .app-root.theme-light .detail__actions { border-bottom-color: #e5e7eb; }
-.app-root.theme-light .detail-icon-action__glyph { color: #334155; }
 .app-root.theme-light .detail-icon-action__label { color: #64748b; }
 .app-root.theme-light .detail-episodes__reverse-text { color: #2563eb; }
-
 /* 手机紧凑 */
-.app-root.form-mobile.screen-narrow .detail__title { font-size: 20px; }
-.app-root.form-mobile.screen-narrow .detail-hero .detail__banner { padding: 12px 14px 8px; }
 .app-root.form-mobile.screen-narrow .detail-content { padding: 6px 14px 16px; }
 /* TV 放大 */
 .app-root.form-tv .detail__title { font-size: 30px; }
-.app-root.form-tv .detail-icon-action__glyph { font-size: 32px; }
 .app-root.form-tv .detail-icon-action__label { font-size: 15px; }
 .app-root.form-tv .detail__chip { font-size: 15px; }
-
 /* 旧的居中标题/大按钮规则作废(本页已不用) */
-.detail-page .hero__play.detail-action--primary { display: none; }
-
 /* ============================================================
  * 详情页质感精修(2026-12-14):彩色圆底图标 + 精致chip + 紧凑选集
  * ============================================================ */
@@ -3409,26 +2561,10 @@ page {
 }
 .detail__chip--hot { color: #fbbf24; background-color: #3f2d12; border-color: #78500f; }
 .detail__chip--update { color: #60a5fa; background-color: #12233f; border-color: #1e40af; }
-
 /* 图标:彩色圆底 + 白符号 + 柔和阴影 */
-.detail-icon-action__icon {
-  display: flex;
-  width: 46px;
-  height: 46px;
-  border-radius: 23px;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 8px;
-}
-.detail-icon-action__icon--ep { background-color: #3b82f6; }
-.detail-icon-action__icon--source { background-color: #8b5cf6; }
-.detail-icon-action__icon--fav { background-color: #f59e0b; }
-.detail-icon-action__icon--share { background-color: #10b981; }
-.detail-icon-action__glyph { color: #ffffff; font-size: 22px; font-weight: bold; text-align: center; }
 .detail-icon-action__label { color: #cbd5e1; font-size: 12px; }
 .detail__actions { padding: 12px 6px 16px; }
 .detail-icon-action { height: 76px; }
-
 /* 选集区:标题精致 + chip 圆角边框 */
 .detail-section-title { font-size: 18px; font-weight: bold; color: #f8fafc; }
 .detail-episodes { margin-top: 4px; }
@@ -3444,11 +2580,8 @@ page {
   justify-content: center;
 }
 .episode-chip__text { color: #e2e8f0; font-size: 14px; text-align: center; }
-.episode-chip--active,
 .episode-chip.is-active { background-color: #2563eb; border-color: #2563eb; }
-.episode-chip--active .episode-chip__text { color: #ffffff; }
 .detail-episodes__reverse-text { font-size: 13px; }
-
 /* 浅色主题(优酷白底):chip白底灰边、图标保留彩色、选集淡灰卡片 */
 .app-root.theme-light .detail__lang { background-color: #f1f5f9; color: #475569; }
 .app-root.theme-light .detail__chip { color: #475569; background-color: #f8fafc; border-color: #e2e8f0; }
@@ -3458,13 +2591,8 @@ page {
 .app-root.theme-light .detail-section-title { color: #111827; }
 .app-root.theme-light .episode-chip { background-color: #f8fafc; border-color: #e2e8f0; }
 .app-root.theme-light .episode-chip__text { color: #1f2937; }
-
 /* 手机/TV 字号 */
-.app-root.form-mobile.screen-narrow .detail__title { font-size: 20px; }
 .app-root.form-tv .detail__title { font-size: 28px; }
-.app-root.form-tv .detail-icon-action__icon { width: 58px; height: 58px; border-radius: 29px; }
-.app-root.form-tv .detail-icon-action__glyph { font-size: 28px; }
-
 /* ============================================================
  * 详情页修正:纯图标行(消除双"选集") + 简介入口面板 + 收紧间距 (2026-12-14)
  * ============================================================ */
@@ -3482,17 +2610,14 @@ page {
 .detail__desc-text { color: #cbd5e1; font-size: 13px; line-height: 20px; }
 .app-root.theme-light .detail__desc-panel { background-color: #f8fafc; }
 .app-root.theme-light .detail__desc-text { color: #475569; }
-
 /* 纯图标行:去掉文字标签占位,图标更居中、行更紧凑 */
 .detail-icon-action__label { display: none; }
 .detail-icon-action { height: 60px; }
 .detail__actions { padding: 10px 6px 12px; }
 /* 标题区到图标行收紧:去掉多余下间距 */
 .detail-hero .detail__banner { padding-bottom: 6px; }
-
 /* 标题行 lang 改为 TvFocusable 后需明确 flex 行为 */
 .detail__lang { justify-content: center; align-items: center; }
-
 /* ============================================================
  * 详情页最终精修(高特异性覆盖所有历史冲突规则,2026-12-14)
  * 旧规则散落在 1200~2400 行,多次覆盖导致标题居中/布局错乱,此处统一锁定。
@@ -3505,7 +2630,6 @@ page {
 }
 /* 标题行:标题占满、简介胶囊贴右 */
 .detail__title-row { justify-content: space-between; width: 100%; }
-
 /* 图标操作行:强制 flex 均分(覆盖 2352/1914 等旧 grid 规则) */
 .app-root.form-mobile.screen-narrow .detail__actions,
 .app-root.form-tv .detail__actions,
@@ -3527,21 +2651,11 @@ page {
   justify-content: center;
 }
 /* 图标尺寸再精修:46→44,间距紧凑 */
-.app-root.form-mobile.screen-narrow .detail-icon-action__icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 22px;
-  margin-bottom: 0;
-}
-.app-root.form-mobile.screen-narrow .detail-icon-action__glyph { font-size: 21px; }
-
 /* 信息区紧凑:标题→chip→图标行无多余空隙 */
 .app-root.form-mobile.screen-narrow .detail-hero .detail__banner,
 .app-root.form-tv .detail-hero .detail__banner {
   padding: 12px 14px 6px;
 }
-.app-root.form-mobile.screen-narrow .detail__title { font-size: 20px; line-height: 26px; }
-
 /* 恢复图标文字标签(收藏/分享等),首个改"剧集"避免与下方"选集"重复 */
 .app-root .detail-icon-action__label { display: flex; }
 .app-root.form-mobile.screen-narrow .detail-icon-action__label {
@@ -3553,8 +2667,6 @@ page {
 }
 .app-root.theme-light .detail-icon-action__label { color: #475569; }
 .app-root.form-mobile.screen-narrow .detail-icon-action { height: 76px; }
-.app-root.form-mobile.screen-narrow .detail-icon-action__icon { margin-bottom: 0; }
-
 /* ============================================================
  * 详情页布局:标题左对齐 + 简介胶囊紧挨标题 (2026-12-14)
  * ============================================================ */
@@ -3562,45 +2674,30 @@ page {
 .app-root .detail__title { flex: 0 1 auto; margin-right: 12px; }
 .app-root .detail__lang { margin-left: 0; flex: 0 0 auto; }
 /* 标题左边距收紧:14 → 12 */
-.app-root.form-mobile.screen-narrow .detail-hero .detail__banner { padding-left: 12px; padding-right: 12px; }
-
 /* ============================================================
  * 详情页标题位置:贴近左边 + 与视频区留白 (2026-12-14)
  * ============================================================ */
-.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
-  padding-left: 6px;
-  padding-right: 6px;
-  padding-top: 18px;
-}
 /* 标题与简介紧挨,整体靠左 */
 .app-root .detail__title-row { justify-content: flex-start; }
 .app-root .detail__title { flex: 0 1 auto; margin-right: 10px; }
 .app-root .detail__lang { margin-left: 0; }
 /* 图标行/选集区也相应贴左 */
 .app-root.form-mobile.screen-narrow .detail-content { padding-left: 10px; padding-right: 10px; }
-
 /* 标题区再下移:加大与视频区的留白(18→34px) */
-.app-root.form-mobile.screen-narrow .detail-hero .detail__banner { padding-top: 34px; }
 .app-root.form-tv .detail-hero .detail__banner { padding-top: 40px; }
-
 /* ==========================================================================
  * DESIGN SYSTEM v2 — 统一视觉语言 (2026-12-16)
  * 目标:从高饱和彩色玩具感 → 克制的专业媒体 App。
  * 原则:8pt 间距 / 12-16px 圆角 / 一套色板 / 浅深双主题同源。
- * 适用范围:设置页个人中心(me-quick / me-grid)。不碰 JSX、不碰业务逻辑。
  * ========================================================================== */
-
 /* ---- Design Tokens(以类名模拟变量,Lynx 不支持 CSS 变量时直接落地) ----
    主色蓝 #2563EB  成功绿 #059669  警告橙 #D97706  紫 #7C3AED
    浅色底:主 #EFF6FF / 功 #ECFDF5 / 橙 #FFFBEB / 紫 #F5F3FF / 粉 #FDF2F8 / 青 #F0FDFA / 灰 #F1F5F9
    深色底:统一 #1E293B,符号用亮色
 */
-
 /* ===== 浅色模式:个人中心容器 ===== */
 .app-root.theme-light .me-center { margin-bottom: 16px; }
-.app-root.theme-light .me-quick,
 .app-root.theme-light .me-continue,
-.app-root.theme-light .me-grid,
 .app-root.theme-light .settings-grids {
   background-color: #FFFFFF;
   border-radius: 16px;
@@ -3612,169 +2709,23 @@ page {
   border-style: solid;
 }
 /* 快捷入口区:顶部,留白更大 */
-.app-root.theme-light .me-quick { padding: 20px 8px 16px; }
-
 /* ---- 快捷入口(一级):保留柔和实心圆,符号白色,尺寸统一 ---- */
-.app-root.theme-light .me-quick__icon {
-  width: 48px; height: 48px; border-radius: 24px; margin-bottom: 10px;
-}
-.app-root.theme-light .me-quick__icon--history { background-color: #3B82F6; }
-.app-root.theme-light .me-quick__icon--fav     { background-color: #F59E0B; }
-.app-root.theme-light .me-quick__icon--site    { background-color: #10B981; }
-.app-root.theme-light .me-quick__icon--api     { background-color: #8B5CF6; }
-.app-root.theme-light .me-quick__glyph { color: #FFFFFF; font-size: 22px; }
-.app-root.theme-light .me-quick__label {
-  color: #1E293B; font-size: 12px; font-weight: 500;
-}
-
 /* ---- 功能宫格(二级):浅底 + 同色系深符号,去高饱和实心圆 ---- */
-.app-root.theme-light .me-grid { padding: 8px; }
-.app-root.theme-light .me-grid__cell {
-  height: 88px; border-radius: 12px;
-}
-.app-root.theme-light .me-grid__icon {
-  width: 44px; height: 44px; border-radius: 14px;
-  margin-bottom: 8px;
-  border-width: 1px; border-style: solid;
-}
 /* 每类:柔和底 + 深符号 + 同色淡边 */
-.app-root.theme-light .me-grid__icon--player    { background-color: #EFF6FF; border-color: #DBEAFE; }
-.app-root.theme-light .me-grid__icon--theme     { background-color: #F5F3FF; border-color: #EDE9FE; }
-.app-root.theme-light .me-grid__icon--wallpaper { background-color: #FDF2F8; border-color: #FCE7F3; }
-.app-root.theme-light .me-grid__icon--speed     { background-color: #FFFBEB; border-color: #FEF3C7; }
-.app-root.theme-light .me-grid__icon--danmu     { background-color: #F0FDFA; border-color: #CCFBF1; }
-.app-root.theme-light .me-grid__icon--epg       { background-color: #F0F9FF; border-color: #E0F2FE; }
-.app-root.theme-light .me-grid__icon--backup    { background-color: #ECFDF5; border-color: #D1FAE5; }
-.app-root.theme-light .me-grid__icon--log       { background-color: #F1F5F9; border-color: #E2E8F0; }
-.app-root.theme-light .me-grid__icon--about     { background-color: #EEF2FF; border-color: #E0E7FF; }
-.app-root.theme-light .me-grid__icon--history   { background-color: #EFF6FF; border-color: #DBEAFE; }
-.app-root.theme-light .me-grid__icon--live      { background-color: #FEF2F2; border-color: #FEE2E2; }
-.app-root.theme-light .me-grid__icon--ad        { background-color: #FEF2F2; border-color: #FEE2E2; }
-.app-root.theme-light .me-grid__icon--line      { background-color: #EFF6FF; border-color: #DBEAFE; }
-.app-root.theme-light .me-grid__icon--screen    { background-color: #F0F9FF; border-color: #E0F2FE; }
-.app-root.theme-light .me-grid__icon--intro     { background-color: #F5F3FF; border-color: #EDE9FE; }
-.app-root.theme-light .me-grid__icon--outro     { background-color: #F5F3FF; border-color: #EDE9FE; }
-.app-root.theme-light .me-grid__icon--grid      { background-color: #F0FDFA; border-color: #CCFBF1; }
-.app-root.theme-light .me-grid__icon--refresh   { background-color: #F0F9FF; border-color: #E0F2FE; }
-.app-root.theme-light .me-grid__icon--ijk       { background-color: #FFFBEB; border-color: #FEF3C7; }
-.app-root.theme-light .me-grid__icon--render    { background-color: #F5F3FF; border-color: #EDE9FE; }
-.app-root.theme-light .me-grid__icon--dns       { background-color: #ECFDF5; border-color: #D1FAE5; }
-.app-root.theme-light .me-grid__icon--subtitle  { background-color: #EEF2FF; border-color: #E0E7FF; }
-.app-root.theme-light .me-grid__icon--api       { background-color: #F5F3FF; border-color: #EDE9FE; }
-.app-root.theme-light .me-grid__icon--site      { background-color: #ECFDF5; border-color: #D1FAE5; }
-
 /* 符号色:按色系映射,统一深色、可读 */
-.app-root.theme-light .me-grid__icon--player .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--history .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--line .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--api .me-grid__glyph { color: #2563EB; }
-.app-root.theme-light .me-grid__icon--theme .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--intro .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--outro .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--render .me-grid__glyph { color: #7C3AED; }
-.app-root.theme-light .me-grid__icon--wallpaper .me-grid__glyph { color: #DB2777; }
-.app-root.theme-light .me-grid__icon--speed .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--ijk .me-grid__glyph { color: #D97706; }
-.app-root.theme-light .me-grid__icon--danmu .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--grid .me-grid__glyph { color: #0D9488; }
-.app-root.theme-light .me-grid__icon--epg .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--screen .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--refresh .me-grid__glyph { color: #0284C7; }
-.app-root.theme-light .me-grid__icon--backup .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--dns .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--site .me-grid__glyph { color: #059669; }
-.app-root.theme-light .me-grid__icon--log .me-grid__glyph { color: #64748B; }
-.app-root.theme-light .me-grid__icon--about .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--subtitle .me-grid__glyph { color: #4F46E5; }
-.app-root.theme-light .me-grid__icon--live .me-grid__glyph,
-.app-root.theme-light .me-grid__icon--ad .me-grid__glyph { color: #DC2626; }
-
 /* 符号统一字号/字重 */
-.app-root.theme-light .me-grid__glyph { font-size: 21px; font-weight: 600; }
-.app-root.theme-light .me-grid__label { color: #334155; font-size: 12px; font-weight: 500; margin-top: 2px; }
-.app-root.theme-light .me-grid__value { color: #94A3B8; font-size: 11px; font-weight: 400; }
-
 /* v2 微调:宫格更紧凑,消除"表格线"感 */
-.app-root.theme-light .me-grid { padding: 6px; }
-.app-root.theme-light .me-grid__cell { height: 80px; margin-bottom: 2px; }
-.app-root.theme-light .me-grid__icon { width: 42px; height: 42px; border-radius: 12px; margin-bottom: 6px; }
-.app-root.theme-light .me-grid__glyph { font-size: 20px; }
 /* 分组容器(设置网格)与宫格同款留白 */
 .app-root.theme-light .settings-grids { padding: 12px 8px; }
-
 /* ==========================================================================
  * DESIGN SYSTEM v2 — 深色模式 (2026-12-16)
  * 同源 token:深底 #1E293B(卡片 #162033) + 亮符号,降低饱和度。
  * ========================================================================== */
-.app-root.theme-dark {
-  background-color: #0B1120;
-}
 /* 卡片:统一深蓝灰,淡边框 */
-.app-root.theme-dark .me-quick,
-.app-root.theme-dark .me-continue,
-.app-root.theme-dark .me-grid,
-.app-root.theme-dark .settings-grids {
-  background-color: #141E30;
-  border-radius: 16px;
-  border-width: 1px;
-  border-color: #223049;
-  border-style: solid;
-  padding: 16px 12px;
-  margin-bottom: 12px;
-}
-.app-root.theme-dark .me-quick { padding: 20px 8px 16px; }
-
 /* 快捷入口(一级):实心但降饱和,符号白 */
-.app-root.theme-dark .me-quick__icon {
-  width: 48px; height: 48px; border-radius: 24px; margin-bottom: 10px;
-}
-.app-root.theme-dark .me-quick__icon--history { background-color: #2563EB; }
-.app-root.theme-dark .me-quick__icon--fav     { background-color: #D97706; }
-.app-root.theme-dark .me-quick__icon--site    { background-color: #059669; }
-.app-root.theme-dark .me-quick__icon--api     { background-color: #7C3AED; }
-.app-root.theme-dark .me-quick__glyph { color: #FFFFFF; font-size: 22px; }
-.app-root.theme-dark .me-quick__label { color: #E2E8F0; font-size: 12px; font-weight: 500; }
-
 /* 功能宫格(二级):深底 32,亮符号(降饱和) */
-.app-root.theme-dark .me-grid { padding: 6px; }
-.app-root.theme-dark .me-grid__cell { height: 80px; border-radius: 12px; margin-bottom: 2px; }
-.app-root.theme-dark .me-grid__icon {
-  width: 42px; height: 42px; border-radius: 12px; margin-bottom: 6px;
-  background-color: #1E293B;
-  border-width: 1px; border-color: #334155; border-style: solid;
-}
-.app-root.theme-dark .me-grid__glyph { font-size: 20px; font-weight: 600; }
-.app-root.theme-dark .me-grid__label { color: #CBD5E1; font-size: 12px; font-weight: 500; margin-top: 2px; }
-.app-root.theme-dark .me-grid__value { color: #64748B; font-size: 11px; font-weight: 400; }
 /* 亮符号按色系映射(比浅色深符号略亮,保证深色底对比度) */
-.app-root.theme-dark .me-grid__icon--player .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--history .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--line .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--api .me-grid__glyph { color: #60A5FA; }
-.app-root.theme-dark .me-grid__icon--theme .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--intro .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--outro .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--render .me-grid__glyph { color: #A78BFA; }
-.app-root.theme-dark .me-grid__icon--wallpaper .me-grid__glyph { color: #F472B6; }
-.app-root.theme-dark .me-grid__icon--speed .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--ijk .me-grid__glyph { color: #FBBF24; }
-.app-root.theme-dark .me-grid__icon--danmu .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--grid .me-grid__glyph { color: #2DD4BF; }
-.app-root.theme-dark .me-grid__icon--epg .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--screen .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--refresh .me-grid__glyph { color: #38BDF8; }
-.app-root.theme-dark .me-grid__icon--backup .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--dns .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--site .me-grid__glyph { color: #34D399; }
-.app-root.theme-dark .me-grid__icon--log .me-grid__glyph { color: #94A3B8; }
-.app-root.theme-dark .me-grid__icon--about .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--subtitle .me-grid__glyph { color: #818CF8; }
-.app-root.theme-dark .me-grid__icon--live .me-grid__glyph,
-.app-root.theme-dark .me-grid__icon--ad .me-grid__glyph { color: #F87171; }
 /* 分组容器 */
-.app-root.theme-dark .settings-grids { padding: 12px 8px; }
-.app-root.theme-dark .settings-group-title { color: #60A5FA; }
-
 /* ==========================================================================
  * DESIGN SYSTEM v2 — 空态精修(首页/列表通用)
  * ========================================================================== */
@@ -3801,9 +2752,6 @@ page {
 .home-empty .pill__text { color: #FFFFFF; font-size: 14px; font-weight: 600; }
 .app-root.theme-light .home-empty .empty-hint { color: #64748B; }
 .app-root.theme-light .home-empty .pill { background-color: #2563EB; }
-.app-root.theme-dark .home-empty .empty-hint { color: #94A3B8; }
-.app-root.theme-dark .home-empty .pill { background-color: #2563EB; }
-
 /* ==========================================================================
  * DESIGN SYSTEM v2 — 图片加载失败的优雅降级 (2026-12-16)
  * 数据源海报偶发非图片格式(代理返回乱码),无图时用品牌渐变占位,避免大片纯色空白。
@@ -3834,7 +2782,6 @@ page {
   border-radius: 12px;
   overflow: hidden;
 }
-
 /* ==========================================================================
  * DESIGN SYSTEM v2 — 频道Tab去框化 (2026-12-16)
  * 主流视频App频道是纯文字+下划线,不是一个个"胶囊按钮框"。
@@ -3873,8 +2820,6 @@ page {
 .app-root.theme-light .category-chip--active { border-bottom-color: #2563EB; }
 .app-root.theme-light .category-chip--active .category-chip__text { color: #0F172A; font-weight: 700; }
 /* 深色:选中白字 */
-.app-root.theme-dark .category-chip--active .category-chip__text { color: #F8FAFC; }
-
 /* ==========================================================================
  * DESIGN SYSTEM v2 — 消除"格子框"真凶 (2026-12-16)
  * 根因:.tv-focusable__hit 命中层带 rgba(0,0,0,0.02) 背景,
@@ -3890,7 +2835,6 @@ page {
 .bottom-nav__item { background-color: transparent; }
 .app-root.theme-light .category-chip,
 .app-root.theme-light .bottom-nav__item { background-color: transparent; }
-
 /* ==========================================================================
  * DESIGN SYSTEM v2 — 频道栏去"整条白框" (2026-12-16)
  * 上一步去掉了每个频道的胶囊框,但 category-bar 容器仍是白底+下边框,
@@ -3902,15 +2846,13 @@ page {
   padding: 0;
   margin-bottom: 8px;
 }
-.app-root.theme-light .category-bar,
-.app-root.theme-dark .category-bar {
+.app-root.theme-light .category-bar {
   background-color: transparent;
   border-bottom-width: 0;
 }
 /* 选中项保留蓝色下划线作为唯一状态指示 */
 .category-chip { padding: 12px 4px 10px; }
 .category-chip--active { border-bottom-width: 3px; }
-
 /* ==========================================================================
  * DESIGN SYSTEM v2 — 搜索页精修 (2026-12-16)
  * 主CTA唯一化 / 范围条去框 / 热搜紧凑 / 角标柔化
@@ -3937,9 +2879,6 @@ page {
 .remote-search-button__text { font-size: 15px; font-weight: 600; }
 .search-button__text { color: #FFFFFF; }
 .remote-search-button__text { color: #64748B; }
-.app-root.theme-dark .remote-search-button { border-color: #334155; }
-.app-root.theme-dark .remote-search-button__text { color: #94A3B8; }
-
 /* --- 范围条:去灰底胶囊,改纯文字行 --- */
 .search-source__toggle {
   background-color: transparent;
@@ -3948,12 +2887,9 @@ page {
 }
 .search-source__label { color: #94A3B8; }
 .search-source__current { color: #1E293B; font-weight: 600; }
-.app-root.theme-dark .search-source__current { color: #F8FAFC; }
 .app-root.theme-light .search-source__toggle { background-color: transparent; }
-
 /* --- 热搜榜:紧凑 + 柔化 --- */
 .hot-rank__row { min-height: 42px; border-bottom-color: #F1F5F9; }
-.app-root.theme-dark .hot-rank__row { border-bottom-color: #1E293B; }
 .hot-rank__no { width: 32px; font-size: 15px; }
 .hot-rank__no--top { color: #F43F5E; }
 .hot-rank__word { font-size: 15px; }
@@ -3965,8 +2901,6 @@ page {
   border-radius: 4px;
   font-weight: 600;
 }
-.app-root.theme-dark .hot-rank__tag { background-color: #4C1D24; color: #FDA4AF; }
-
 /* ==========================================================================
  * 详情页小窗:消除"两个高度不一的黑边框" (2026-12-16)
  * 根因:①Lynx detail-video-stage 自身画了黑底+圆角(=一个黑框)
@@ -3987,11 +2921,9 @@ page {
 /* 让详情页内容贴顶:去掉 .content 顶部 padding,使占位区从状态栏下开始(对齐原生小窗) */
 .app-root.form-mobile .detail-page { padding-top: 0; margin-top: 0; }
 /* 视频区下方标题留白保持在标题自身 padding,不靠 stage margin */
-
 /* ==========================================================================
  * DESIGN SYSTEM v2 — 设置页普通分组收尾 (2026-12-16)
- * 修复 v2 的 .me-grid 白底压过 .settings-grids>.me-grid 透明(特异性冲突),
- * 让分组网格真正透明贴在统一卡片上,消除"白卡套白卡"的啰嗦边框。
+ * 分组列表贴在统一卡片上,消除"白卡套白卡"的啰嗦边框。
  * ========================================================================== */
 /* 统一卡片容器:settings-grids 用 v2 卡片质感 */
 .app-root.theme-light .settings-grids {
@@ -3999,21 +2931,6 @@ page {
   border: 1px solid #E8EDF4;
   border-radius: 16px;
   padding: 12px 12px 16px;
-}
-.app-root.theme-dark .settings-grids {
-  background-color: #141E30;
-  border: 1px solid #223049;
-  border-radius: 16px;
-  padding: 12px 12px 16px;
-}
-/* 组内 me-grid 必须透明(高特异性压过 v2 白底) */
-.app-root.theme-light .settings-grids .me-grid,
-.app-root.theme-dark .settings-grids .me-grid {
-  background-color: transparent;
-  border-width: 0;
-  border-radius: 0;
-  padding: 0;
-  margin-bottom: 0;
 }
 /* 分组标题:小写灰色分隔标签 */
 .app-root.theme-light .settings-grids > .settings-group-title,
@@ -4025,159 +2942,45 @@ page {
   margin-bottom: 6px;
   padding-left: 4px;
 }
-.app-root.theme-dark .settings-grids > .settings-group-title,
-.app-root.theme-dark .settings-grids .settings-advanced > .settings-group-title {
-  color: #94A3B8;
-  font-size: 13px;
-  font-weight: 600;
-}
 /* 组内 cell 高度统一 */
-.app-root .settings-grids .me-grid__cell { height: 84px; }
-
 /* ==========================================================================
  * DESIGN SYSTEM v2 — 圆框图标视觉等大居中 (2026-12-16)
  * 根因:Unicode字形大小/基线差异(✕满格 vs ≋矮),统一font-size必然参差。
  * 方案:组件按字形分 sm/md/lg 三档,这里给各档字号+统一行高居中。
  * ========================================================================== */
-.me-grid__glyph {
-  /* 强制统一基线:行高=圆框内容高,水平垂直居中 */
-  line-height: 42px;
-  text-align: center;
-  align-self: center;
-}
 /* 三档字号:字形越大给越小字号,视觉补齐 */
-.me-grid__glyph--lg { font-size: 18px; }
-.me-grid__glyph--md { font-size: 21px; }
-.me-grid__glyph--sm { font-size: 26px; }
 /* 圆框:固定尺寸+子元素绝对居中,消除字形基线差 */
-.app-root .me-grid__icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 22px;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-}
-.app-root .me-grid__icon .me-grid__glyph {
-  width: 44px;
-  height: 44px;
-  line-height: 44px;
-  text-align: center;
-}
 /* 手机窄屏同步 */
-.app-root.form-mobile.screen-narrow .me-grid__icon { width: 44px; height: 44px; border-radius: 22px; }
-.app-root.form-mobile.screen-narrow .me-grid__glyph--lg { font-size: 18px; }
-.app-root.form-mobile.screen-narrow .me-grid__glyph--md { font-size: 21px; }
-.app-root.form-mobile.screen-narrow .me-grid__glyph--sm { font-size: 26px; }
 /* TV 大屏等比放大 */
-.app-root.form-tv .me-grid__icon { width: 58px; height: 58px; border-radius: 29px; }
-.app-root.form-tv .me-grid__glyph--lg { font-size: 24px; }
-.app-root.form-tv .me-grid__glyph--md { font-size: 28px; }
-.app-root.form-tv .me-grid__glyph--sm { font-size: 34px; }
-.app-root.form-tv .me-grid__icon .me-grid__glyph { width: 58px; height: 58px; line-height: 58px; }
-
 /* ==========================================================================
  * DESIGN SYSTEM v2 — 圆框垂直对齐统一 (2026-12-16)
  * 根因:cell 用 justify-content:center 把[图标+标签+值]整体居中,
  *      有value的项(3行内容)把图标顶高、无value的项(2行)图标偏低 → 同排圆框不齐。
  * 方案:改为 flex-start 顶部对齐 + 图标固定起点 + 标签/值固定行高,所有圆框同高。
  * ========================================================================== */
-.app-root .me-grid__cell {
-  justify-content: flex-start;
-  align-items: center;
-  padding-top: 10px;
-}
-.app-root .me-grid__icon {
-  margin-top: 0;
-  margin-bottom: 8px;
-  flex-shrink: 0;
-}
 /* 标签/值固定行高,有无value都不影响图标位置 */
-.app-root .me-grid__label {
-  height: 18px;
-  line-height: 18px;
-  margin-top: 0;
-}
-.app-root .me-grid__value {
-  height: 16px;
-  line-height: 16px;
-  margin-top: 2px;
-}
 /* cell 高度统一(覆盖前面7处打架的定义),保证每行圆框 y 一致 */
-.app-root.form-mobile.screen-narrow .me-grid__cell { height: 96px; }
-.app-root.form-tv .me-grid__cell { height: 128px; }
-
 /* 收紧cell高度:圆框+标签+值紧凑,去掉图标下方多余空白 */
-.app-root.form-mobile.screen-narrow .me-grid__cell { height: 82px; padding-top: 8px; }
-.app-root.form-mobile.screen-narrow .me-grid__icon { margin-bottom: 6px; }
-.app-root.form-tv .me-grid__cell { height: 112px; padding-top: 10px; }
-
 /* cell高度修正:94px容纳圆框44+标签18+值16+间距16,避免value被标签压住 */
-.app-root.form-mobile.screen-narrow .me-grid__cell {
-  height: 94px;
-  padding-top: 8px;
-}
-.app-root.form-mobile.screen-narrow .me-grid__icon { margin-bottom: 6px; }
-.app-root.form-mobile.screen-narrow .me-grid__value { margin-top: 3px; }
-
 /* value文字被吞修正:cell内容总高=8+44+6+18+(3+16)=95px,94px会裁掉value底部,留余量到102px */
-.app-root.form-mobile.screen-narrow .me-grid__cell {
-  height: 102px;
-  padding-top: 8px;
-}
-.app-root.form-mobile.screen-narrow .me-grid__icon { margin-bottom: 6px; }
-.app-root.form-mobile.screen-narrow .me-grid__value {
-  height: 18px;
-  line-height: 18px;
-  margin-top: 2px;
-}
-
 /* value文字对比度提升:'默认'等状态值颜色太浅显得被吞,加深+加大 */
-.app-root.theme-light .me-grid__value {
-  color: #475569;
-  font-size: 12px;
-  font-weight: 500;
-  height: 20px;
-  line-height: 20px;
-}
-.app-root.theme-dark .me-grid__value {
-  color: #CBD5E1;
-  font-size: 12px;
-  font-weight: 500;
-}
 /* cell高度相应+4px容纳更大的value */
-.app-root.form-mobile.screen-narrow .me-grid__cell { height: 106px; }
-
 /* ==========================================================================
  * 详情页 UI v2 系统化重做 (2026-12-16)
  * 对齐设置页设计语言:图标柔和浅底+同色深符号、统一字阶/间距、去松散。
  * ========================================================================== */
 /* --- 视频区下方到标题:收紧留白(去掉之前过大padding) --- */
-.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
-  padding-top: 16px;
-  padding-left: 16px;
-  padding-right: 16px;
-}
 /* --- 标题 + 简介胶囊 --- */
-.app-root.form-mobile.screen-narrow .detail__title {
-  font-size: 22px;
-  font-weight: 700;
-  color: #0F172A;
-}
-.app-root.theme-dark .detail__title { color: #F8FAFC; }
 .app-root.form-mobile.screen-narrow .detail__lang {
   background-color: #F1F5F9;
   border-radius: 14px;
   padding: 4px 10px;
   margin-left: 10px;
 }
-.app-root.theme-dark .detail__lang { background-color: #1E293B; }
 .app-root.form-mobile.screen-narrow .detail__lang-text {
   color: #475569;
   font-size: 12px;
 }
-.app-root.theme-dark .detail__lang-text { color: #CBD5E1; }
-
 /* --- 图标行:4等分、统一容器 --- */
 .app-root.form-mobile.screen-narrow .detail__actions {
   display: flex;
@@ -4192,41 +2995,15 @@ page {
   justify-content: center;
 }
 /* 图标:柔和浅底 + 同色深符号(对齐设置页v2),去高饱和实心圆 */
-.app-root.form-mobile.screen-narrow .detail-icon-action__icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
-  margin-bottom: 0;
-  border-width: 1px;
-  border-style: solid;
-  align-items: center;
-  justify-content: center;
-}
 /* 浅色:柔和底+深符号 */
-.app-root.theme-light .detail-icon-action__icon--ep    { background-color: #EFF6FF; border-color: #DBEAFE; }
-.app-root.theme-light .detail-icon-action__icon--source{ background-color: #F5F3FF; border-color: #EDE9FE; }
-.app-root.theme-light .detail-icon-action__icon--fav   { background-color: #FFFBEB; border-color: #FEF3C7; }
-.app-root.theme-light .detail-icon-action__icon--share { background-color: #ECFDF5; border-color: #D1FAE5; }
-.app-root.theme-light .detail-icon-action__icon--ep .detail-icon-action__glyph { color: #2563EB; }
-.app-root.theme-light .detail-icon-action__icon--source .detail-icon-action__glyph { color: #7C3AED; }
-.app-root.theme-light .detail-icon-action__icon--fav .detail-icon-action__glyph { color: #D97706; }
-.app-root.theme-light .detail-icon-action__icon--share .detail-icon-action__glyph { color: #059669; }
 /* 深色:深底+亮符号 */
-.app-root.theme-dark.form-mobile.screen-narrow .detail-icon-action__icon { background-color: #1E293B; border-color: #334155; }
-.app-root.theme-dark .detail-icon-action__icon--ep .detail-icon-action__glyph { color: #60A5FA; }
-.app-root.theme-dark .detail-icon-action__icon--source .detail-icon-action__glyph { color: #A78BFA; }
-.app-root.theme-dark .detail-icon-action__icon--fav .detail-icon-action__glyph { color: #FBBF24; }
-.app-root.theme-dark .detail-icon-action__icon--share .detail-icon-action__glyph { color: #34D399; }
 /* 符号/标签字阶 */
-.app-root.form-mobile.screen-narrow .detail-icon-action__glyph { font-size: 22px; font-weight: 600; }
 .app-root.form-mobile.screen-narrow .detail-icon-action__label {
   color: #475569;
   font-size: 12px;
   font-weight: 500;
   margin-top: 8px;
 }
-.app-root.theme-dark .detail-icon-action__label { color: #CBD5E1; }
-
 /* --- 选集区:收紧与图标行间距 --- */
 .app-root.form-mobile.screen-narrow .detail-episodes {
   margin-top: 4px;
@@ -4235,24 +3012,16 @@ page {
   border-top-color: #E8EDF4;
   border-top-style: solid;
 }
-.app-root.theme-dark .detail-episodes { border-top-color: #223049; }
-
 /* 选集标题字阶统一 */
 .app-root.form-mobile.screen-narrow .detail-section-title {
   color: #0F172A;
   font-size: 17px;
   font-weight: 700;
 }
-.app-root.theme-dark .detail-section-title { color: #F8FAFC; }
-
 /* ==========================================================================
  * 详情页:标题+简介贴左垂直居中 + 剧集按钮高亮反馈 (2026-12-16)
  * ========================================================================== */
 /* 标题区上下留白均衡,不再贴视频顶部 */
-.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
-  padding-top: 22px;
-  padding-bottom: 14px;
-}
 /* 标题行:标题与简介同一水平中线 */
 .app-root .detail__title-row {
   display: flex;
@@ -4265,65 +3034,24 @@ page {
   margin-left: 10px;
 }
 /* 剧集按钮点击:选集区高亮闪烁 1.8s 给出明确反馈 */
-.detail-episodes--flash {
-  background-color: rgba(37, 99, 235, 0.10);
-  border-radius: 12px;
-}
-.app-root.theme-dark .detail-episodes--flash {
-  background-color: rgba(96, 165, 250, 0.16);
-}
-
 /* ==========================================================================
  * 详情页:标题与简介紧挨 + 贴左 (2026-12-16)
  * ========================================================================== */
 /* 标题区左边距收到 6px(贴左),上下留白均衡 */
-.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
-  padding-left: 6px;
-  padding-right: 6px;
-}
 /* 标题与简介紧挨:间距从22px减到4px */
-.app-root.form-mobile.screen-narrow .detail__title { margin-right: 2px; }
+.app-root.form-mobile.screen-narrow .detail__title { color: #0F172A; text-align: left; font-size: 22px; line-height: 26px; font-weight: 700; margin-right: 2px; }
 .app-root.form-mobile.screen-narrow .detail__lang { margin-left: 2px; }
 /* 简介胶囊紧凑 */
 .app-root.form-mobile.screen-narrow .detail__lang { padding: 3px 8px; }
-
 /* ==========================================================================
  * 去图标后设置页收紧 (2026-12-17) - 纯文字cell不再预留图标空间
  * ========================================================================== */
 /* 宫格cell:纯文字+值,高度收紧到56px */
-.app-root .me-grid__cell {
-  height: 56px;
-  padding-top: 0;
-  justify-content: center;
-}
 /* 快捷入口:纯文字胶囊,收紧 */
-.app-root .me-quick__item {
-  height: 44px;
-  padding: 0;
-  justify-content: center;
-}
-.app-root .me-quick__label { margin-top: 0; }
 /* 设置分组cell同样收紧 */
-.app-root .settings-grids .me-grid__cell { height: 56px; padding-top: 0; justify-content: center; }
 /* 标签/值紧凑排列 */
-.app-root .me-grid__label { margin-top: 0; }
-.app-root .me-grid__value { margin-top: 2px; }
-
 /* 高特异性覆盖去图标后的cell高度(压过旧的102px规则) */
-.app-root.form-mobile.screen-narrow .me-grid__cell,
-.app-root.form-mobile.screen-narrow .settings-grids .me-grid__cell {
-  height: 54px;
-  padding-top: 0;
-  justify-content: center;
-}
-.app-root.form-mobile.screen-narrow .me-quick__item {
-  height: 44px;
-  padding: 0;
-}
-
 /* 功能宫格(无value)进一步压紧到44px */
-.app-root.form-mobile.screen-narrow .me-grid:not(.settings-grids .me-grid) .me-grid__cell { height: 44px; }
-
 /* ==========================================================================
  * 设置页 v3 — 分组列表范式 (2026-12-17, 小柚)
  * 主流视频App标准:卡片内一行一个设置项(左名称+右当前值+›),不再用宫格。
@@ -4358,20 +3086,12 @@ page {
   text-align: right;
 }
 /* 深色 */
-.app-root.theme-dark .settings-item__label { color: #E2E8F0; }
-.app-root.theme-dark .settings-item__value { color: #94A3B8; }
-.app-root.theme-dark .settings-item__arrow { color: #64748B; }
-
 /* --- 行间分隔线:除最后一行 --- */
 .setting-list > .settings-item:not(:last-child) {
   border-bottom-width: 1px;
   border-bottom-color: #F1F5F9;
   border-bottom-style: solid;
 }
-.app-root.theme-dark .setting-list > .settings-item:not(:last-child) {
-  border-bottom-color: #1E293B;
-}
-
 /* --- 列表卡片容器 --- */
 .setting-list {
   display: flex;
@@ -4381,10 +3101,8 @@ page {
   overflow: hidden;
 }
 .app-root.theme-light .setting-list { background-color: #FFFFFF; }
-.app-root.theme-dark .setting-list { background-color: #162033; }
 /* 卡片之间的间距 */
 .setting-list { margin-bottom: 14px; }
-
 /* --- 分组标题(settings-grids 内的标题):卡片外灰色小字 --- */
 .settings-group-title {
   color: #64748B;
@@ -4394,7 +3112,6 @@ page {
   margin-bottom: 8px;
   padding-left: 4px;
 }
-.app-root.theme-dark .settings-group-title { color: #94A3B8; }
 /* settings-grids 本身透明(只做分组容器),去掉旧的白底大卡片 */
 .settings-grids {
   background-color: transparent;
@@ -4403,22 +3120,7 @@ page {
 }
 .settings-advanced { padding-left: 0; }
 /* 组内 setting-list 保留自己的卡片背景(上面已定义) */
-
 /* --- 顶部快捷入口:4个纯文字按钮一行 --- */
-.me-quick {
-  background-color: transparent;
-  padding: 0;
-  margin-bottom: 16px;
-}
-.me-quick__item {
-  height: 40px;
-  border-radius: 20px;
-  background-color: #F1F5F9;
-}
-.app-root.theme-dark .me-quick__item { background-color: #1E293B; }
-.me-quick__label { font-size: 13px; color: #334155; }
-.app-root.theme-dark .me-quick__label { color: #CBD5E1; }
-
 /* ==========================================================================
  * 影视分类条件筛选 (2026-12-17) - 仅站点返回filters时显示
  * ========================================================================== */
@@ -4441,7 +3143,6 @@ page {
   font-size: 13px;
   color: #64748B;
 }
-.app-root.theme-dark .filter-group__name { color: #94A3B8; }
 .filter-group__values {
   flex: 1;
   flex-direction: row;
@@ -4456,11 +3157,6 @@ page {
 .filter-chip__text { font-size: 13px; color: #475569; }
 .filter-chip--active { background-color: #2563EB; }
 .filter-chip--active .filter-chip__text { color: #FFFFFF; font-weight: 600; }
-.app-root.theme-dark .filter-chip { background-color: #1E293B; }
-.app-root.theme-dark .filter-chip__text { color: #CBD5E1; }
-.app-root.theme-dark .filter-chip--active { background-color: #2563EB; }
-.app-root.theme-dark .filter-chip--active .filter-chip__text { color: #FFFFFF; }
-
 /* ==========================================================================
  * 分类栏筛选图标 (2026-12-17) - CSS画漏斗,点它展开/收起筛选面板
  * ========================================================================== */
@@ -4482,9 +3178,7 @@ page {
   align-items: center;
   justify-content: center;
 }
-.app-root.theme-dark .filter-toggle { background-color: #1E293B; }
 .filter-toggle--active { background-color: #DBEAFE; }
-.app-root.theme-dark .filter-toggle--active { background-color: #1E3A5F; }
 /* 漏斗图标:三条横线,上宽下窄 */
 .filter-toggle__icon {
   width: 18px;
@@ -4498,12 +3192,10 @@ page {
   background-color: #475569;
   margin-bottom: 2px;
 }
-.app-root.theme-dark .filter-toggle__line { background-color: #CBD5E1; }
 .filter-toggle--active .filter-toggle__line { background-color: #2563EB; }
 .filter-toggle__line--1 { width: 16px; }
 .filter-toggle__line--2 { width: 11px; }
 .filter-toggle__line--3 { width: 6px; margin-bottom: 0; }
-
 /* 筛选图标作为分类栏最后一个chip:紧跟分类、与其他chip同款尺寸 */
 .category-chip.filter-toggle {
   width: auto;
@@ -4523,7 +3215,6 @@ page {
   background-color: transparent;
   border-bottom-color: #2563EB;
 }
-
 /* 分类栏:所有分类chip均分铺满整行,筛选图标作为最后一员紧跟(无空隙、始终可见)。
    覆盖旧的 screen-narrow 下 flex:0 0 auto/min-width:76px 规则。 */
 .app-root.form-mobile.screen-narrow .category-bar { flex-direction: row; }
@@ -4541,7 +3232,6 @@ page {
   margin-left: 2px;
   padding: 8px 0;
 }
-
 /* 分类太多时不能均分(会挤成一团):恢复横向滚动+内容宽度chip。
    筛选图标绝对定位固定在分类栏右端,紧挨可见区,不随滚动。 */
 .app-root.form-mobile.screen-narrow .category-bar {
@@ -4553,7 +3243,6 @@ page {
   padding: 8px 14px;
   margin-right: 10px;
 }
-
 /* 手机:分类横滑 + 筛选图标固定在右端(紧挨可见区,不随滚动) */
 .app-root.form-mobile.screen-narrow .category-row {
   position: relative;
@@ -4579,12 +3268,7 @@ page {
   align-items: center;
   justify-content: center;
 }
-.app-root.theme-dark.form-mobile.screen-narrow .filter-toggle { background-color: #1E293B; }
 .app-root.form-mobile.screen-narrow .filter-toggle--active { background-color: #DBEAFE; }
-
-
-
-
 /* ==========================================================================
  * 详情页节奏优化 (2026-12-17, 小柚) - 基于真机截图
  * ========================================================================== */
@@ -4604,18 +3288,13 @@ page {
 .app-root.form-mobile.screen-narrow .episode-chip__text { font-size: 13px; }
 /* 倒序按钮:弱化 */
 .app-root.form-mobile.screen-narrow .detail-episodes__reverse-text { font-size: 12px; }
-
 /* 详情页间距(2026-12-17最终):标题下移远离视频、贴近剧集行。
    清理了之前反复叠加的12/28/34/14px冲突规则,统一为单一来源。 */
-.app-root.form-mobile.screen-narrow .detail-hero .detail__banner {
-  padding-top: 36px;
-  padding-bottom: 2px;
-}
+.app-root.form-mobile.screen-narrow .detail-hero .detail__banner { padding: 36px 6px 2px 6px; }
 .app-root.form-mobile.screen-narrow .detail__actions {
   padding-top: 4px;
   padding-bottom: 12px;
 }
-
 /* 剧集按钮与视频名左对齐(老板要求 2026-12-17):
    按钮行由均分(space-around/flex:1)改为左对齐,首个按钮贴左,与标题同一左边界;按钮间固定间距。 */
 .app-root.form-mobile.screen-narrow .detail__actions {
@@ -4629,17 +3308,13 @@ page {
   justify-content: flex-start;
 }
 .app-root.form-mobile.screen-narrow .detail-icon-action:last-child { margin-right: 0; }
-
 /* 剧集首项精确对齐标题:标题左边界=content14+banner6=20px,actions左边界=content14+padding,故padding-left设6px */
 .app-root.form-mobile.screen-narrow .detail__actions { padding-left: 6px; }
-
-
 /* 详情页视频区贴顶(2026-12-17):content顶部padding归零,让stage/占位贴状态栏底。
    诊断线实测:绿线(page顶)y=73已贴状态栏,红线(stage顶)y=81被content padding推下8px→归零消除。 */
 .app-root.form-mobile.screen-narrow .content--detail {
   padding-top: 0;
 }
-
 /* ==========================================================================
  * 遥控器焦点高亮 (2026-12-17): TV D-pad 由 JS 焦点管理器切换 .rf-focused
  * (Lynx 不支持用代码设 :focus 伪类),样式对齐 .tv-focusable:focus。
@@ -4649,7 +3324,6 @@ page {
   border-color: #7cc4ff;
   background-color: #153a68;
 }
-.rf-focused .nav-item__text,
 .rf-focused .media-card__title,
 .rf-focused .channel-card__name,
 .rf-focused .pill__text,
@@ -4658,11 +3332,8 @@ page {
 .rf-focused .line-chip__text,
 .rf-focused .episode-chip__text,
 .rf-focused .category-chip__text,
-.rf-focused .setting-row__label,
 .rf-focused .settings-item__label,
 .rf-focused .detail-icon-action__label,
-.rf-focused .me-grid__label,
-.rf-focused .me-quick__label,
 .rf-focused .bottom-nav__text {
   color: #ffffff;
 }

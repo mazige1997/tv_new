@@ -307,14 +307,6 @@ function nextSeason(season: string): string | null {
   return null;
 }
 
-/** 分类扩展名:把筛选选项拼成 spider.categoryContent 的 extend JSON。 */
-export function buildExtend(selected: Record<string, string>): string {
-  const keys = Object.keys(selected).filter((k) => selected[k] !== '');
-  if (keys.length === 0) return '{}';
-  const body = keys.map((k) => `"${k}":"${selected[k]}"`).join(',');
-  return `{${body}}`;
-}
-
 function stripHtml(input: string): string {
   return input
     .replace(/<[^>]*>/g, '')
@@ -349,8 +341,6 @@ export interface AppConfig {
   liveUrl?: string;
   /** 上次播放的直播频道名:进直播页自动起播上次频道(重启保持) */
   liveLastChannel?: string;
-  /** 主题模式:跟随系统 / 浅色 / 深色 */
-  theme?: 'system' | 'light' | 'dark';
   /** 播放器:1=IJK,2=EXO,3=MDK,4=MPV(对齐旧项目 4 个内置内核) */
   player?: 1 | 2 | 3 | 4;
   /** DKPlayer 画面缩放:0默认 1=16:9 2=4:3 3=填充 4=原始 5=裁剪 */

@@ -9,14 +9,6 @@ const imageUrlCache = new Map<string, string>();
  * 便于后续把实现换成 Web 预览的 mock。
  */
 export const nativeCore = {
-  rustAvailable(): boolean {
-    try {
-      return NativeModules.TvCoreModule.getRustAvailable();
-    } catch {
-      return false;
-    }
-  },
-
   /** 运行时设备形态(单 APK mobile/TV 自适应的依据)。 */
   getDeviceProfile(): DeviceProfile {
     const profile = parseJson<Partial<DeviceProfile>>(callString('getDeviceProfile'), {});
@@ -38,10 +30,6 @@ export const nativeCore = {
       ),
       density: profile.density ?? base.density,
     };
-  },
-
-  md5(input: string): string {
-    return callString('md5Hex', input) ?? '';
   },
 
   joinUrl(parent: string, child: string): string {
@@ -75,14 +63,6 @@ export const nativeCore = {
     } catch {
       return false;
     }
-  },
-
-  /** 首屏推荐:{demo, content}。content 在 demo 时为数组,真实时为 spider 首页 JSON。 */
-  getRecommend(): { demo: boolean; content: unknown } {
-    return parseJson<{ demo: boolean; content: unknown }>(callString('getRecommendList'), {
-      demo: true,
-      content: [],
-    });
   },
 
   // ---- spider 站点数据 ----
@@ -131,12 +111,6 @@ export const nativeCore = {
 
   playerContentAsync(key: string, flag: string, id: string, vipFlags: string[] = []): Promise<string> {
     return NativeModules.TvCoreModule.playerContentAsync(key, flag, id, JSON.stringify(vipFlags));
-  },
-
-  getRecommendAsync(): Promise<{ demo: boolean; content: unknown }> {
-    return NativeModules.TvCoreModule.getRecommendListAsync().then((raw: string) =>
-      parseJson<{ demo: boolean; content: unknown }>(raw, { demo: true, content: [] })
-    );
   },
 
   fetchLiveAsync(url: string): Promise<string> {
@@ -559,9 +533,6 @@ export interface EpgProgram {
   end: string;
   now?: number;
 }
-
-/** 旧项目内置弹幕搜索接口。 */
-export const DANMU_BUILTIN_API = 'https://logvardanmu.konfan.cn/87654321';
 
 function callString(method: keyof NativeModulesMap['TvCoreModule'], ...args: unknown[]): string | null {
   try {
