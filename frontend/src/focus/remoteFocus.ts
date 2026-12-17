@@ -29,26 +29,32 @@ interface Registration {
   scope: string;
   onTap?: () => void;
   onFocusChange?: (focused: boolean) => void;
+  domId: string;
 }
 
 const registrations: Registration[] = [];
 let activeScope = 'default';
 let focusPos = -1; // 指向 registrations 下标(仅在该 scope 的可见注册序列中语义有效)
+let domIdSeq = 0;
 type ScopedListener = (focused: boolean) => void;
 
 /**
  * 注册一个可聚焦项。onTap 由 OK 键触发;onFocusChange 是该控件的焦点变化回调
- * (仅在它获得/失去焦点时被调用,增量通知)。返回注销函数。
+ * (仅在它获得/失去焦点时被调用,增量通知)。返回注销函数与 domId
+ * (domId 必须设到元素 id 上——位置测量用 select('#domId').boundingClientRect,
+ * Lynx 的 selectAll 不支持 invoke/测量,SelectorQuery.ts:248)。
  */
 export function registerFocusable(
   scope: string,
   onTap?: () => void,
   onFocusChange?: ScopedListener
-): { token: object; unregister: () => void } {
+): { token: object; domId: string; unregister: () => void } {
   const token = {};
-  registrations.push({ token, scope, onTap, onFocusChange });
+  const domId = `rf-${++domIdSeq}`;
+  registrations.push({ token, scope, onTap, onFocusChange, domId });
   return {
     token,
+    domId,
     unregister: () => {
       const i = registrations.findIndex((r) => r.token === token);
       if (i < 0) return;
@@ -118,9 +124,9 @@ export async function handleDpadKey(dir: DpadDir): Promise<void> {
     return;
   }
 
-  const rects = await queryRects();
-  if (rects.length === 0 || rects.length !== registrations.length) {
-    // 查询失败/数量不符:退化为 scope 内线性导航,保证遥控"有反应"
+  const rects = await queryRects(idx);
+  if (rects.length === 0 || rects.some((r) => !r) || !rects[idx[Math.min(focusPos, idx.length - 1)]]) {
+    // 查询失败/部分缺失:退化为 scope 内线性导航,保证遥控"有反应"
     const n = idx.length;
     focusPos = focusPos < 0
       ? 0
@@ -148,7 +154,7 @@ function setFocusFrom(r: Registration | null) {
 function notifyScope() { /* scope 变化订阅保留给未来 UI 联动 */ }
 
 /** 空间导航:按方向选最近的对齐候选;找不到返回 -1(焦点停住)。 */
-function pickNext(rects: Rect[], curPos: number, dir: DpadDir, idx: number[]): number {
+function pickNext(rects: Array<Rect | null>, curPos: number, dir: DpadDir, idx: number[]): number {
   const curGlobal = idx[Math.min(curPos, idx.length - 1)];
   const c = rects[curGlobal];
   if (!c) return -1;
@@ -186,28 +192,48 @@ export function resetFocus() {
   focusPos = -1;
 }
 
-/** 查询所有 .tv-focusable 节点位置(相对 LynxView)。 */
-function queryRects(): Promise<Rect[]> {
+/**
+ * 查询当前 scope 全部可聚焦项的位置(相对 LynxView)。
+ *
+ * Lynx 源码事实(docs/Lynx能力与特性.md §5):
+ *  - selectAll() 不支持 invoke/任何测量(SelectorQuery.ts:248 直接报错);
+ *  - boundingClientRect 只在单节点 INodesRef 上;
+ *  - SelectorQuery 是 task 累积 + 一次 exec 提交(addQueryObject/commitTask),
+ *    因此把 scope 内所有 domId 的单节点查询放进同一个 query,一次 exec 原生往返全回。
+ * 任一 rect 缺失则返回 null 元素,由调用方退化线性导航。
+ */
+function queryRects(idx: number[]): Promise<Array<Rect | null>> {
   return new Promise((resolve) => {
     try {
-      (globalThis as any).lynx
-        .createSelectorQuery()
-        .selectAll('.tv-focusable')
-        .invoke({
-          method: 'boundingClientRect',
-          params: { relativeTo: null },
-          success: (res: any) => {
-            const arr = Array.isArray(res) ? res : res?.data || [];
-            resolve(arr.map((r: any) => ({
+      const lynxApi = (globalThis as any).lynx;
+      if (!lynxApi?.createSelectorQuery) return resolve([]);
+      const ids = idx.map((globalI) => registrations[globalI]?.domId).filter(Boolean) as string[];
+      if (ids.length === 0) return resolve([]);
+      const byId = new Map<string, Rect>();
+      let received = 0;
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        resolve(idx.map((globalI) => byId.get(registrations[globalI]?.domId ?? '') ?? null));
+      };
+      const q = lynxApi.createSelectorQuery();
+      ids.forEach((id) => {
+        q.select(`#${id}`).boundingClientRect((r: any) => {
+          if (r) {
+            byId.set(id, {
               x: Number(r.left ?? r.x ?? 0),
               y: Number(r.top ?? r.y ?? 0),
               width: Number(r.width ?? (r.right ?? 0) - (r.left ?? 0)),
               height: Number(r.height ?? (r.bottom ?? 0) - (r.top ?? 0)),
-            })));
-          },
-          fail: () => resolve([]),
-        })
-        .exec();
+            });
+          }
+          received += 1;
+          if (received >= ids.length) finish(); // 全部回调到齐,立即返回
+        });
+      });
+      q.exec();
+      setTimeout(finish, 80); // 兜底:个别回调丢失时不阻塞按键(该部分元素退化线性)
     } catch {
       resolve([]);
     }

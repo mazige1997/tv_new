@@ -25,6 +25,7 @@ export function TvFocusable(props: TvFocusableProps) {
   const scope = useContext(FocusScopeContext);
   const onTapRef = useRef(props.onTap);
   onTapRef.current = props.onTap;
+  const [domId, setDomId] = useState('');
   const regRef = useRef<{ unregister: () => void } | null>(null);
 
   useEffect(() => {
@@ -34,6 +35,7 @@ export function TvFocusable(props: TvFocusableProps) {
       (focused) => setRemoteFocused((prev) => (prev === focused ? prev : focused))
     );
     regRef.current = reg;
+    setDomId(reg.domId); // 元素 id = 注册 domId,遥控测量 select('#domId') 依赖它
     return () => {
       reg.unregister();
       regRef.current = null;
@@ -48,6 +50,7 @@ export function TvFocusable(props: TvFocusableProps) {
 
   return (
     <view
+      id={domId || undefined}
       className={classes}
       bindtap={props.onTap}
       bindfocus={props.onFocus}
