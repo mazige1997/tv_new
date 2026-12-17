@@ -35,7 +35,9 @@ class MainActivity : AppCompatActivity() {
                 p.setCallbacks(
                     expand = { instance?.expandMini() },
                     // 返回按钮=关详情页回列表:发 systemBack 让前端关详情+隐藏小窗(前端已处理 hideMiniPlayer)。
-                    close = { LynxEventBus.emit("systemBack") }
+                    close = { LynxEventBus.emit("systemBack") },
+                    // 视频真实尺寸确定后,把自适应高度(px)发前端,Lynx 占位区同步避免错位。
+                    onSize = { h -> LynxEventBus.emit("miniPlayerSize", h.toString()) }
                 )
                 p.bind(url, headers, title)
             }

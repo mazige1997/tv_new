@@ -28,6 +28,8 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
     private var videoView: VideoView<AbstractPlayer>? = null
     private var onExpand: (() -> Unit)? = null
     private var onBack: (() -> Unit)? = null
+    /** 视频真实尺寸确定后回调,参数是自适应后的小窗高度(px),供 Lynx 占位区同步。 */
+    private var onSizeAdapted: ((heightPx: Int) -> Unit)? = null
     private var boundUrl = ""
     private var boundHeaders = ""
     private var boundTitle = ""
@@ -54,12 +56,17 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
         val vv = VideoView<AbstractPlayer>(context).apply {
             setPlayerFactory(factory)
             setRenderViewFactory(TextureRenderViewFactory.create())
-            // 铺满裁剪(CENTER_CROP):视频填满通栏容器,消除上下不等高的黑边。
-            setScreenScaleType(VideoView.SCREEN_SCALE_CENTER_CROP)
+            // 等比缩放(不做CENTER_CROP):容器高度会按视频真实比例自适应,画面完整无裁切无黑边。
+            setScreenScaleType(VideoView.SCREEN_SCALE_DEFAULT)
             addOnStateChangeListener(object : VideoView.SimpleOnStateChangeListener() {
                 override fun onPlayStateChanged(playState: Int) {
-                    if (playState == VideoView.STATE_ERROR) {
-                        postDelayed({ hide() }, 1500)
+                    when (playState) {
+                        VideoView.STATE_ERROR -> postDelayed({ hide() }, 1500)
+                        VideoView.STATE_PLAYING -> {
+                            adaptToVideoSize()
+                            // 部分内核尺寸回调晚于 PLAYING,延迟补一次确保拿到真实分辨率。
+                            postDelayed({ adaptToVideoSize() }, 400)
+                        }
                     }
                 }
             })
@@ -106,9 +113,37 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
         return true
     }
 
-    fun setCallbacks(expand: () -> Unit, close: () -> Unit) {
+    fun setCallbacks(expand: () -> Unit, close: () -> Unit, onSize: ((Int) -> Unit)? = null) {
         onExpand = expand
         onBack = close
+        onSizeAdapted = onSize
+    }
+
+    /**
+     * 按视频真实分辨率自适应小窗高度(老板诉求:不管源画面比例,都按真实比例显示)。
+     * 高度 = 屏宽 × (videoH/videoW),并限制在 [0.45w, 0.75w] 防止极端比例撑满/过扁。
+     * 改自身 layoutParams 后回调 Lynx 同步占位高度,避免内容错位。
+     */
+    private fun adaptToVideoSize() {
+        val size = videoView?.getVideoSize() ?: return
+        val vw = size[0]
+        val vh = size[1]
+        if (vw <= 0 || vh <= 0) return
+        val screenW = resources.displayMetrics.widthPixels
+        val ratio = vh.toFloat() / vw.toFloat()
+        val targetH = (screenW * ratio).toInt().coerceIn(
+            (screenW * 0.45f).toInt(),
+            (screenW * 0.75f).toInt()
+        )
+        post {
+            val lp = layoutParams ?: return@post
+            if (lp.height == targetH) return@post
+            lp.height = targetH
+            layoutParams = lp
+            // Lynx 用 dp,这里把 px 换算成 dp 再发,前端直接当 CSS px 用。
+            val dp = (targetH / resources.displayMetrics.density).toInt()
+            onSizeAdapted?.invoke(dp)
+        }
     }
 
     /** 绑定直链并自动起播。headers 为 JSON 对象字符串。 */
