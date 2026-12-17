@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from '@lynx-js/react';
+import { useAsyncGuard } from '../hooks/useAsyncGuard.js';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
 import type { EpgProgram } from '../bridge/nativeCore.js';
@@ -32,9 +33,18 @@ function currentProgram(list: EpgProgram[]): EpgProgram | null {
   const parse = (s: string): number => {
     if (!s) return NaN;
     // 兼容 "2026-12-12 21:00:00" 与 XMLTV "20261212210000 +0800"。
+    // 带时区的按其时区换算成本地时间(代码审查P2-14:之前忽略时区,跨区源节目单错位)。
+    const tz = s.match(/([+-])(\d{2})(\d{2})\s*$/);
     const m = s.match(/(\d{4})-?(\d{2})-?(\d{2})[ T](\d{2}):?(\d{2})/);
     if (!m) return NaN;
-    return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime();
+    const local = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+    if (tz) {
+      // 源时区偏移(+0800 → +480min);换算:源视作UTC再减源偏移,加用户本地偏移。
+      const srcOffsetMin = (tz[1] === '+' ? 1 : -1) * (+tz[2] * 60 + +tz[3]);
+      const asUtc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+      return asUtc - srcOffsetMin * 60000 - local.getTimezoneOffset() * 60000;
+    }
+    return local.getTime();
   };
   for (const p of list) {
     const start = parse(p.start);
@@ -62,8 +72,12 @@ export function LivePage(props: LivePageProps) {
   const RENDER_BATCH = 100;
   const [shownCount, setShownCount] = useState(RENDER_BATCH);
 
+  // 代际守卫:快速切源/卸载后,迟到的旧响应不得覆盖新状态(代码审查 P0-4)。
+  const guard = useAsyncGuard();
   const loadSource = (url: string) => {
     if (!url.trim()) return;
+    guard.invalidate();
+    const gen = guard.begin();
     setSourceUrl(url);
     setLoading(true);
     setShownCount(RENDER_BATCH);
@@ -72,6 +86,7 @@ export function LivePage(props: LivePageProps) {
       .fetchLiveAsync(url)
       .catch(() => '[]')
       .then((raw) => {
+        if (!guard.isValid(gen)) return; // 过期响应丢弃
         const list = parseLiveGroups(raw);
         setChannels(list);
         setActive(null);

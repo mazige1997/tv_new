@@ -128,8 +128,14 @@ export function SearchPage(props: SearchPageProps) {
           : `正在搜索 ${done}/${pairs.length} …`
       );
     };
-    const jobs = pairs.map(({ term, target }) =>
-      nativeCore
+    // 并发池限流(代码审查P1-8):词数×站点可达数十个并发请求同时压原生线程,
+    // 限制同时 6 个在途,完成后自动取下一个,总完成数与进度语义不变。
+    const MAX_CONCURRENT = 6;
+    let cursor = 0;
+    const runNext = (): Promise<void> => {
+      if (seq !== searchSeqRef.current || cursor >= pairs.length) return Promise.resolve();
+      const { term, target } = pairs[cursor++];
+      return nativeCore
         .searchContentAsync(target.key, term, isFast, '1')
         .catch(() => '')
         .then((raw) => {
@@ -141,9 +147,10 @@ export function SearchPage(props: SearchPageProps) {
         .finally(() => {
           done += 1;
           flush(false);
-        })
-    );
-    Promise.all(jobs).then(() => {
+          return runNext();
+        });
+    };
+    Promise.all(Array.from({ length: Math.min(MAX_CONCURRENT, pairs.length) }, () => runNext())).then(() => {
       if (seq !== searchSeqRef.current) return;
       done = pairs.length;
       flush(true);

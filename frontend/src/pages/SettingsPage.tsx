@@ -192,11 +192,17 @@ export function SettingsPage(props: SettingsPageProps) {
   const [epgDraft, setEpgDraft] = useState(props.config.epgUrl ?? '');
 
   // 原生/遥控接口改了 homeSite 时同步草稿，避免下一次保存把旧站源写回去。
+  // 远程配置变更全量同步 draft:仅同步 homeSite 会让其他字段(播放器/主题等)
+  // 的远程改动在下一次保存时被旧值覆盖(代码审查P2-12)。
   useEffect(() => {
-    setDraft((prev) => (
-      prev.homeSite === props.config.homeSite ? prev : { ...prev, homeSite: props.config.homeSite }
-    ));
-  }, [props.config.homeSite]);
+    setDraft((prev) => {
+      const incoming = props.config;
+      const changed = (Object.keys(incoming) as Array<keyof typeof incoming>).some(
+        (k) => JSON.stringify(prev[k]) !== JSON.stringify(incoming[k])
+      );
+      return changed ? { ...prev, ...incoming } : prev;
+    });
+  }, [props.config]);
 
   // 切走设置页即关闭任何弹层。Lynx 4.2 的 display:none 只归零布局、不清 absolute text
   // 绘制层,弹层标题会残留在下一页左上角(实测"配置历史")。卸载节点最彻底。

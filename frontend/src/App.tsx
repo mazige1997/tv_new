@@ -3,7 +3,8 @@ import { useLynxGlobalEventListener } from '@lynx-js/react';
 import './styles/app.css';
 
 import { nativeCore } from './bridge/nativeCore.js';
-import { handleDpadKey, resetFocus, type DpadDir } from './focus/remoteFocus.js';
+import { handleDpadKey, setActiveScope, type DpadDir } from './focus/remoteFocus.js';
+import { useAsyncGuard } from './hooks/useAsyncGuard.js';
 import { MediaCard } from './components/MediaCard.js';
 import { TvFocusable } from './components/TvFocusable.js';
 import { DetailPage } from './pages/DetailPage.js';
@@ -62,6 +63,7 @@ export function App() {
   const [detail, setDetail] = useState<MediaItem | null>(null);
   const [detailRaw, setDetailRaw] = useState('');
   const [items, setItems] = useState<MediaItem[]>([]);
+  const [historyItems, setHistoryItems] = useState<MediaItem[]>(() => nativeCore.getHistory());
   const [homeRaw, setHomeRaw] = useState('');
   // homeRaw 归属站点:与 homeRaw 一起原子更新,供 HomePage 校验分类来源,
   // 避免切站点瞬间用旧站点的分类 tid 去查新站点(会返回空)。
@@ -129,8 +131,13 @@ export function App() {
     }
   });
 
-  // 切页/进详情时重置遥控器焦点,避免焦点停留在已卸载的旧页元素上。
-  useEffect(() => { resetFocus(); }, [tab, detail]);
+  // 切 tab/进详情时切换焦点作用域:隐藏页(display:none 保活)控件不参与遥控导航,
+  // 避免 v1 的"焦点落到隐藏页"缺陷(设计文档 §3.3)。scope 命名与页面一一对应。
+  const activeScope = detail ? 'detail' : tab;
+  useEffect(() => { setActiveScope(activeScope); }, [activeScope]);
+
+  // 卸载清理 repaint 防抖 timer(代码审查P1-10)。
+  useEffect(() => () => { if (repaintTimerRef.current) clearTimeout(repaintTimerRef.current); }, []);
 
   useLynxGlobalEventListener('remoteConfigChanged', (key: string, value: string) => {
     if (!key) return;
@@ -160,6 +167,8 @@ export function App() {
   // 全程走 Promise 异步桥:网络在原生后台线程执行,JS 线程不阻塞。
   // 首页代际计数:applyHome 每次调用递增。重试链(最多 8 次 × 700ms)期间用户
   // 再切站点时,旧链的迟到响应会覆盖新站点数据——每次回来先校验代际,过期即弃。
+  const repaintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const guard = useAsyncGuard();
   const homeGenRef = useRef(0);
   const applyHome = (cfg: AppConfig, siteKey: string) => {
     const gen = ++homeGenRef.current;
@@ -168,7 +177,7 @@ export function App() {
     setHomeRawSite('');
     setItems([]);
     if (cfg.homeRec === 'history') {
-      setItems(nativeCore.getHistory());
+      setItems(nativeCore.getHistory()); setHistoryItems(nativeCore.getHistory());
       return;
     }
     if (!siteKey) return;
@@ -193,7 +202,8 @@ export function App() {
         setItems(parsed);
       }
       if (attempt < 8 && gen === homeGenRef.current) {
-        setTimeout(() => fetch(attempt + 1), 700);
+        // 受管 timer:卸载/代际失效自动清理,不再裸 setTimeout 泄漏(代码审查P1-5)。
+        guard.setTimeout(() => fetch(attempt + 1), 700);
       }
     };
     fetch(0);
@@ -290,7 +300,7 @@ export function App() {
     setDetail(null);
     setTab(key);
     nudgeRepaint();
-    if (key === 'home' && config.homeRec === 'history') setItems(nativeCore.getHistory());
+    if (key === 'home' && config.homeRec === 'history') setItems(nativeCore.getHistory()); setHistoryItems(nativeCore.getHistory());
     if (key === 'share') {
       // 分享页内的推送/传输状态由各自组件 mount 时刷新,这里无需动作。
     }
@@ -303,7 +313,7 @@ export function App() {
     setTab(key);
     nudgeRepaint();
     if (key === 'favorites') setFavorites(nativeCore.getFavorites());
-    if (key === 'history') setItems(nativeCore.getHistory());
+    if (key === 'history') setItems(nativeCore.getHistory()); setHistoryItems(nativeCore.getHistory());
   };
 
   // 子页返回:回到进入前的主 Tab。
@@ -354,7 +364,7 @@ export function App() {
     if (!el?.invoke) return;
     try {
       el.invoke({ method: 'scrollBy', params: { offset: 1 } });
-      setTimeout(() => {
+      repaintTimerRef.current = setTimeout(() => {
         el.invoke({ method: 'scrollBy', params: { offset: -1 } });
       }, 60);
     } catch {
@@ -454,7 +464,7 @@ export function App() {
               onSaved={onConfigSaved}
               active={!detail && tab === 'settings'}
               favoritesCount={favorites.length}
-              historyItems={nativeCore.getHistory()}
+              historyItems={historyItems}
               onOpenSub={openSub}
               onOpenDetail={openDetail}
             />

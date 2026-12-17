@@ -741,6 +741,15 @@ class TvCoreModule(context: Context) : LynxModule(context) {
         MainActivity.hideMini()
     }
 
+    /**
+     * 进全屏前的收起:暂停+隐藏但保留播放器状态(boundUrl/进度),
+     * 全屏返回后 onResume 的 restoreForReturn 续播(用户决策 FR-5.4:返回后小窗续播刚看那集)。
+     */
+    @LynxMethod
+    fun hideMiniForExpand() {
+        MainActivity.hideMiniForExpand()
+    }
+
     /** 小窗是否有有效播放内容。 */
     @LynxMethod
     fun isMiniPlayerVisible(): Boolean = MainActivity.miniVisible()

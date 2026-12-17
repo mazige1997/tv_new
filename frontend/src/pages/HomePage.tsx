@@ -3,6 +3,7 @@ import { MediaCard } from '../components/MediaCard.js';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
 import { parseVodClasses, parseVodList, parseFilters, parseHomeFilters } from '../types.js';
+import { useAsyncGuard } from '../hooks/useAsyncGuard.js';
 import type { MediaItem, SiteInfo, CategoryFilter } from '../types.js';
 
 interface HomeCategory {
@@ -52,12 +53,17 @@ export function HomePage(props: HomePageProps) {
   // "换一换":把推荐列表循环移位,让不同片子上到首屏(对齐优酷首页"换一换")。
   // 不改数据源、不发网络请求,纯前端轮转,热重载即时可见。
   const [recOffset, setRecOffset] = useState(0);
+  // 分批渲染(代码审查P0-3):加载更多无限追加,上千卡片会阻塞 Lynx 布局线程。
+  // 先渲首批,其余点"加载更多"追加——与 LivePage RENDER_BATCH 同一模式。
+  const RENDER_BATCH = 40;
+  const [shownCount, setShownCount] = useState(RENDER_BATCH);
 
   // 站点切换:才重置选中分类与内容(这是用户主动切换,应回到推荐)。
   // 注意不要把 homeRaw 放进依赖:App.applyHome 的重试会多次写 homeRaw,
   // 若每次都重置,用户刚点开的分类会被弹回推荐并清空 → 表现为"分类加载不出来"。
   // 分类请求代际:selectCategory/站点切换时递增。重试链(6 次 × 700ms)期间
   // 用户再切分类/站点,旧请求迟到会用旧 tid 的数据覆盖当前视图——回来先校验。
+  const guard = useAsyncGuard();
   const catGenRef = useRef(0);
   const prevSiteRef = useRef<string>('');
   const catSigRef = useRef<string>('');
@@ -72,6 +78,7 @@ export function HomePage(props: HomePageProps) {
     setCategories([]);
     catSigRef.current = '';
     setCatItems([]);
+    setShownCount(RENDER_BATCH);
     setFocused(null);
     setPage(1);
     setMaxPage(1);
@@ -135,7 +142,9 @@ export function HomePage(props: HomePageProps) {
         setLoading(false);
         return;
       }
-      setTimeout(() => fetch(attempt + 1), 700);
+      // 受管 timer + gen 校验:切分类/卸载后不再调度,loading 也不会卡住(P1-9)。
+      const scheduled = guard.setTimeout(() => fetch(attempt + 1), 700);
+      if (!guard.isValid(scheduled.gen)) guard.clearTimeout(scheduled.timer);
     };
     fetch(0);
   };
@@ -173,6 +182,7 @@ export function HomePage(props: HomePageProps) {
     setFocused(null);
     setActiveCat(cat.id);
     setCatItems([]);
+    setShownCount(RENDER_BATCH);
     // 切分类:清空旧筛选;立即从 home.filters[tid] 解析该分类筛选(如52sofa),不等category返回。
     setFilterSel({});
     filterSelRef.current = {};
@@ -190,6 +200,7 @@ export function HomePage(props: HomePageProps) {
     filterSelRef.current = next;
     setFilterSel(next);
     setCatItems([]);
+    setShownCount(RENDER_BATCH);
     if (activeCat) loadCategory(activeCat, 1, false);
   };
 
@@ -308,7 +319,7 @@ export function HomePage(props: HomePageProps) {
           ) : null}
         </view>
         <view className="media-row__list">
-          {gridItems.map((item) => (
+          {gridItems.slice(0, shownCount).map((item) => (
             <MediaCard
               key={`${activeCat}:${item.id}`}
               item={item}
@@ -325,9 +336,25 @@ export function HomePage(props: HomePageProps) {
             </TvFocusable>
           </view>
         ) : null}
-        {!isRecommend && gridItems.length > 0 && page < maxPage ? (
-          <TvFocusable className="load-more" onTap={() => loadCategory(activeCat, page + 1, true)}>
-            <text className="load-more__text">{loading ? '加载中…' : '加载更多'}</text>
+        {!isRecommend && gridItems.length > 0 && (shownCount < gridItems.length || page < maxPage) ? (
+          <TvFocusable
+            className="load-more"
+            onTap={() => {
+              // 本地分批优先(代码审查P0-3):已拉取未渲染的先追加,不重复网络请求。
+              if (shownCount < gridItems.length) {
+                setShownCount((n) => n + RENDER_BATCH);
+                return;
+              }
+              loadCategory(activeCat, page + 1, true);
+            }}
+          >
+            <text className="load-more__text">
+              {loading
+                ? '加载中…'
+                : shownCount < gridItems.length
+                  ? `加载更多 (${shownCount}/${gridItems.length})`
+                  : '加载更多'}
+            </text>
           </TvFocusable>
         ) : null}
         {!isRecommend && gridItems.length === 0 ? (

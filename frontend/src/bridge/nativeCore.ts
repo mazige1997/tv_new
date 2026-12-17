@@ -254,6 +254,11 @@ export const nativeCore = {
     callVoid('hideMiniPlayer');
   },
 
+  /** 进全屏前收起小窗:暂停+隐藏但保留状态,全屏返回后续播(FR-5.4)。 */
+  hideMiniForExpand(): void {
+    callVoid('hideMiniForExpand');
+  },
+
   isMiniPlayerVisible(): boolean {
     try {
       return Boolean(NativeModules.TvCoreModule.isMiniPlayerVisible());

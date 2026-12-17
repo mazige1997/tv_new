@@ -94,6 +94,7 @@ declare global {
         vipFlagsJson: string
       ): void;
       hideMiniPlayer(): void;
+      hideMiniForExpand(): void;
       isMiniPlayerVisible(): boolean;
       consumeSystemBack(): void;
       /** 观看历史(JSON 数组字符串) */

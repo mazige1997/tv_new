@@ -56,6 +56,11 @@ class MainActivity : AppCompatActivity() {
             instance?.mainHandler?.post { instance?.miniPlayer?.hide() }
         }
 
+        /** 进全屏前收起小窗:暂停+隐藏但保留状态,全屏返回后 restoreForReturn 续播(FR-5.4)。 */
+        fun hideMiniForExpand() {
+            instance?.mainHandler?.post { instance?.miniPlayer?.hideForExpand() }
+        }
+
         /** 小窗当前进度(ms)。 */
         fun miniPositionMs(): Long = instance?.miniPlayer?.getPositionMs() ?: 0L
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from '@lynx-js/react';
+import { useAsyncGuard } from '../hooks/useAsyncGuard.js';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { SourceSheet } from '../components/SourceSheet.js';
 import { nativeCore } from '../bridge/nativeCore.js';
@@ -78,7 +79,7 @@ export function DetailPage(props: DetailPageProps) {
       setLineIndex(0);
       setReversed(false);
       setShowEpisodes(true);
-      setFavorite(nativeCore.isFavorite(item.id));
+      setFavorite(nativeCore.isFavorite(shown.id));
       setSourceKey(siteKey);
       setHint('');
     };
@@ -97,28 +98,35 @@ export function DetailPage(props: DetailPageProps) {
   // 详情页顶部小窗自动播放(优酷式):详情就绪后解析首集直链,交给原生小窗自动起播。
   // 用 ref 防止重复触发(换源/重渲染),离开详情时隐藏小窗。
   const miniStartedRef = useRef('');
+  const guard = useAsyncGuard();
   // 选集区:默认隐藏,点图标行"剧集"才展开/收起(对齐主流视频App交互)。
   // 选集默认展开(主流视频App做法:进详情即看到选集列表,点"剧集"可收起/展开)。
   const [showEpisodes, setShowEpisodes] = useState(true);
   const focusEpisodes = () => setShowEpisodes((v) => !v);
+  // 当前播放集 URL(小窗正在播的):倒序/切集后 effect 依赖它而非 episodes 数组引用,
+  // 修复"倒序生成新数组→effect重跑→first变末集→小窗从末集重启"的竞态(代码审查P0-2)。
+  const [playingUrl, setPlayingUrl] = useState('');
+  const firstUrl = episodes[0]?.url ?? '';
   useEffect(() => {
-    const first = episodes[0];
-    if (!first || !sourceKey) return;
-    const sig = `${sourceKey}:${first.url}`;
+    // 首次起播只认"换片源/换详情"信号:首集URL变化才触发,倒序不触发(数组引用变化但URL集不变)。
+    if (!firstUrl || !sourceKey) return;
+    const sig = `${sourceKey}:${firstUrl}`;
     if (miniStartedRef.current === sig) return;
     miniStartedRef.current = sig;
-    let cancelled = false;
+    const gen = guard.begin();
+    const first = episodes[0];
     const start = async () => {
       const raw = await nativeCore
         .playerContentAsync(sourceKey, line?.flag ?? item.playFrom ?? '', first.url, detail?.vipFlags ?? [])
         .catch(() => '');
-      if (cancelled) return;
+      if (!guard.isValid(gen)) return;
       const result = parseJson<PlayerResult>(raw, {});
       const url = result.playUrl || result.url || first.url;
       if (!url) return;
       const hdr = result.header ?? result.headers;
       // 传完整剧集列表:小窗进全屏时原生据此填充选集弹窗,列出所有集数而非只有当前集。
       const playItems = episodes.map((ep) => ({ name: ep.name, url: ep.url }));
+      setPlayingUrl(first.url);
       nativeCore.showMiniPlayer(
         url,
         hdr ? JSON.stringify(hdr) : '',
@@ -132,8 +140,7 @@ export function DetailPage(props: DetailPageProps) {
       );
     };
     start();
-    return () => { cancelled = true; };
-  }, [episodes, sourceKey, detail]);
+  }, [firstUrl, sourceKey]);
 
   // 离开详情页:收起小窗。
   useEffect(() => () => { nativeCore.hideMiniPlayer(); }, []);
@@ -144,8 +151,10 @@ export function DetailPage(props: DetailPageProps) {
     setLineIndex(index);
   };
 
-  // 播放一集:playerContent -> openPlayer,带上整条线路的剧集供播放器内上/下集切换。
+  // 播放一集:playerContent -> 小窗切集+hideForExpand保留状态 -> openPlayer 全屏。
+  // 全屏返回后 onResume 的 restoreForReturn 续播刚看那集(用户决策 FR-5.4)。
   const playEpisode = async (epUrl: string, epName: string) => {
+    const gen = guard.begin(); // 竞态守卫:换源/离开后旧解析不得打开播放器(代码审查P1-6)
     let url = epUrl;
     let headers = '';
     let parse = '0';
@@ -157,6 +166,7 @@ export function DetailPage(props: DetailPageProps) {
         .playerContentAsync(sourceKey, playFlag, epUrl, vipFlags)
         .catch(() => '');
       setHint('');
+      if (!guard.isValid(gen)) return;
       const result = parseJson<PlayerResult>(raw, {});
       const parsedUrl = result.playUrl || result.url || '';
       if (parsedUrl) url = parsedUrl;
@@ -166,11 +176,16 @@ export function DetailPage(props: DetailPageProps) {
       parse = String(result.parse ?? '0');
     }
     if (url) {
-      // 切集走全屏播放:先暂停并隐藏小窗,否则小窗旧视频继续后台播放(老板反馈的"暂停失效")。
-      nativeCore.hideMiniPlayer();
-      nativeCore.addHistory({ ...shown, siteKey: sourceKey, playUrl: url, playFrom: line?.flag });
+      // 小窗先切到新集(复用 bind 的 replay 真换源),再收起保留状态:
+      // 避免 ①双播放器后台同播 ②全屏返回后小窗丢上下文(用户要返回续播刚看那集)。
       const items = episodes.map((ep) => ({ name: ep.name, url: ep.url }));
       const index = Math.max(0, episodes.findIndex((ep) => ep.url === epUrl));
+      setPlayingUrl(epUrl);
+      nativeCore.showMiniPlayer(
+        url, headers, '', items, index, sourceKey, playFlag, vipFlags
+      );
+      nativeCore.hideMiniForExpand();
+      nativeCore.addHistory({ ...shown, siteKey: sourceKey, playUrl: url, playFrom: line?.flag });
       nativeCore.openPlayer(
         url,
         `${shown.title} ${epName}`,
@@ -247,7 +262,7 @@ export function DetailPage(props: DetailPageProps) {
 
   const toggleFavorite = () => {
     nativeCore.toggleFavorite({ ...shown, siteKey: sourceKey });
-    setFavorite(nativeCore.isFavorite(item.id));
+    setFavorite(nativeCore.isFavorite(shown.id));
   };
 
   return (
