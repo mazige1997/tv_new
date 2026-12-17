@@ -4632,3 +4632,10 @@ page {
 
 /* 剧集首项精确对齐标题:标题左边界=content14+banner6=20px,actions左边界=content14+padding,故padding-left设6px */
 .app-root.form-mobile.screen-narrow .detail__actions { padding-left: 6px; }
+
+
+/* 详情页视频区贴顶(2026-12-17):content顶部padding归零,让stage/占位贴状态栏底。
+   诊断线实测:绿线(page顶)y=73已贴状态栏,红线(stage顶)y=81被content padding推下8px→归零消除。 */
+.app-root.form-mobile.screen-narrow .content--detail {
+  padding-top: 0;
+}
