@@ -4460,3 +4460,124 @@ page {
 .app-root.theme-dark .filter-chip__text { color: #CBD5E1; }
 .app-root.theme-dark .filter-chip--active { background-color: #2563EB; }
 .app-root.theme-dark .filter-chip--active .filter-chip__text { color: #FFFFFF; }
+
+/* ==========================================================================
+ * 分类栏筛选图标 (2026-12-17) - CSS画漏斗,点它展开/收起筛选面板
+ * ========================================================================== */
+.category-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+}
+.category-row .category-bar { flex: 1; }
+/* 筛选按钮:固定40x40,圆角,浅灰底 */
+.filter-toggle {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  margin-left: 6px;
+  border-radius: 12px;
+  background-color: #F1F5F9;
+  align-items: center;
+  justify-content: center;
+}
+.app-root.theme-dark .filter-toggle { background-color: #1E293B; }
+.filter-toggle--active { background-color: #DBEAFE; }
+.app-root.theme-dark .filter-toggle--active { background-color: #1E3A5F; }
+/* 漏斗图标:三条横线,上宽下窄 */
+.filter-toggle__icon {
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+}
+.filter-toggle__line {
+  height: 2px;
+  border-radius: 1px;
+  background-color: #475569;
+  margin-bottom: 2px;
+}
+.app-root.theme-dark .filter-toggle__line { background-color: #CBD5E1; }
+.filter-toggle--active .filter-toggle__line { background-color: #2563EB; }
+.filter-toggle__line--1 { width: 16px; }
+.filter-toggle__line--2 { width: 11px; }
+.filter-toggle__line--3 { width: 6px; margin-bottom: 0; }
+
+/* 筛选图标作为分类栏最后一个chip:紧跟分类、与其他chip同款尺寸 */
+.category-chip.filter-toggle {
+  width: auto;
+  min-width: 44px;
+  height: auto;
+  margin-left: 4px;
+  margin-right: 0;
+  padding: 8px 10px;
+  border-radius: 0;
+  background-color: transparent;
+  border-bottom-width: 2px;
+  border-bottom-color: transparent;
+  border-bottom-style: solid;
+  flex-shrink: 0;
+}
+.category-chip.filter-toggle--active {
+  background-color: transparent;
+  border-bottom-color: #2563EB;
+}
+
+/* 分类栏:所有分类chip均分铺满整行,筛选图标作为最后一员紧跟(无空隙、始终可见)。
+   覆盖旧的 screen-narrow 下 flex:0 0 auto/min-width:76px 规则。 */
+.app-root.form-mobile.screen-narrow .category-bar { flex-direction: row; }
+.app-root.form-mobile.screen-narrow .category-chip {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-right: 0;
+  padding: 10px 2px;
+}
+/* 筛选图标:固定40宽,不参与均分,紧贴最后一个分类 */
+.app-root.form-mobile.screen-narrow .category-chip.filter-toggle {
+  flex: 0 0 40px;
+  min-width: 40px;
+  width: 40px;
+  margin-left: 2px;
+  padding: 8px 0;
+}
+
+/* 分类太多时不能均分(会挤成一团):恢复横向滚动+内容宽度chip。
+   筛选图标绝对定位固定在分类栏右端,紧挨可见区,不随滚动。 */
+.app-root.form-mobile.screen-narrow .category-bar {
+  flex-direction: row;
+}
+.app-root.form-mobile.screen-narrow .category-chip {
+  flex: 0 0 auto;
+  min-width: 76px;
+  padding: 8px 14px;
+  margin-right: 10px;
+}
+
+/* 手机:分类横滑 + 筛选图标固定在右端(紧挨可见区,不随滚动) */
+.app-root.form-mobile.screen-narrow .category-row {
+  position: relative;
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+}
+.app-root.form-mobile.screen-narrow .category-row .category-bar {
+  flex: 1;
+  flex-direction: row;
+}
+.category-filter-spacer { width: 44px; flex-shrink: 0; }
+/* 筛选图标:绝对定位右端,40x40圆角,浅灰底 */
+.app-root.form-mobile.screen-narrow .filter-toggle {
+  position: absolute;
+  right: 2px;
+  top: 0;
+  width: 40px;
+  height: 40px;
+  z-index: 2;
+  border-radius: 12px;
+  background-color: #F1F5F9;
+  align-items: center;
+  justify-content: center;
+}
+.app-root.theme-dark.form-mobile.screen-narrow .filter-toggle { background-color: #1E293B; }
+.app-root.form-mobile.screen-narrow .filter-toggle--active { background-color: #DBEAFE; }

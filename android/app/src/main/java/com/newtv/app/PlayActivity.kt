@@ -254,10 +254,15 @@ class PlayActivity : AppCompatActivity() {
                             // 每次起播(含切集/切台)后重新应用倍速,避免被 setUrl 复位。
                             if (speed != 1.0f) videoView?.setSpeed(speed)
                             introSkipped = false
-                            // 小窗进全屏:首次 prepared 续播到小窗进度,随后清零避免切集回跳。
+                        }
+                        VideoView.STATE_PLAYING -> {
+                            // 小窗进全屏续播:必须在 PLAYING(player真正就绪)后 seek。
+                            // 之前在 PREPARED seek 太早,ExoPlayer 内部 prepare 会覆盖 seek 位置,
+                            // 且立刻清零导致无重试机会 → 表现为从头播放。这里先取目标再清零防重复。
                             if (startPositionMs > 0L) {
-                                videoView?.seekTo(startPositionMs)
+                                val target = startPositionMs
                                 startPositionMs = 0L
+                                videoView?.seekTo(target)
                             }
                         }
                         VideoView.STATE_PLAYBACK_COMPLETED -> {

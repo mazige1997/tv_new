@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from '@lynx-js/react';
 import { MediaCard } from '../components/MediaCard.js';
 import { TvFocusable } from '../components/TvFocusable.js';
 import { nativeCore } from '../bridge/nativeCore.js';
-import { parseVodClasses, parseVodList, parseFilters } from '../types.js';
+import { parseVodClasses, parseVodList, parseFilters, parseHomeFilters } from '../types.js';
 import type { MediaItem, SiteInfo, CategoryFilter } from '../types.js';
 
 interface HomeCategory {
@@ -44,6 +44,8 @@ export function HomePage(props: HomePageProps) {
   const [filters, setFilters] = useState<CategoryFilter[]>([]);
   const [filterSel, setFilterSel] = useState<Record<string, string>>({});
   const filterSelRef = useRef<Record<string, string>>({});
+  // 筛选面板默认收起,点分类栏右侧筛选图标才展开(主流视频App交互)。
+  const [filterOpen, setFilterOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [maxPage, setMaxPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -115,8 +117,15 @@ export function HomePage(props: HomePageProps) {
         .categoryContentAsync(siteAtCall, tid, String(targetPage), true, JSON.stringify(filterSelRef.current))
         .catch(() => '');
       if (gen !== catGenRef.current) return;
-      // 站点返回 filters 才渲染筛选器(原版TVBox契约);当前订阅站点多为空,自动隐藏。
-      setFilters(targetPage === 1 ? parseFilters(raw) : []);
+      // 筛选数据两个源头:①category返回的filters(标准TVBox) ②home.filters[tid](如52sofa自定义格式)。
+      // 52sofa把筛选放在home里,category不返回,所以这里合并解析,按当前tid取。
+      if (targetPage === 1) {
+        const fromCat = parseFilters(raw);
+        const fromHome = parseHomeFilters(props.homeRaw, tid);
+        setFilters(fromCat.length > 0 ? fromCat : fromHome);
+      } else {
+        setFilters([]);
+      }
       const parsed = parseVodList(raw);
       const count = readPageCount(raw);
       if (parsed.length > 0 || attempt >= 6) {
@@ -164,9 +173,11 @@ export function HomePage(props: HomePageProps) {
     setFocused(null);
     setActiveCat(cat.id);
     setCatItems([]);
-    // 切分类:清空旧筛选(不同分类的筛选项不同)。
+    // 切分类:清空旧筛选;立即从 home.filters[tid] 解析该分类筛选(如52sofa),不等category返回。
     setFilterSel({});
     filterSelRef.current = {};
+    setFilterOpen(false);
+    setFilters(parseHomeFilters(props.homeRaw, cat.id));
     if (cat.id) loadCategory(cat.id, 1, false);
   };
 
@@ -208,25 +219,47 @@ export function HomePage(props: HomePageProps) {
                 <text className="category-chip__text">{cat.name}</text>
               </TvFocusable>
             ))}
+            {!isRecommend && filters.length > 0 ? (
+              <TvFocusable className={`category-chip filter-toggle ${filterOpen ? 'filter-toggle--active' : ''}`} onTap={() => setFilterOpen((v) => !v)}>
+                <view className="filter-toggle__icon">
+                  <view className="filter-toggle__line filter-toggle__line--1" />
+                  <view className="filter-toggle__line filter-toggle__line--2" />
+                  <view className="filter-toggle__line filter-toggle__line--3" />
+                </view>
+              </TvFocusable>
+            ) : null}
           </view>
         ) : (
-          /* 手机:scroll-view 横向滚动,chip 按内容宽度排布,全部分类可滑动访问 */
-          <scroll-view className="category-bar" scroll-x="true">
-            {categories.map((cat) => (
-              <TvFocusable
-                key={cat.id}
-                className={`category-chip ${activeCat === cat.id ? 'category-chip--active' : ''}`}
-                onTap={() => selectCategory(cat)}
-              >
-                <text className="category-chip__text">{cat.name}</text>
+          /* 手机:分类横滑,筛选图标绝对定位固定在右端紧挨可见区 */
+          <view className="category-row">
+            <scroll-view className="category-bar" scroll-x="true">
+              {categories.map((cat) => (
+                <TvFocusable
+                  key={cat.id}
+                  className={`category-chip ${activeCat === cat.id ? 'category-chip--active' : ''}`}
+                  onTap={() => selectCategory(cat)}
+                >
+                  <text className="category-chip__text">{cat.name}</text>
+                </TvFocusable>
+              ))}
+              {/* 占位:给右端筛选图标留出空间,最后分类不被遮挡 */}
+              {!isRecommend && filters.length > 0 ? <view className="category-filter-spacer" /> : null}
+            </scroll-view>
+            {!isRecommend && filters.length > 0 ? (
+              <TvFocusable className={`filter-toggle ${filterOpen ? 'filter-toggle--active' : ''}`} onTap={() => setFilterOpen((v) => !v)}>
+                <view className="filter-toggle__icon">
+                  <view className="filter-toggle__line filter-toggle__line--1" />
+                  <view className="filter-toggle__line filter-toggle__line--2" />
+                  <view className="filter-toggle__line filter-toggle__line--3" />
+                </view>
               </TvFocusable>
-            ))}
-          </scroll-view>
+            ) : null}
+          </view>
         )
       ) : null}
 
-      {/* 影视分类条件筛选:仅站点返回 filters 时显示(原版TVBox能力,当前订阅站点多为空) */}
-      {!isRecommend && filters.length > 0 ? (
+      {/* 影视分类条件筛选:点分类栏筛选图标才展开(默认收起) */}
+      {!isRecommend && filterOpen && filters.length > 0 ? (
         <view className="filter-bar">
           {filters.map((g) => (
             <view className="filter-group" key={g.key}>

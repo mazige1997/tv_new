@@ -72,6 +72,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 存储权限:启动时主动弹窗申请(日志落盘/jar加载需要写外部存储)。
+        // targetSdk=28 走经典运行时权限;用户拒绝不影响主功能,只是不落盘日志。
+        requestStoragePermissionIfNeeded()
 
         val provider = DevTemplateProvider(this).also { devProvider = it }
         val view = LynxViewBuilder()
@@ -162,6 +165,31 @@ class MainActivity : AppCompatActivity() {
         // 起全屏 Activity,小窗只隐藏(保留播放器);PlayActivity 返回时 onResume 恢复。
         p.hideForExpand()
         startActivity(intent)
+    }
+
+    /** 启动时申请存储权限(老板要求打开app弹窗)。targetSdk=28 走经典运行时权限。 */
+    private fun requestStoragePermissionIfNeeded() {
+        val write = android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, write) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        androidx.core.app.ActivityCompat.requestPermissions(
+            this,
+            arrayOf(
+                android.Manifest.permission.READ_EXTERNAL_STORAGE,
+                write
+            ),
+            1001
+        )
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // 存储权限结果无需特殊处理:拒绝仅影响日志落盘,主功能不依赖。
     }
 
     override fun onResume() {

@@ -41,6 +41,24 @@ export interface CategoryFilter {
   values: Record<string, string>;
 }
 
+/** 从 home 接口 raw 解析某分类 tid 的筛选(站点自定义格式,如52sofa):
+ *  home.filters = { "<tid>": [ {key,name,value:[{n,v}]} ] } */
+export function parseHomeFilters(raw: string | null | undefined, tid: string): CategoryFilter[] {
+  const root = parseJson<{ filters?: Record<string, any> }>(raw, {});
+  const groups = root?.filters?.[tid];
+  if (!Array.isArray(groups)) return [];
+  return groups.map((g: any) => {
+    const values: Record<string, string> = {};
+    const arr = Array.isArray(g?.value) ? g.value : [];
+    arr.forEach((it: any) => {
+      const n = String(it?.n ?? it?.name ?? '');
+      const v = String(it?.v ?? it?.value ?? n);
+      if (n) values[n] = v;
+    });
+    return { key: String(g?.key ?? ''), name: String(g?.name ?? g?.key ?? ''), values };
+  }).filter((g) => g.key && Object.keys(g.values).length > 0);
+}
+
 /** 从 categoryContent 原始 JSON 解析 filters;无筛选返回空数组。 */
 export function parseFilters(raw: string | null | undefined): CategoryFilter[] {
   const root = parseJson<{ filters?: Record<string, any> }>(raw, {});
