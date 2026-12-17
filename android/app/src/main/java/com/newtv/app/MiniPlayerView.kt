@@ -117,6 +117,21 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
     fun pause() { videoView?.pause() }
     fun resume() { videoView?.start() }
 
+    /** 绑定直链并自动起播。headers 为 JSON 对象字符串。 */
+    fun bind(url: String, headers: String, title: String) {
+        if (url.isBlank()) return
+        boundUrl = url
+        boundHeaders = headers
+        boundTitle = title
+        visibility = View.VISIBLE
+        alpha = 1f
+        translationX = 0f
+        translationY = 0f
+        val hdr = parseHeaders(headers)
+        videoView?.setUrl(url, hdr)
+        videoView?.start()
+    }
+
     fun hide() {
         videoView?.pause()
         visibility = View.GONE
