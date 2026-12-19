@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.newtv.data.AppConfig
 import com.newtv.data.HomeResult
+import com.newtv.data.LiveChannel
 import com.newtv.data.LoadState
 import com.newtv.data.MediaItem
 import com.newtv.data.Site
@@ -90,6 +91,47 @@ class MainViewModel : ViewModel() {
     val history: StateFlow<List<MediaItem>> = _history.asStateFlow()
     private val _favorites = MutableStateFlow<List<MediaItem>>(emptyList())
     val favorites: StateFlow<List<MediaItem>> = _favorites.asStateFlow()
+
+    // ---- 直播（对齐重构前 LivePage.tsx）----
+    private val _liveChannels = MutableStateFlow<List<LiveChannel>>(emptyList())
+    val liveChannels: StateFlow<List<LiveChannel>> = _liveChannels.asStateFlow()
+    private val _liveGroups = MutableStateFlow<List<String>>(emptyList())
+    val liveGroups: StateFlow<List<String>> = _liveGroups.asStateFlow()
+    private val _liveLoading = MutableStateFlow(false)
+    val liveLoading: StateFlow<Boolean> = _liveLoading.asStateFlow()
+    private val _liveMessage = MutableStateFlow<String?>(null)
+    val liveMessage: StateFlow<String?> = _liveMessage.asStateFlow()
+
+    companion object {
+        /** 默认直播源（对齐重构前 types.ts DEFAULT_LIVE_URL）。 */
+        const val DEFAULT_LIVE_URL = "http://migu.myiptv.us.ci/txt"
+    }
+
+    /** 加载直播频道：用设置里的直播源，空则默认 migu。分组去重，默认展示全部分组。 */
+    fun loadLive() {
+        viewModelScope.launch {
+            _liveLoading.value = true
+            _liveMessage.value = null
+            val url = _config.value.liveUrl.ifBlank { DEFAULT_LIVE_URL }
+            val channels = repo.loadLive(url)
+            _liveChannels.value = channels
+            _liveGroups.value = listOf("全部") + channels.map { it.group }.distinct()
+            _liveLoading.value = false
+            if (channels.isEmpty()) _liveMessage.value = "直播源加载失败，请检查网络或在设置里更换直播源"
+        }
+    }
+
+    /** 点频道播放：记忆上次频道 + 切到该频道首线路（对齐重构前 playChannel）。 */
+    fun playLive(name: String, group: String) {
+        val index = _liveChannels.value.indexOfFirst { it.name == name && it.group == group }
+        if (index < 0) return
+        if (_config.value.liveLastChannel != name) {
+            patchConfig { liveLastChannel = name }
+        }
+        repo.playLive(_liveChannels.value, index)
+    }
+
+    fun clearLiveMessage() { _liveMessage.value = null }
 
     // ---- 分享/传输 ----
     private val _transferAddress = MutableStateFlow("")

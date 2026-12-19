@@ -4,6 +4,7 @@
  */
 package com.newtv.data
 
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** 订阅站点（配置 sites[] 中的一项）。 */
@@ -183,6 +184,37 @@ fun Vod.toMedia(): com.newtv.ui.data.Media = com.newtv.ui.data.Media(
     name = name,
     remarks = remarks,
 )
+
+/** 直播频道（对齐重构前 types.ts LiveChannel / LivePage.tsx parseLiveGroups）。 */
+data class LiveChannel(
+    val name: String,
+    val group: String,
+    val urls: List<String>,
+    val epg: String = "",
+)
+
+/** 解析 fetchLive 返回的 [{group, channels:[{name, urls:[...]}]}]（对齐前端 parseLiveGroups）。 */
+fun parseLiveGroups(raw: String?): List<LiveChannel> {
+    if (raw.isNullOrBlank()) return emptyList()
+    val groups = runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
+    val out = mutableListOf<LiveChannel>()
+    for (i in 0 until groups.length()) {
+        val g = groups.optJSONObject(i) ?: continue
+        val groupName = g.optString("group", "直播").ifBlank { "直播" }
+        val channels = g.optJSONArray("channels") ?: continue
+        for (j in 0 until channels.length()) {
+            val ch = channels.optJSONObject(j) ?: continue
+            val name = ch.optString("name", "").trim()
+            val urlArr = ch.optJSONArray("urls")
+            val urls = (0 until (urlArr?.length() ?: 0)).mapNotNull { k ->
+                urlArr?.optString(k)?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+            }
+            if (name.isEmpty() || name.startsWith("更新时间") || urls.isEmpty()) continue
+            out.add(LiveChannel(name, groupName, urls, ch.optString("epg", "")))
+        }
+    }
+    return out
+}
 
 /** 数据加载状态（对齐官方 sealed UiState 模式）。 */
 sealed interface LoadState<out T> {

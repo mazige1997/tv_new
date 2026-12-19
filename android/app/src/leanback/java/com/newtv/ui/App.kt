@@ -71,7 +71,7 @@ fun App(
                 )
             }
             composable(Screens.Live()) {
-                LiveScreen()
+                LiveScreen(vm = vm)
             }
             composable(Screens.Share()) {
                 ShareScreen(

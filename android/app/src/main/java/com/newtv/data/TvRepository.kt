@@ -55,11 +55,22 @@ class TvRepository {
 
     suspend fun hasSites(): Boolean = withContext(Dispatchers.IO) { core.hasSites() }
 
-    /** 首页数据（首个站点）。海报经本地代理（带 UA）以便 coil 加载。 */
+    /**
+     * 首页数据（所选站点）。海报经本地代理（带 UA）以便 coil 加载。
+     * 兼容两类 spider 的 home()：
+     * - 传统站点：home() 直接返回 {class, list}；
+     * - 薄壳订阅（如 myiptv 系列）：home() 只返回 {class}，视频在 homeVod() 的 {list}。
+     * 对齐 TVBox 语义——首页推荐取 home，最近更新取 homeVod；home 的 list 为空时用后者兜底。
+     */
     suspend fun home(key: String): HomeResult = withContext(Dispatchers.IO) {
         val raw = core.homeContent(key, false)
         val result = parseHome(raw)
-        result.copy(videos = result.videos.map { it.copy(pic = core.imageUrl(it.pic)) })
+        val videos = if (result.videos.isEmpty()) {
+            val vodObj = runCatching { JSONObject(core.homeVideoContent(key)) }
+                .getOrDefault(JSONObject())
+            parseList(vodObj.optJSONArray("list"))
+        } else result.videos
+        result.copy(videos = videos.map { it.copy(pic = core.imageUrl(it.pic)) })
     }
 
     /** 分类数据。 */
@@ -179,6 +190,28 @@ class TvRepository {
             }
             merged
         }
+
+    // ============ 直播 ============
+    /** 拉取直播源文本并解析为频道列表（原生 OkHttp -> Rust/Kotlin 解析，UI 不跨域）。 */
+    suspend fun loadLive(url: String): List<LiveChannel> = withContext(Dispatchers.IO) {
+        parseLiveGroups(core.fetchLive(url))
+    }
+
+    /**
+     * 打开直播播放器（对齐重构前 LivePage.tsx:192-222 playChannel）。
+     * itemsJson 每项一台 [{name,urls:[...]}]，供播放器内上/下切台、左右换线。
+     */
+    fun playLive(channels: List<LiveChannel>, index: Int) {
+        val ch = channels.getOrNull(index) ?: return
+        val url = ch.urls.firstOrNull() ?: return
+        val urlsJson = JSONArray(ch.urls).toString()
+        val items = JSONArray().apply {
+            channels.forEach { c ->
+                put(JSONObject().put("name", c.name).put("urls", JSONArray(c.urls)))
+            }
+        }.toString()
+        core.openPlayerWithList(url, ch.name, "", "0", true, urlsJson, items, index, "", "", "[]")
+    }
 
     /** 观看历史。 */
     suspend fun getHistory(): List<MediaItem> = withContext(Dispatchers.IO) {

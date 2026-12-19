@@ -91,7 +91,7 @@ fun App(
                     onGoSettings = { navController.navigate(Screens.Settings()) },
                 )
             }
-            composable(Screens.Live()) { LiveScreen() }
+            composable(Screens.Live()) { LiveScreen(vm = vm) }
             composable(Screens.Share()) {
                 ShareScreen(
                     vm = vm,
