@@ -66,6 +66,7 @@ fun SearchScreen(
     val searchSource by vm.searchSource.collectAsStateWithLifecycle()
     val sites by vm.sites.collectAsStateWithLifecycle()
     val config by vm.config.collectAsStateWithLifecycle()
+    val hotWords by vm.hotWords.collectAsStateWithLifecycle()
     var sourceOpen by remember { mutableStateOf(false) }
     val results: List<Media> = when (val s = searchState) {
         is com.newtv.data.LoadState.Success -> s.data.map { it.toMedia() }
@@ -116,7 +117,7 @@ fun SearchScreen(
             item {
                 Text("搜索发现", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
                 androidx.compose.foundation.layout.Row {
-                    vm.hotWords.take(8).forEach { w ->
+                    hotWords.take(8).forEach { w ->
                         androidx.tv.material3.Button(onClick = { vm.setSearchQuery(w); vm.search(w) },
                             modifier = Modifier.padding(end = 8.dp)) { Text(w) }
                     }

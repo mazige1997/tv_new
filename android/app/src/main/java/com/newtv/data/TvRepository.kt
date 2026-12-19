@@ -324,8 +324,20 @@ class TvRepository {
         return HomeResult(categories, parseList(obj.optJSONArray("list")))
     }
 
-    private fun parseList(raw: String): List<Vod> =
-        parseList(runCatching { JSONArray(raw) }.getOrDefault(JSONArray()))
+    /**
+     * 列表解析：兼容两种 spider 返回格式——顶层数组 [...]，或 TVBox 标准对象 {"list":[...]}。
+     * 薄壳订阅（如 myiptv 系列）的 category/search 返回对象，直接 JSONArray(raw) 会解析失败得空列表。
+     */
+    private fun parseList(raw: String): List<Vod> {
+        if (raw.isBlank()) return emptyList()
+        val trimmed = raw.trim()
+        return if (trimmed.startsWith("[")) {
+            parseList(runCatching { JSONArray(trimmed) }.getOrDefault(JSONArray()))
+        } else {
+            val obj = runCatching { JSONObject(trimmed) }.getOrDefault(JSONObject())
+            parseList(obj.optJSONArray("list"))
+        }
+    }
 
     private fun parseList(arr: JSONArray?): List<Vod> {
         if (arr == null) return emptyList()

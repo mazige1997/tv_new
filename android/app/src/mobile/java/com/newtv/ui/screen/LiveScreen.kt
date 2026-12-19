@@ -53,8 +53,7 @@ fun LiveScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
     var selectedGroup by remember { mutableStateOf("全部") }
 
     LaunchedEffect(Unit) { vm.loadLive() }
-    // 频道就绪后自动起播上次频道/第一个（对齐重构前）；离开页面重置自动播标记
-    LaunchedEffect(channels.size) { vm.autoStartLive() }
+    // 进直播页先展示频道列表（主流 App 惯例），用户点频道才起播；不再进页面自动跳全屏播放器
     DisposableEffect(Unit) { onDispose { vm.onLiveDisposed() } }
 
     Column(modifier = modifier.fillMaxSize().padding(16.dp)) {

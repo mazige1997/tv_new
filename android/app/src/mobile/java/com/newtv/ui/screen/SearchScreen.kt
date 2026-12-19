@@ -60,6 +60,7 @@ fun SearchScreen(
     val searchSource by vm.searchSource.collectAsStateWithLifecycle()
     val sites by vm.sites.collectAsStateWithLifecycle()
     val config by vm.config.collectAsStateWithLifecycle()
+    val hotWords by vm.hotWords.collectAsStateWithLifecycle()
     var sourceOpen by remember { mutableStateOf(false) }
 
     LazyColumn(
@@ -113,7 +114,7 @@ fun SearchScreen(
             item {
                 Text("搜索发现", style = MaterialTheme.typography.titleSmall)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    vm.hotWords.take(8).forEach { w ->
+                    hotWords.take(8).forEach { w ->
                         FilterChip(selected = false,
                             onClick = { vm.setSearchQuery(w); vm.search(w) },
                             label = { Text(w) })

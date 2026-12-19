@@ -106,8 +106,15 @@ class MainViewModel : ViewModel() {
     private val _searchSource = MutableStateFlow<String?>(null)
     val searchSource: StateFlow<String?> = _searchSource.asStateFlow()
 
-    /** 内置热搜词（对齐重构前 SearchPage 的推荐热词，无历史时也有内容）。 */
-    val hotWords = listOf("热播剧", "最新电影", "经典老片", "综艺", "动漫", "纪录片")
+    /** 搜索发现热词：优先用首页真实片名（点必能搜到），无数据时用通用兜底。 */
+    private val _hotWords = MutableStateFlow(listOf("热门", "电影", "电视剧", "综艺"))
+    val hotWords: StateFlow<List<String>> = _hotWords.asStateFlow()
+
+    /** 用首页影片名刷新热词（对齐重构前"搜索发现"用真实内容）。 */
+    private fun refreshHotWords(videos: List<com.newtv.data.Vod>) {
+        val names = videos.map { it.name }.filter { it.isNotBlank() }.distinct().take(8)
+        if (names.isNotEmpty()) _hotWords.value = names
+    }
 
     fun selectSearchSource(key: String?) { _searchSource.value = key }
     fun showRemoteSearchQr() = repo.showRemoteSearchQr()
@@ -345,6 +352,7 @@ class MainViewModel : ViewModel() {
         val homeSite = _config.value.homeSite
         val site = loaded.firstOrNull { it.key == homeSite } ?: loaded.first()
         val result = repo.home(site.key)
+        refreshHotWords(result.videos)
         _home.value = if (result.videos.isEmpty() && result.categories.isEmpty()) {
             LoadState.Error("站点首页暂无数据")
         } else LoadState.Success(result)
