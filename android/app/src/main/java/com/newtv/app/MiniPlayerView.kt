@@ -20,8 +20,8 @@ import xyz.doikki.videoplayer.render.TextureRenderViewFactory
  * 页面顶部一个 16:9 大视频自动播放,左上角返回箭头 `<`(关闭小窗回到列表),
  * 点视频区进入全屏续播。无标题条、无边框、无拖动。
  *
- * Lynx 页面无法内嵌原生播放器,故由 MainActivity 用 FrameLayout 承载:
- * LynxView 铺底,MiniPlayerView 通栏浮在顶部。数据用前端 playerContent 解析好的直链。
+ * Compose 页面不直接承载原生播放器,故由 MainActivity 用 FrameLayout 叠加:
+ * Compose 内容铺底,MiniPlayerView 通栏浮在顶部。数据用 UI 层 playerContent 解析好的直链。
  */
 class MiniPlayerView(context: Context) : FrameLayout(context) {
 
@@ -79,7 +79,7 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
         val vv = VideoView<AbstractPlayer>(context).apply {
             setPlayerFactory(factory)
             setRenderViewFactory(TextureRenderViewFactory.create())
-            // 小窗固定16:9(与Lynx stage占位同尺寸),CENTER_CROP铺满,画面无黑边、与下方内容精确对齐。
+            // 小窗固定16:9,CENTER_CROP铺满,画面无黑边、与下方内容精确对齐。
             setScreenScaleType(VideoView.SCREEN_SCALE_CENTER_CROP)
             addOnStateChangeListener(object : VideoView.SimpleOnStateChangeListener() {
                 override fun onPlayStateChanged(playState: Int) {

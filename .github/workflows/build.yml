@@ -1,4 +1,4 @@
-name: Build New TV (Lynx + Rust)
+name: Build New TV (Compose + Rust)
 
 on:
   # 推送 v* 标签时自动创建 GitHub Release 并上传 2 个 ABI APK;
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release 标签(如 v0.2.0-lynx),留空自动生成'
+        description: 'Release 标签(如 v0.2.0),留空自动生成'
         required: false
         type: string
         default: ''
@@ -23,26 +23,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  frontend:
-    name: 构建 ReactLynx bundle
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm install
-        working-directory: frontend
-      - run: npm run build
-        working-directory: frontend
-      - uses: actions/upload-artifact@v4
-        with:
-          name: lynx-bundle
-          path: frontend/dist/main.lynx.bundle
-          if-no-files-found: error
-
   rust-test:
     name: Rust 核心单元测试
     runs-on: ubuntu-latest
@@ -65,13 +45,9 @@ jobs:
   build-apk:
     name: 编译 Release APK
     runs-on: ubuntu-latest
-    needs: [frontend, rust-test]
+    needs: [rust-test]
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: lynx-bundle
-          path: frontend/dist
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -135,21 +111,23 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: newtv-release-apk
-          # 只按 ABI 拆 2 个 APK,手机/TV 共用同一份 UI。
+          # 形态(leanback/mobile) × ABI(arm64/v7a) = 4 个 APK。
           path: android/app/build/outputs/apk/**/release/*.apk
           if-no-files-found: error
           retention-days: 14
 
-      - name: 创建/更新 GitHub Release 并上传 2 个 ABI APK
+      - name: 创建/更新 GitHub Release 并上传 4 个 APK
         uses: softprops/action-gh-release@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: ${{ steps.tag.outputs.tag }}
-          name: New TV Lynx ${{ steps.tag.outputs.tag }}
+          name: New TV ${{ steps.tag.outputs.tag }}
           generate_release_notes: true
           prerelease: ${{ !startsWith(github.ref, 'refs/tags/v') }}
           overwrite_files: true
           fail_on_unmatched_files: true
           files: |
-            android/app/build/outputs/apk/arm64/release/*.apk
-            android/app/build/outputs/apk/v7a/release/*.apk
+            android/app/build/outputs/apk/leanbackArm64/release/*.apk
+            android/app/build/outputs/apk/leanbackV7a/release/*.apk
+            android/app/build/outputs/apk/mobileArm64/release/*.apk
+            android/app/build/outputs/apk/mobileV7a/release/*.apk

@@ -5,13 +5,13 @@ import java.io.File
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 // ---------- 路径约定 ----------
 // E:/new_tv/android/app -> E:/new_tv
 val projectRoot = rootProject.projectDir.parentFile
 val rustProjectDir = File(projectRoot, "rust")
-val frontendDir = File(projectRoot, "frontend")
 val rustLibName = "libtvbox_core.so"     // crate 名沿用,避免 Cargo.lock 大改
 val rustAbis = listOf("arm64-v8a", "armeabi-v7a")
 val rustOutDir = File(rootProject.projectDir, "build/rust")
@@ -95,26 +95,6 @@ val buildRustCore by tasks.registering {
     }
 }
 
-// ---------- ReactLynx bundle ----------
-val prepareLynxBundle by tasks.registering {
-    group = "build"
-    description = "把 frontend/dist/main.lynx.bundle 拷进 Android assets"
-    val bundle = File(frontendDir, "dist/main.lynx.bundle")
-    inputs.file(bundle)
-    val output = File(projectDir, "src/main/assets/main.lynx.bundle")
-    outputs.file(output)
-    doLast {
-        if (!bundle.isFile) {
-            throw GradleException("缺少 ${bundle.absolutePath},请先执行 cd frontend && npm install && npm run build")
-        }
-        output.parentFile.mkdirs()
-        bundle.copyTo(output, overwrite = true)
-    }
-}
-
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach {
-    dependsOn(prepareLynxBundle)
-}
 tasks.matching { it.name.contains("Release") || it.name.contains("Debug") }.configureEach {
     if (name.startsWith("merge") && name.endsWith("JniLibFolders")) dependsOn(buildRustCore)
 }
@@ -135,14 +115,28 @@ android {
         minSdk = 24                                   // :player AAR(media3 1.11.1) 要求 minSdk>=24,与旧工程一致
         targetSdk = 28
         versionCode = 1
-        versionName = "0.1.0-lynx"
+        versionName = "0.2.0-compose"
         ndkVersion = "25.2.9519653"
     }
 
-    // 只按 ABI 出 32/64 位包,不再按 mobile/tv 拆包。
-    // 两份 APK 共用同一份代码、同一份 Lynx bundle 和同一个 applicationId。
-    flavorDimensions += listOf("abi")
+    buildFeatures {
+        compose = true
+    }
+
+    // 形态(form) × ABI 两个维度 => 4 个 APK：
+    //   leanback-arm64 / leanback-v7a / mobile-arm64 / mobile-v7a
+    // - leanback：TV 形态，用 tv-material UI（JetStreamCompose 模式，遥控焦点）
+    // - mobile  ：手机形态，用 Material3 UI（触摸/鼠标友好）
+    // 两个形态共用 src/main 的数据层/播放器/服务，UI 由各自 sourceSet 提供。
+    flavorDimensions += listOf("form", "abi")
     productFlavors {
+        create("leanback") {
+            dimension = "form"
+        }
+        create("mobile") {
+            dimension = "form"
+            applicationIdSuffix = ".mobile" // 手机版独立 applicationId，可与 TV 版共存安装
+        }
         create("arm64") {
             dimension = "abi"
             ndk { abiFilters += listOf("arm64-v8a") }
@@ -172,8 +166,7 @@ android {
         }
     }
 
-    // 禁用 release lint:避免 lintVital 任务读取 prepareLynxBundle 写入的 assets 时
-    // Gradle 9 隐式依赖校验报 error(与旧工程一致)。
+    // 禁用 release lint:与旧工程保持一致，避免 lintVital 阻塞打包。
     lint {
         checkReleaseBuilds = false
         abortOnError = false
@@ -196,17 +189,14 @@ android {
         }
     }
 
-    // 只按 ABI 命名,便于上传与分发;不再出现 mobile/tv 区分。
+    // 命名含形态+ABI：NewTV_leanback_arm64_release.apk 等。
     applicationVariants.configureEach {
         val variant = this
         outputs.configureEach {
             (this as? com.android.build.gradle.internal.api.BaseVariantOutputImpl)?.let { impl ->
-                val abi = if (variant.flavorName.contains("arm64", ignoreCase = true)) {
-                    "arm64-v8a"
-                } else {
-                    "armeabi-v7a"
-                }
-                impl.outputFileName = "NewTV_${variant.buildType.name}-lynx-${abi}.apk"
+                val form = if (variant.flavorName.contains("leanback", ignoreCase = true)) "leanback" else "mobile"
+                val abi = if (variant.flavorName.contains("arm64", ignoreCase = true)) "arm64-v8a" else "armeabi-v7a"
+                impl.outputFileName = "NewTV_${form}_${abi}_${variant.buildType.name}.apk"
             }
         }
     }
@@ -221,7 +211,6 @@ kotlin {
 }
 
 // 版本仲裁:统一到 okhttp 4.9.0。
-// - Lynx 核心不依赖 okhttp;
 // - player 模块的 HttpUrl.parse / RequestBody.create 等 3.x 静态 API 在 4.9.0 中保留为
 //   废弃兼容方法,可编译可运行;
 // - wrapper-java 传递的旧版本也强制到 4.9.0,避免 3/4 混用导致 NoSuchMethodError。
@@ -236,27 +225,29 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.core:core-ktx:1.13.1")
 
-    // Lynx 引擎与服务(版本来自 lynxjs.org 官方 Android 集成文档)
-    implementation("org.lynxsdk.lynx:lynx:4.2.0")
-    implementation("org.lynxsdk.lynx:lynx-jssdk:4.2.0")
-    implementation("org.lynxsdk.lynx:lynx-trace:4.2.0")
-    implementation("org.lynxsdk.lynx:primjs:4.2.1")
-    implementation("org.lynxsdk.lynx:lynx-service-image:4.2.0")
-    implementation("org.lynxsdk.lynx:lynx-service-log:4.2.0")
-    implementation("org.lynxsdk.lynx:lynx-service-http:4.2.0")
+    // ---- Compose UI（照搬 tv-samples/JetStreamCompose 依赖集）----
+    // BOM 统一仲裁 compose 各库版本，单项不写版本号。
+    // 版本锚点：BOM 2026.11.01 与 tv-material 1.0.1 均取自官方样例同代稳定版。
+    val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
+    implementation(composeBom)
+    implementation("androidx.activity:activity-compose")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.foundation:foundation")
+    // Material components optimized for TV apps（JetStreamCompose 核心）
+    implementation("androidx.tv:tv-material:1.0.1")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    // ViewModel in Compose
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose")
+    implementation("androidx.navigation:navigation-compose")
+    // AppEventBus 用 SharedFlow（版本锚点来自官方样例）。
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    // 图片加载（JetStreamCompose 用 coil）
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // 内置元素(input/textarea/image 等)的 Behavior:
-    // 不引入会导致 <input> 报 "No BehaviorController defined for class input",
-    // 弹出配置地址面板时 UI 树插入失败、点击看起来"没反应"。
-    // XElementBehaviors 由 xelement 提供,组件实现由 xelement-input 提供,
-    // 再在 MainActivity 的 LynxViewBuilder 上 addBehaviors(XElementBehaviors().create())。
-    implementation("org.lynxsdk.lynx:xelement:4.2.0")
-    implementation("org.lynxsdk.lynx:xelement-input:4.2.0")
-
-    implementation("com.facebook.fresco:fresco:2.3.0")
-    implementation("com.facebook.fresco:animated-gif:2.3.0")
-    implementation("com.facebook.fresco:animated-webp:2.3.0")
-    implementation("com.facebook.fresco:webpsupport:2.3.0")
     implementation("com.squareup.okhttp3:okhttp:4.9.0")
     // 远程搜索/配置二维码:复用旧工程验证过的 zxing core(纯 Java,无 Android 依赖)。
     implementation("com.google.zxing:core:3.3.0")

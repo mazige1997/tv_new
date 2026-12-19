@@ -29,6 +29,14 @@ fn is_url(url: &str) -> bool {
 
 /// 等价 `DefaultConfig.safeJsonString`。
 fn safe_string(obj: &Value, key: &str, default: &str) -> String {
+    match obj {
+        Value::Object(m) => safe_string_map(m, key, default),
+        _ => default.to_string(),
+    }
+}
+
+/// 与 [safe_string] 同语义，但直接接受 `Map`，避免调用方为取一个字段 clone 整个 map。
+fn safe_string_map(obj: &Map<String, Value>, key: &str, default: &str) -> String {
     match obj.get(key) {
         Some(Value::Object(o)) => Value::Object(o.clone()).to_string().trim().to_string(),
         Some(Value::Array(a)) => Value::Array(a.clone()).to_string().trim().to_string(),
@@ -225,7 +233,7 @@ fn add_channel(group: &mut Map<String, Value>, channel: &mut Map<String, Value>)
     if !channels.is_array() {
         *channels = Value::Array(Vec::new());
     }
-    let name = safe_string(&Value::Object(channel.clone()), "name", "");
+    let name = safe_string_map(channel, "name", "");
     if name.is_empty() {
         if let Value::Array(arr) = channels {
             arr.push(Value::Object(channel.clone()));

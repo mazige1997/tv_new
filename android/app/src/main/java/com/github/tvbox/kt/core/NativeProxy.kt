@@ -5,17 +5,17 @@ import com.github.tvbox.kt.server.RemoteServer
 
 /**
  * 本地代理地址工具(旧包名/旧签名,零改动复用爬虫引擎)。
- * 新工程由 ControlManager 占位实现提供地址,端口来自 RemoteServer.serverPort。
+ * 新工程由 ControlManager 占位实现提供地址,端口来自 RemoteServer 实际绑定端口。
  */
 object NativeProxy {
 
-    private var port = RemoteServer.serverPort
+    private var port = RemoteServer.getBoundPort()
 
     fun set(port: Int) {
         NativeProxy.port = port
     }
 
-    fun getPort(): Int = if (port > 0) port else RemoteServer.serverPort
+    fun getPort(): Int = if (port > 0) port else RemoteServer.getBoundPort()
 
     fun getUrl(local: Boolean): String =
         "http://" + (if (local) "127.0.0.1" else localIp()) + ":" + getPort() + "/proxy"

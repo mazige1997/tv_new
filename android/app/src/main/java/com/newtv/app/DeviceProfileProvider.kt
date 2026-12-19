@@ -7,8 +7,8 @@ import android.content.res.Configuration
 
 /**
  * 运行时设备形态计算,供 TvCoreModule 与 MainActivity.onConfigurationChanged 共用。
- * 同一个 APK 在手机、平板、电视上都用这份 UI;Lynx 没有 @media,
- * 前端依赖这里返回的 form/longDp/shortDp/touchscreen 动态加根 class。
+ * 同一个 APK 在手机、平板、电视上都用这份 UI,
+ * 调用方依赖这里返回的 form/longDp/shortDp/touchscreen 区分形态。
  */
 object DeviceProfileProvider {
     fun read(context: Context): String {
@@ -18,7 +18,7 @@ object DeviceProfileProvider {
             (config.screenLayout and Configuration.SCREENLAYOUT_SIZE_MASK) >= Configuration.SCREENLAYOUT_SIZE_LARGE
         val widthDp = config.screenWidthDp
         val heightDp = config.screenHeightDp
-        // LynxView 初始化时 Activity 可能还没转到横屏，config 仍是竖屏；
+        // 初始化时 Activity 可能还没转到横屏，config 仍是竖屏；
         // 因此用长/短边而不是 width/height 判定，避免方向变化导致形态和列数跳变。
         val longDp = maxOf(widthDp, heightDp)
         val shortDp = minOf(widthDp, heightDp)

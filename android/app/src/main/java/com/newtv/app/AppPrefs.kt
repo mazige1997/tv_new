@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /**
  * 全局配置存储。与 TvCoreModule 共用同一份 SharedPreferences,
- * 让 PlayActivity 等原生页面也能读取 Lynx 设置页写入的值。
+ * 让 PlayActivity 等原生页面也能读取设置页写入的值。
  */
 object AppPrefs {
     const val PREFS = "newtv_config"

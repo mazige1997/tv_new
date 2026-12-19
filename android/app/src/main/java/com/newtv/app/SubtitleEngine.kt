@@ -11,6 +11,13 @@ object SubtitleEngine {
 
     data class Cue(val startMs: Long, val endMs: Long, val text: String)
 
+    // 正则预编译：字幕文件常含上千条 cue，每条 parseClock/strip 都构造 Regex 会反复编译，
+    // 提到 object 级只编译一次（示例性能原则：昂贵对象只创建一次）。
+    private val CLOCK_RE = Regex("(\\d+):(\\d{2}):(\\d{2})[.,](\\d+)")
+    private val TAG_RE = Regex("<[^>]+>")
+    private val ASS_INLINE_RE = Regex("\\{[^}]*\\}")
+    private val SPACE_RE = Regex("\\s")
+
     fun parse(content: String): List<Cue> = when {
         content.contains("Dialogue:", ignoreCase = true) -> parseAss(content)
         content.contains("-->") -> parseSrt(content)
@@ -29,7 +36,7 @@ object SubtitleEngine {
                 val start = parseClock(line.substring(0, arrow).trim())
                 val endPart = line.substring(arrow + 3).trim()
                 // 去掉 VTT 的 position/align 等尾部设置。
-                val end = parseClock(endPart.split("\\s".toRegex()).firstOrNull() ?: endPart)
+                val end = parseClock(endPart.split(SPACE_RE).firstOrNull() ?: endPart)
                 val sb = StringBuilder()
                 var j = i + 1
                 while (j < lines.size && lines[j].trim().isNotEmpty()) {
@@ -82,7 +89,7 @@ object SubtitleEngine {
     /** `HH:MM:SS,cc` / `HH:MM:SS.mmm` / `H:MM:SS.cc` -> 毫秒。 */
     private fun parseClock(raw: String): Long {
         val s = raw.trim()
-        val m = Regex("(\\d+):(\\d{2}):(\\d{2})[.,](\\d+)").find(s) ?: return -1L
+        val m = CLOCK_RE.find(s) ?: return -1L
         val h = m.groupValues[1].toLongOrNull() ?: return -1L
         val min = m.groupValues[2].toLongOrNull() ?: return -1L
         val sec = m.groupValues[3].toLongOrNull() ?: return -1L
@@ -99,11 +106,11 @@ object SubtitleEngine {
 
     /** 去掉 SRT/VTT 里的 HTML 标签。 */
     private fun stripTags(text: String): String =
-        text.replace(Regex("<[^>]+>"), "")
+        text.replace(TAG_RE, "")
 
     /** 去掉 ASS 内联样式 `{\...}` 与换行标记 `\N`/`\n`。 */
     private fun stripAssInline(text: String): String =
-        text.replace(Regex("\\{[^}]*\\}"), "")
+        text.replace(ASS_INLINE_RE, "")
             .replace("\\N", "\n")
             .replace("\\n", "\n")
             .trim()

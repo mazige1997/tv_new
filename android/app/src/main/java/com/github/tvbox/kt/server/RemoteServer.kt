@@ -44,6 +44,9 @@ object RemoteServer {
 
     fun getLoadAddress(): String = "http://127.0.0.1:$boundPort/"
 
+    /** 实际绑定的端口（可能因 9978 被占用而不同于 serverPort）。 */
+    fun getBoundPort(): Int = boundPort
+
     /** 启动服务。返回实际端口,0 表示失败。可重复调用(幂等)。 */
     @Synchronized
     fun start(): Int {

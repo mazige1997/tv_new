@@ -16,7 +16,7 @@ import org.json.JSONObject
  * spider 站点数据门面。
  *
  * 职责:配置加载/解码 -> sites 解析 -> Spider 工厂 -> home/category/detail/search/play。
- * 所有对外方法返回 JSON 字符串,直接交给 Lynx JS(NativeModules.TvCoreModule)。
+ * 所有对外方法返回 JSON 字符串,由 TvCoreModule 门面提供给 Compose UI。
  *
  * 设计约束:
  * - 复用旧工程已验证的 JsLoader/JarLoader(JNI QuickJS + DexClassLoader),引擎零改动;
@@ -41,31 +41,35 @@ class SiteRepository private constructor() {
      */
     fun loadConfig(configText: String, configKey: String?): Int {
         synchronized(this) {
-            sources.clear()
-            spiderConfig = ""
             if (configText.isBlank()) return 0
             val json = decodeConfig(configText, configKey)
             if (json.isBlank()) return 0
+            // 先解析到临时容器，成功后再原子替换。避免坏配置清空已加载的有效站点。
+            val parsed = LinkedHashMap<String, SourceBean>()
+            var parsedSpider = ""
             try {
                 val root = gson.fromJson(json, JsonObject::class.java) ?: return 0
                 if (root.has("spider") && root.get("spider").isJsonPrimitive) {
-                    spiderConfig = root.get("spider").asString
+                    parsedSpider = root.get("spider").asString
                 }
                 val sites = root.getAsJsonArray("sites") ?: return 0
-                var accepted = 0
                 for (element in sites) {
                     if (!element.isJsonObject) continue
                     val bean = parseSite(element.asJsonObject) ?: continue
                     if (bean.key.isBlank() || bean.api.isBlank()) continue
-                    sources[bean.key] = bean
-                    accepted++
+                    parsed[bean.key] = bean
                 }
-                LOG.i("SiteRepository loaded sites=$accepted")
-                return accepted
+                if (parsed.isEmpty()) return 0
             } catch (t: Throwable) {
                 LOG.i("SiteRepository parseConfig error: ${t.message}")
                 return 0
             }
+            // 解析成功：原子替换（保留旧站点直到新数据就绪）。
+            sources.clear()
+            sources.putAll(parsed)
+            spiderConfig = parsedSpider
+            LOG.i("SiteRepository loaded sites=${parsed.size}")
+            return parsed.size
         }
     }
 

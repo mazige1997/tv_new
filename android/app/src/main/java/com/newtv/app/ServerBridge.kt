@@ -155,7 +155,10 @@ object ServerBridge {
 
             var rewritten: String? = null
             if (NativeCore.available) {
-                val prefix = "http://127.0.0.1:${RemoteServer.serverPort}/proxy?go=live&type="
+                // 用实际绑定端口（boundPort），不能用常量 serverPort：
+                // 9978 被占用时 rust 会分配其他端口，硬编码常量会让重写出的代理 URL 指向错误端口，
+                // 播放器加载 ts 分片全部失败。getLoadAddress() 已带 127.0.0.1:boundPort/ 尾斜杠。
+                val prefix = RemoteServer.getLoadAddress() + "proxy?go=live&type="
                 rewritten = NativeCore.rewriteM3u8Proxy(content, finalUrl, prefix, headerQuery(params))
             }
             val body = (rewritten ?: content).toByteArray(Charsets.UTF_8)
@@ -231,8 +234,8 @@ object ServerBridge {
 
     /**
      * 本地 Web 服务 /action 收到的遥控指令。对齐旧工程 ControlManager.DataReceiver:
-     * search -> 前端切到搜索页并搜索; api/liveApi/danmuApi/site -> 更新配置并通知前端刷新。
-     * 前端通过 LynxEventBus 下发的全局事件监听(useLynxGlobalEventListener)。
+     * search -> UI 层切到搜索页并搜索; api/liveApi/danmuApi/site -> 更新配置并通知UI 层刷新。
+     * UI 通过 AppEventBus 的全局事件监听。
      */
     private fun onAction(payload: String) {
         try {
@@ -242,14 +245,14 @@ object ServerBridge {
             LOG.i("$TAG onAction: $action $params")
             val ctx = com.github.tvbox.kt.KtApp.instance()
             when (action) {
-                // 远程搜索:浏览器输入关键词 -> 前端搜索页自动开搜。
+                // 远程搜索:浏览器输入关键词 -> UI 层搜索页自动开搜。
                 "search" -> {
                     val word = params.optString("word", "").trim()
-                    if (word.isNotEmpty()) LynxEventBus.emit(EVENT_REMOTE_SEARCH, word)
+                    if (word.isNotEmpty()) AppEventBus.emitRemoteSearch(word)
                 }
-                // 点播配置地址:更新 app_config.apiUrl 并通知前端重新加载站点。
+                // 点播配置地址:更新 app_config.apiUrl 并通知UI 层重新加载站点。
                 "api" -> updateConfig(ctx, "apiUrl", params.optString("url", "").trim())
-                // 首页站源:更新 app_config.homeSite，前端经全局事件切换并持久化。
+                // 首页站源:更新 app_config.homeSite，UI 层经全局事件切换并持久化。
                 "site" -> updateConfig(ctx, "homeSite", params.optString("key", "").trim())
                 // 直播源地址。
                 "liveApi" -> updateConfig(ctx, "liveUrl", params.optString("url", "").trim())
@@ -266,13 +269,13 @@ object ServerBridge {
         }
     }
 
-    /** 更新 app_config 里的单个键,并发全局事件让前端重新读取配置。 */
+    /** 更新 app_config 里的单个键,并发全局事件让UI 层重新读取配置。 */
     private fun updateConfig(ctx: android.content.Context, key: String, value: String) {
         val cfg = AppPrefs.read(ctx)
         cfg.put(key, value)
         AppPrefs.write(ctx, cfg)
-        // 通知前端:某个配置项被远程改动,请重新 getConfig 并按需重载数据。
-        LynxEventBus.emit(EVENT_REMOTE_CONFIG, key, value)
+        // 通知 UI:某个配置项被远程改动,请重新读取配置并按需重载数据。
+        AppEventBus.emitRemoteConfig(key, value)
     }
 
     private fun mediaInfo(): String = try {

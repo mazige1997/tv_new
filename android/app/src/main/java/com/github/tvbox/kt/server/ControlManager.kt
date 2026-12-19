@@ -11,7 +11,8 @@ class ControlManager private constructor() {
 
     fun getAddress(local: Boolean): String {
         val ip = if (local) "127.0.0.1" else localIpAddress()
-        return "http://$ip:${RemoteServer.serverPort}/"
+        // 用实际绑定端口：9978 被占用时 rust 会分配其他端口，硬编码常量会让爬虫代理 URL 失效。
+        return "http://$ip:${RemoteServer.getBoundPort()}/"
     }
 
     private fun localIpAddress(): String = try {

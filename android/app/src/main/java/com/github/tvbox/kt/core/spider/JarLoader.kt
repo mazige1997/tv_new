@@ -453,7 +453,7 @@ class JarLoader {
             }
         } catch (ignored: Throwable) {
         }
-        return RemoteServer.serverPort
+        return RemoteServer.getBoundPort()
     }
 
     private fun close(closeable: java.io.Closeable?) {

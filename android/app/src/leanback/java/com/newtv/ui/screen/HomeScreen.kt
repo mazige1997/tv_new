@@ -1,0 +1,151 @@
+/*
+ * 逐行对齐 tv-samples/JetStreamCompose 的 presentation/screens/home/HomeScreen.kt:46-154
+ * + FeaturedMoviesCarousel.kt:77-143：
+ * sealed UiState + LazyColumn{item(contentType){Carousel} item{MediaRow}} +
+ * Carousel(CarouselState/IndicatorRow/handleDPadKeyEvents(onEnter)) + @Preview。
+ */
+package com.newtv.ui.screen
+
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.tooling.preview.Devices
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Carousel
+import androidx.tv.material3.CarouselDefaults
+import androidx.tv.material3.CarouselState
+import androidx.tv.material3.ExperimentalTvMaterial3Api
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.ShapeDefaults
+import androidx.tv.material3.Text
+import com.newtv.ui.component.Loading
+import com.newtv.ui.component.MediaRow
+import com.newtv.ui.component.handleDPadKeyEvents
+import com.newtv.ui.data.Media
+import com.newtv.ui.preview.PreviewData
+import com.newtv.ui.theme.NewTvTheme
+
+sealed interface HomeUiState {
+    data object Loading : HomeUiState
+    data class Ready(val featured: List<Media>, val trending: List<Media>, val categories: List<Media>) : HomeUiState
+}
+
+@Composable
+fun HomeScreen(
+    onMediaClick: (Media) -> Unit,
+    onOpenSearch: () -> Unit,
+    onGoLive: () -> Unit,
+    modifier: Modifier = Modifier,
+    uiState: HomeUiState = HomeUiState.Ready(
+        featured = PreviewData.home,
+        trending = PreviewData.home,
+        categories = PreviewData.category,
+    ),
+) {
+    when (val state = uiState) {
+        is HomeUiState.Loading -> Loading(modifier = Modifier.fillMaxSize())
+        is HomeUiState.Ready -> {
+            LazyColumn(
+                modifier = modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 108.dp),
+            ) {
+                item(contentType = "FeaturedCarousel") {
+                    FeaturedCarousel(
+                        movies = state.featured,
+                        onOpen = { onMediaClick(it) },
+                        modifier = Modifier.fillMaxWidth().height(240.dp).padding(16.dp),
+                    )
+                }
+                item(contentType = "Trending") {
+                    MediaRow("今日推荐", state.trending, onMediaClick)
+                }
+                item(contentType = "Categories") {
+                    MediaRow("分类精选", state.categories, onMediaClick)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+private val CarouselSaver = Saver<CarouselState, Int>(
+    save = { it.activeItemIndex },
+    restore = { CarouselState(it) },
+)
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun FeaturedCarousel(
+    movies: List<Media>,
+    onOpen: (Media) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val carouselState = rememberSaveable(saver = CarouselSaver) { CarouselState(0) }
+    var isFocused by remember { mutableStateOf(false) }
+    Carousel(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant, ShapeDefaults.Medium)
+            .onFocusChanged { isFocused = it.hasFocus }
+            .handleDPadKeyEvents(onEnter = { movies.getOrNull(carouselState.activeItemIndex)?.let(onOpen) }),
+        itemCount = movies.size,
+        carouselState = carouselState,
+        carouselIndicator = {
+            Box(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f), ShapeDefaults.ExtraSmall)
+                    .align(Alignment.BottomEnd),
+            ) {
+                CarouselDefaults.IndicatorRow(
+                    modifier = Modifier.padding(8.dp).align(Alignment.BottomEnd),
+                    itemCount = movies.size,
+                    activeItemIndex = carouselState.activeItemIndex,
+                )
+            }
+        },
+        contentTransformStartToEnd = fadeIn(tween(300)).togetherWith(fadeOut(tween(300))),
+        contentTransformEndToStart = fadeIn(tween(300)).togetherWith(fadeOut(tween(300))),
+    ) { index ->
+        val movie = movies[index]
+        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.BottomStart) {
+            Text(
+                movie.name,
+                style = MaterialTheme.typography.displaySmall,
+                maxLines = 1,
+                modifier = Modifier.alpha(if (isFocused) 1f else 0.85f),
+            )
+        }
+    }
+}
+
+@Preview(device = Devices.TV_1080p, showBackground = true, name = "TV")
+@Composable
+private fun HomeScreenTvPreview() {
+    NewTvTheme { HomeScreen(onMediaClick = {}, onOpenSearch = {}, onGoLive = {}) }
+}
+
+@Preview(device = Devices.PHONE, showBackground = true, name = "Phone")
+@Composable
+private fun HomeScreenPhonePreview() {
+    NewTvTheme { HomeScreen(onMediaClick = {}, onOpenSearch = {}, onGoLive = {}) }
+}

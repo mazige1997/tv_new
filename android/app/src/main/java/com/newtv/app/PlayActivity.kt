@@ -35,7 +35,7 @@ import xyz.doikki.videoplayer.render.SurfaceRenderViewFactory
 import xyz.doikki.videoplayer.render.TextureRenderViewFactory
 
 /**
- * 全屏播放页。ReactLynx 只负责 UI 导航;真正的视频解码交给 player 模块
+ * 全屏播放页。Compose 只负责 UI 导航;真正的视频解码交给 player 模块
  * DKPlayer VideoView(EXO / IJK 由设置页决定),与旧工程播放内核一致。
  *
  * 遥控器/键盘语义(对齐旧工程 VodController + LivePlayActivity):
@@ -74,7 +74,7 @@ class PlayActivity : AppCompatActivity() {
     /** 从小窗进全屏时的续播起点(ms);0 表示从头播放。 */
     private var startPositionMs = 0L
 
-    /** 已由前端解析好的首播地址(index -> url),避免首集重复解析。 */
+    /** 已由UI 层解析好的首播地址(index -> url),避免首集重复解析。 */
     private val resolvedMap = HashMap<Int, String>()
 
     /** 当前是否正在切集/切台,避免重复解析 */
@@ -192,7 +192,7 @@ class PlayActivity : AppCompatActivity() {
             val urls = items.getOrNull(currentIndex)?.urls.orEmpty()
             lineIndex = urls.indexOf(stripParsePrefix(url)).takeIf { it >= 0 } ?: 0
         } else if (url.isNotBlank()) {
-            // 点播首集:前端已 playerContent 解析过,直接复用,避免重复网络请求。
+            // 点播首集:UI 层已 playerContent 解析过,直接复用,避免重复网络请求。
             resolvedMap[currentIndex] = stripParsePrefix(url)
         }
 
@@ -1049,7 +1049,7 @@ class PlayActivity : AppCompatActivity() {
                 val target = item.urls.getOrNull(lineIndex) ?: item.urls.firstOrNull().orEmpty()
                 playUrl(stripParsePrefix(target), headers)
             } else {
-                // 点播:优先用前端已解析的首播地址;切集时才走 spider.playerContent 解析原始 epUrl。
+                // 点播:优先用UI 层已解析的首播地址;切集时才走 spider.playerContent 解析原始 epUrl。
                 val cached = resolvedMap[currentIndex]
                 if (!cached.isNullOrBlank()) {
                     playUrl(cached, headers)
@@ -1193,8 +1193,9 @@ class PlayActivity : AppCompatActivity() {
     private fun toPurifyProxy(url: String, hdr: HashMap<String, String>?): String {
         if (!com.newtv.core.NativeCore.available) return url
         return try {
-            val port = com.github.tvbox.kt.server.RemoteServer.serverPort
-            val sb = StringBuilder("http://127.0.0.1:$port/proxy?go=live&type=m3u8&url=")
+            // 用实际绑定端口：9978 被占用时 rust 会分配其他端口，硬编码常量会让代理 URL 失效。
+            val sb = StringBuilder(com.github.tvbox.kt.server.RemoteServer.getLoadAddress() +
+                "proxy?go=live&type=m3u8&url=")
             sb.append(java.net.URLEncoder.encode(url, "UTF-8"))
             hdr?.get("User-Agent")?.let {
                 sb.append("&ua=").append(java.net.URLEncoder.encode(it, "UTF-8"))
@@ -1414,6 +1415,10 @@ class PlayActivity : AppCompatActivity() {
         super.onResume()
         videoView?.resume()
         danmakuView?.start()
+        // onPause 移除了 statusRunnable，这里必须恢复，否则返回播放页后
+        // 屏显刷新/弹幕同步/片头片尾跳过判断全部停止。
+        handler.removeCallbacks(statusRunnable)
+        handler.postDelayed(statusRunnable, 1000L)
     }
 
     override fun onDestroy() {
