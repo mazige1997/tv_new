@@ -47,15 +47,16 @@ import com.newtv.viewmodel.MainViewModel
 @Composable
 fun SettingsScreen(
     vm: MainViewModel,
-    onGoSites: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
     val message by vm.configMessage.collectAsStateWithLifecycle()
+    val sites by vm.sites.collectAsStateWithLifecycle()
     var groupIndex by remember { mutableStateOf(0) }
     val firstFocus = remember { FocusRequester() }
     var dialogEntry by remember { mutableStateOf<SettingEntry?>(null) }
     var textInput by remember { mutableStateOf<SettingEntry?>(null) }
+    var showSiteDialog by remember { mutableStateOf(false) }
 
     androidx.compose.runtime.LaunchedEffect(Unit) { firstFocus.requestFocus() }
 
@@ -97,7 +98,7 @@ fun SettingsScreen(
                     selected = false,
                     onClick = {
                         when {
-                            entry.action.isNotEmpty() -> SettingsData.handleAction(entry, vm, onGoSites) { textInput = it }
+                            entry.action.isNotEmpty() -> SettingsData.handleAction(entry, vm, { showSiteDialog = true }) { textInput = it }
                             entry.toggle -> SettingsData.toggle(entry.key, config, vm)
                             entry.options.isNotEmpty() -> dialogEntry = entry
                         }
@@ -129,6 +130,28 @@ fun SettingsScreen(
     // 文本输入弹窗
     textInput?.let { entry ->
         TextInputDialog(entry = entry, config = config, vm = vm, onDismiss = { textInput = null })
+    }
+
+    // 首页站源选择弹窗（对齐重构前 SourceSheet / SettingsPage 的站点列表）
+    if (showSiteDialog) {
+        Dialog(onDismissRequest = { showSiteDialog = false }) {
+            Column(modifier = Modifier.fillMaxWidth(0.55f).padding(24.dp)) {
+                Text("首页站源", style = MaterialTheme.typography.titleLarge)
+                if (sites.isEmpty()) {
+                    Text("请先设置配置地址", style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 12.dp))
+                }
+                sites.forEach { site ->
+                    Button(onClick = {
+                        vm.selectSite(site)
+                        showSiteDialog = false
+                    }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        Text("${site.name}${if (site.key == config.homeSite) "（当前）" else ""}")
+                    }
+                }
+                Button(onClick = { showSiteDialog = false }, modifier = Modifier.padding(top = 16.dp)) { Text("关闭") }
+            }
+        }
     }
 }
 

@@ -60,11 +60,14 @@ fun HomeScreen(
     vm: MainViewModel,
     onMediaClick: (Media) -> Unit,
     onGoSettings: () -> Unit,
+    onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val homeState by vm.home.collectAsStateWithLifecycle()
     val config by vm.config.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
+    val activeCategory by vm.activeCategory.collectAsStateWithLifecycle()
+    val categoryVideos by vm.categoryVideos.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.loadHistory() }
     when (val state = homeState) {
         is LoadState.Loading -> Loading(modifier = modifier.fillMaxSize())
@@ -72,16 +75,46 @@ fun HomeScreen(
         is LoadState.Error -> HomeEmpty(modifier = modifier, message = state.message, onGoSettings = onGoSettings)
         is LoadState.Success -> {
             val videos = state.data.videos.map { it.toMedia() }
+            val isRecommend = activeCategory.isEmpty()
+            val gridItems = if (isRecommend) videos else categoryVideos.map { it.toMedia() }
             LazyColumn(
                 modifier = modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 108.dp),
             ) {
-                if (config.homeRec == "history" && history.isNotEmpty()) {
+                // 顶部搜索入口（借鉴重构前 HomePage 搜索条）
+                item(contentType = "Search") {
+                    androidx.tv.material3.Button(
+                        onClick = onOpenSearch,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp),
+                    ) { Text("🔍 搜索片名、演员、导演") }
+                }
+                // 分类 chips（来自 homeContent 的 class，对齐重构前 category-bar）
+                if (state.data.categories.isNotEmpty()) {
+                    item(contentType = "Categories") {
+                        androidx.compose.foundation.layout.Row(
+                            modifier = Modifier.padding(horizontal = 48.dp, vertical = 8.dp),
+                        ) {
+                            androidx.tv.material3.Button(onClick = { vm.selectCategory("") }) {
+                                Text(if (isRecommend) "[推荐]" else "推荐")
+                            }
+                            state.data.categories.forEach { cat ->
+                                androidx.tv.material3.Button(
+                                    onClick = { vm.selectCategory(cat.id) },
+                                    modifier = Modifier.padding(start = 12.dp),
+                                ) {
+                                    Text(if (cat.id == activeCategory) "[${cat.name}]" else cat.name)
+                                }
+                            }
+                        }
+                    }
+                }
+                if (config.homeRec == "history" && history.isNotEmpty() && isRecommend) {
                     item(contentType = "ContinueWatching") {
                         MediaRow("继续观看", history.map { it.toMedia() }, onMediaClick)
                     }
                 }
-                if (videos.isNotEmpty()) {
+                // 推荐页：Hero 轮播 + TOP10（官方组件）；分类页：直接显示该分类列表
+                if (isRecommend && videos.isNotEmpty()) {
                     item(contentType = "FeaturedCarousel") {
                         FeaturedCarousel(
                             movies = videos,
@@ -89,18 +122,21 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth().height(324.dp).padding(16.dp),
                         )
                     }
-                    item(contentType = "Latest") {
-                        MediaRow("🔥 今日热播", videos, onMediaClick)
-                    }
                     item(contentType = "Top10") {
                         Top10Row("TOP 10 榜单", videos, onMediaClick)
                     }
-                    if (state.data.categories.isNotEmpty()) {
-                        item(contentType = "Categories") {
-                            MediaRow("分类精选", videos, onMediaClick)
-                        }
+                }
+                if (gridItems.isNotEmpty()) {
+                    item(contentType = "Grid") {
+                        MediaRow(
+                            title = if (isRecommend) "今日给您的专属推荐" else state.data.categories.find { it.id == activeCategory }?.name ?: "分类",
+                            items = gridItems,
+                            onMediaClick = onMediaClick,
+                        )
                     }
-                } else {
+                } else if (!isRecommend) {
+                    item { Text("该分类暂无内容", modifier = Modifier.padding(48.dp)) }
+                } else if (videos.isEmpty()) {
                     item { HomeEmpty(modifier = Modifier.fillMaxSize(), onGoSettings = onGoSettings) }
                 }
             }

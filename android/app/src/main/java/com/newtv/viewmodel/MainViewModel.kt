@@ -40,6 +40,21 @@ class MainViewModel : ViewModel() {
     private val _home = MutableStateFlow<LoadState<HomeResult>>(LoadState.Loading)
     val home: StateFlow<LoadState<HomeResult>> = _home.asStateFlow()
 
+    // ---- 首页分类（对齐重构前 HomePage 分类切换）----
+    private val _activeCategory = MutableStateFlow("")
+    val activeCategory: StateFlow<String> = _activeCategory.asStateFlow()
+    private val _categoryVideos = MutableStateFlow<List<Vod>>(emptyList())
+    val categoryVideos: StateFlow<List<Vod>> = _categoryVideos.asStateFlow()
+
+    fun selectCategory(cid: String) {
+        _activeCategory.value = cid
+        if (cid.isEmpty()) return   // 空=推荐，首页显示 home state
+        viewModelScope.launch {
+            val key = _config.value.homeSite.ifBlank { _sites.value.firstOrNull()?.key } ?: return@launch
+            _categoryVideos.value = repo.category(key, cid)
+        }
+    }
+
     // ---- 搜索 ----
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -149,16 +164,26 @@ class MainViewModel : ViewModel() {
         _sites.value = loaded
         if (loaded.isEmpty()) { _home.value = LoadState.NeedConfig; return }
         _home.value = LoadState.Loading
-        val result = repo.home(loaded.first().key)
+        // 优先用配置里选定的首页源 homeSite（对齐重构前 switchSite 落盘逻辑）
+        val homeSite = _config.value.homeSite
+        val site = loaded.firstOrNull { it.key == homeSite } ?: loaded.first()
+        val result = repo.home(site.key)
         _home.value = if (result.videos.isEmpty() && result.categories.isEmpty()) {
             LoadState.Error("站点首页暂无数据")
         } else LoadState.Success(result)
     }
 
+    /** 切换首页站源：持久化 homeSite + 重载首页（对齐重构前 switchSite）。 */
     fun selectSite(site: Site) {
         viewModelScope.launch {
+            val next = _config.value.copy().apply { homeSite = site.key }
+            repo.saveConfig(next.toJson())
+            _config.value = next
             _home.value = LoadState.Loading
-            _home.value = LoadState.Success(repo.home(site.key))
+            val result = repo.home(site.key)
+            _home.value = if (result.videos.isEmpty() && result.categories.isEmpty()) {
+                LoadState.Error("该站点首页暂无数据")
+            } else LoadState.Success(result)
         }
     }
 

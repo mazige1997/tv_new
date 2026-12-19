@@ -155,13 +155,13 @@ object SettingsData {
     fun handleAction(
         entry: SettingEntry,
         vm: com.newtv.viewmodel.MainViewModel,
-        onGoSites: () -> Unit,
+        onSelectSite: () -> Unit,
         onTextInput: (SettingEntry) -> Unit,
     ) {
         when (entry.action) {
             "api", "liveUrl", "danmuApi", "dohUrl", "epgUrl" -> onTextInput(entry)
             "apiHistory" -> onTextInput(entry.copy(key = "apiUrl"))
-            "homeSite" -> onGoSites()
+            "homeSite" -> onSelectSite()
             "clearCache" -> vm.clearCache()
             "clearHistory" -> vm.clearHistory()
             "export" -> vm.exportData()

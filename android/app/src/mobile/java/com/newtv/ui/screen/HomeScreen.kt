@@ -1,5 +1,6 @@
 package com.newtv.ui.screen
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,6 +43,8 @@ fun HomeScreen(
     val sites by vm.sites.collectAsStateWithLifecycle()
     val config by vm.config.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
+    val activeCategory by vm.activeCategory.collectAsStateWithLifecycle()
+    val categoryVideos by vm.categoryVideos.collectAsStateWithLifecycle()
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadHistory() }
 
     when (val state = homeState) {
@@ -76,6 +79,9 @@ fun HomeScreen(
             onMediaClick = onMediaClick,
             onOpenSearch = onOpenSearch,
             onOpenHistory = { onMediaClick(Vod(it.id, it.title, it.poster, it.remarks)) },
+            activeCategory = activeCategory,
+            categoryVideos = categoryVideos,
+            onSelectCategory = { vm.selectCategory(it) },
             modifier = modifier,
         )
     }
@@ -90,6 +96,9 @@ private fun HomeContent(
     onMediaClick: (Vod) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenHistory: (com.newtv.data.MediaItem) -> Unit,
+    activeCategory: String,
+    categoryVideos: List<Vod>,
+    onSelectCategory: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -160,9 +169,32 @@ private fun HomeContent(
         }
         if (home.categories.isNotEmpty()) {
             item {
-                Text("分类", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
-                Text(home.categories.joinToString(" · ") { it.name },
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp))
+                androidx.compose.foundation.layout.Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                ) {
+                    androidx.compose.material3.FilterChip(
+                        selected = activeCategory.isEmpty(),
+                        onClick = { onSelectCategory("") },
+                        label = { Text("推荐") },
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
+                    home.categories.forEach { cat ->
+                        androidx.compose.material3.FilterChip(
+                            selected = cat.id == activeCategory,
+                            onClick = { onSelectCategory(cat.id) },
+                            label = { Text(cat.name) },
+                            modifier = Modifier.padding(end = 6.dp),
+                        )
+                    }
+                }
+            }
+            if (activeCategory.isNotEmpty()) {
+                item {
+                    Text("${home.categories.find { it.id == activeCategory }?.name ?: "分类"} · ${categoryVideos.size} 部",
+                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+                    MediaRail(categoryVideos, onMediaClick)
+                }
             }
         }
     }

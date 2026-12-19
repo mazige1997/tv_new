@@ -31,13 +31,14 @@ import com.newtv.viewmodel.MainViewModel
 @Composable
 fun SettingsScreen(
     vm: MainViewModel,
-    onGoSites: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
     val message by vm.configMessage.collectAsStateWithLifecycle()
+    val sites by vm.sites.collectAsStateWithLifecycle()
     var dialogEntry by remember { mutableStateOf<SettingEntry?>(null) }
     var textEntry by remember { mutableStateOf<SettingEntry?>(null) }
+    var showSiteDialog by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("设置", style = MaterialTheme.typography.headlineMedium)
@@ -54,7 +55,7 @@ fun SettingsScreen(
                     supportingContent = { Text(entry.valueLabel(config)) },
                     modifier = Modifier.fillMaxWidth().clickable {
                         when {
-                            entry.action.isNotEmpty() -> SettingsData.handleAction(entry, vm, onGoSites) { textEntry = it }
+                            entry.action.isNotEmpty() -> SettingsData.handleAction(entry, vm, { showSiteDialog = true }) { textEntry = it }
                             entry.toggle -> SettingsData.toggle(entry.key, config, vm)
                             entry.options.isNotEmpty() -> dialogEntry = entry
                         }
@@ -86,6 +87,28 @@ fun SettingsScreen(
     // 文本输入弹窗
     textEntry?.let { entry ->
         TextInputDialog(entry = entry, config = config, vm = vm, onDismiss = { textEntry = null })
+    }
+
+    // 首页站源选择弹窗（借鉴重构前 SourceSheet，用 material3 AlertDialog 实现）
+    if (showSiteDialog) {
+        AlertDialog(
+            onDismissRequest = { showSiteDialog = false },
+            title = { Text("首页站源") },
+            text = {
+                Column {
+                    if (sites.isEmpty()) Text("请先设置配置地址")
+                    sites.forEach { site ->
+                        TextButton(onClick = {
+                            vm.selectSite(site)
+                            showSiteDialog = false
+                        }) {
+                            Text("${site.name}${if (site.key == config.homeSite) "（当前）" else ""}")
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSiteDialog = false }) { Text("关闭") } },
+        )
     }
 }
 
