@@ -93,9 +93,14 @@ object SettingsData {
             SettingEntry("", "导出备份", { "复制JSON" }, action = "export"),
         )),
         SettingGroup("其他", listOf(
+            SettingEntry("", "历史记录", { "查看" }, action = "history"),
+            SettingEntry("", "我的收藏", { "查看" }, action = "favorites"),
+            SettingEntry("", "继续观看", { "查看" }, action = "continue"),
+            SettingEntry("", "备份恢复", { "导入 JSON" }, action = "import"),
+            SettingEntry("", "诊断日志", { "查看" }, action = "log"),
+            SettingEntry("", "版本信息", { "关于" }, action = "about"),
             SettingEntry("", "视频嗅探", { "打开" }, action = "sniff"),
             SettingEntry("", "检查更新", { "GitHub Releases" }, action = "update"),
-            SettingEntry("", "功能状态", { "查看" }, action = "status"),
         )),
     )
 
@@ -148,6 +153,7 @@ object SettingsData {
             "danmuApi" -> vm.patchConfig { danmuApi = input.trim() }
             "dohUrl" -> { vm.patchConfig { dohUrl = input.trim() }; vm.setDoh(input.trim()) }
             "epgUrl" -> vm.patchConfig { epgUrl = input.trim() }
+            "importData" -> vm.showToast(if (vm.importData(input.trim())) "导入成功" else "导入失败，请检查 JSON")
         }
     }
 
@@ -157,6 +163,8 @@ object SettingsData {
         vm: com.newtv.viewmodel.MainViewModel,
         onSelectSite: () -> Unit,
         onTextInput: (SettingEntry) -> Unit,
+        onInfo: (String, String) -> Unit,
+        onNavigate: (String) -> Unit,
     ) {
         when (entry.action) {
             "api", "liveUrl", "danmuApi", "dohUrl", "epgUrl" -> onTextInput(entry)
@@ -167,7 +175,12 @@ object SettingsData {
             "export" -> vm.exportData()
             "sniff" -> vm.openSniffer()
             "update" -> vm.openReleasePage()
-            "status" -> vm.showToast("功能状态：全部已迁移")
+            "history" -> onNavigate("history")
+            "favorites" -> onNavigate("favorites")
+            "continue" -> onNavigate("history")
+            "import" -> onTextInput(entry.copy(key = "importData", label = "导入备份 JSON"))
+            "log" -> onInfo("诊断日志", vm.getLogContent().ifBlank { "暂无日志内容" })
+            "about" -> onInfo("版本信息", "NewTV ${vm.getAppVersion()}\n基于 TVBox + Compose 重构")
         }
     }
 }

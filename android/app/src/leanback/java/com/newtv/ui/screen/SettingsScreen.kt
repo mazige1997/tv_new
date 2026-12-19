@@ -47,6 +47,7 @@ import com.newtv.viewmodel.MainViewModel
 @Composable
 fun SettingsScreen(
     vm: MainViewModel,
+    onGoMine: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
@@ -57,6 +58,7 @@ fun SettingsScreen(
     var dialogEntry by remember { mutableStateOf<SettingEntry?>(null) }
     var textInput by remember { mutableStateOf<SettingEntry?>(null) }
     var showSiteDialog by remember { mutableStateOf(false) }
+    var infoDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     androidx.compose.runtime.LaunchedEffect(Unit) { firstFocus.requestFocus() }
 
@@ -98,7 +100,9 @@ fun SettingsScreen(
                     selected = false,
                     onClick = {
                         when {
-                            entry.action.isNotEmpty() -> SettingsData.handleAction(entry, vm, { showSiteDialog = true }) { textInput = it }
+                            entry.action.isNotEmpty() -> SettingsData.handleAction(entry, vm,
+                                { showSiteDialog = true }, { textInput = it },
+                                { title, content -> infoDialog = title to content }, { onGoMine() })
                             entry.toggle -> SettingsData.toggle(entry.key, config, vm)
                             entry.options.isNotEmpty() -> dialogEntry = entry
                         }
@@ -130,6 +134,18 @@ fun SettingsScreen(
     // 文本输入弹窗
     textInput?.let { entry ->
         TextInputDialog(entry = entry, config = config, vm = vm, onDismiss = { textInput = null })
+    }
+
+    // 信息弹窗（诊断日志/版本信息）
+    infoDialog?.let { (title, content) ->
+        Dialog(onDismissRequest = { infoDialog = null }) {
+            Column(modifier = Modifier.fillMaxWidth(0.7f).padding(24.dp)) {
+                Text(title, style = MaterialTheme.typography.titleLarge)
+                Text(content, style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 12.dp))
+                Button(onClick = { infoDialog = null }, modifier = Modifier.padding(top = 16.dp)) { Text("关闭") }
+            }
+        }
     }
 
     // 首页站源选择弹窗（对齐重构前 SourceSheet / SettingsPage 的站点列表）

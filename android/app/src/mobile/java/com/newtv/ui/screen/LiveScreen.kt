@@ -39,6 +39,8 @@ fun LiveScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
     val groups by vm.liveGroups.collectAsStateWithLifecycle()
     val loading by vm.liveLoading.collectAsStateWithLifecycle()
     val message by vm.liveMessage.collectAsStateWithLifecycle()
+    val epgList by vm.epgList.collectAsStateWithLifecycle()
+    val epgChannel by vm.epgChannel.collectAsStateWithLifecycle()
     var selectedGroup by remember { mutableStateOf("全部") }
 
     LaunchedEffect(Unit) { vm.loadLive() }
@@ -61,6 +63,15 @@ fun LiveScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                 )
             }
         }
+        if (epgChannel.isNotBlank() && epgList.isNotEmpty()) {
+            Column(modifier = Modifier.padding(top = 8.dp)) {
+                Text("$epgChannel 节目单", style = MaterialTheme.typography.titleSmall)
+                epgList.take(5).forEach { p ->
+                    Text("${if (p.now) "【正在播出】" else ""}${p.title} ${p.start}",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
         if (loading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         } else {
@@ -72,7 +83,7 @@ fun LiveScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
             ) {
                 items(visible, key = { it.group + "/" + it.name }) { ch ->
                     Card(
-                        onClick = { vm.playLive(ch.name, ch.group) },
+                        onClick = { vm.loadEpg(ch.name); vm.playLive(ch.name, ch.group) },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(Modifier.padding(16.dp)) {

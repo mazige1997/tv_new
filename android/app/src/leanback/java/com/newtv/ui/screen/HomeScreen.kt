@@ -68,13 +68,20 @@ fun HomeScreen(
     val history by vm.history.collectAsStateWithLifecycle()
     val activeCategory by vm.activeCategory.collectAsStateWithLifecycle()
     val categoryVideos by vm.categoryVideos.collectAsStateWithLifecycle()
+    val categoryFilters by vm.categoryFilters.collectAsStateWithLifecycle()
+    val selectedFilters by vm.selectedFilters.collectAsStateWithLifecycle()
+    var filterOpen by remember { mutableStateOf(false) }
+    var recOffset by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) { vm.loadHistory() }
     when (val state = homeState) {
         is LoadState.Loading -> Loading(modifier = modifier.fillMaxSize())
         is LoadState.NeedConfig -> HomeEmpty(modifier = modifier, onGoSettings = onGoSettings)
         is LoadState.Error -> HomeEmpty(modifier = modifier, message = state.message, onGoSettings = onGoSettings)
         is LoadState.Success -> {
-            val videos = state.data.videos.map { it.toMedia() }
+            // 换一换：循环轮转推荐列表（纯前端，对齐重构前 HomePage:118）
+            val rawVideos = state.data.videos.map { it.toMedia() }
+            val videos = if (rawVideos.isEmpty()) emptyList() else
+                (0 until rawVideos.size).map { i -> rawVideos[(i + recOffset) % rawVideos.size] }
             val isRecommend = activeCategory.isEmpty()
             val gridItems = if (isRecommend) videos else categoryVideos.map { it.toMedia() }
             LazyColumn(
@@ -105,6 +112,22 @@ fun HomeScreen(
                                     Text(if (cat.id == activeCategory) "[${cat.name}]" else cat.name)
                                 }
                             }
+                            // 筛选开关（对齐重构前 filter-toggle，仅分类页有意义的筛选）
+                            androidx.tv.material3.Button(
+                                onClick = { filterOpen = !filterOpen },
+                                modifier = Modifier.padding(start = 12.dp),
+                            ) { Text(if (filterOpen) "收起筛选" else "筛选") }
+                        }
+                    }
+                    // 条件筛选面板：filters 按组选值（对齐重构前 HomePage:302-320）
+                    if (filterOpen && !isRecommend) {
+                        item(contentType = "Filters") {
+                            FilterPanel(
+                                filtersJson = categoryFilters,
+                                selected = selectedFilters,
+                                onChoose = { g, v -> vm.chooseFilter(g, v) },
+                                modifier = Modifier.padding(horizontal = 48.dp, vertical = 8.dp),
+                            )
                         }
                     }
                 }
@@ -128,11 +151,22 @@ fun HomeScreen(
                 }
                 if (gridItems.isNotEmpty()) {
                     item(contentType = "Grid") {
-                        MediaRow(
-                            title = if (isRecommend) "今日给您的专属推荐" else state.data.categories.find { it.id == activeCategory }?.name ?: "分类",
-                            items = gridItems,
-                            onMediaClick = onMediaClick,
-                        )
+                        Column {
+                            MediaRow(
+                                title = if (isRecommend) "今日给您的专属推荐" else state.data.categories.find { it.id == activeCategory }?.name ?: "分类",
+                                items = gridItems,
+                                onMediaClick = onMediaClick,
+                            )
+                            androidx.compose.foundation.layout.Row(
+                                modifier = Modifier.padding(horizontal = 48.dp, vertical = 8.dp),
+                            ) {
+                                if (isRecommend) {
+                                    androidx.tv.material3.Button(onClick = { recOffset += 3 }) { Text("换一换 ↻") }
+                                } else {
+                                    androidx.tv.material3.Button(onClick = { vm.loadMoreCategory() }) { Text("加载更多") }
+                                }
+                            }
+                        }
                     }
                 } else if (!isRecommend) {
                     item { Text("该分类暂无内容", modifier = Modifier.padding(48.dp)) }
@@ -210,6 +244,39 @@ private fun FeaturedCarousel(
                 maxLines = 1,
                 modifier = Modifier.alpha(if (isFocused) 1f else 0.85f),
             )
+        }
+    }
+}
+
+/** 条件筛选面板：filters = {分组名:{key,name,values:{显示名:值}}}（对齐重构前 parseFilters）。 */
+@Composable
+private fun FilterPanel(
+    filtersJson: String,
+    selected: Map<String, String>,
+    onChoose: (String, String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val obj = remember(filtersJson) {
+        runCatching { org.json.JSONObject(filtersJson) }.getOrDefault(org.json.JSONObject())
+    }
+    val keys = obj.keys().asSequence().toList()
+    Column(modifier = modifier) {
+        keys.forEach { group ->
+            val g = obj.optJSONObject(group) ?: return@forEach
+            val values = g.optJSONObject("values") ?: return@forEach
+            val groupName = g.optString("name", group)
+            Text(groupName, style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 8.dp))
+            androidx.compose.foundation.layout.Row {
+                values.keys().asSequence().forEach { label ->
+                    val value = values.optString(label)
+                    val isSel = selected[group] == value
+                    androidx.tv.material3.Button(
+                        onClick = { onChoose(group, value) },
+                        modifier = Modifier.padding(end = 8.dp),
+                    ) { Text(if (isSel) "[$label]" else label) }
+                }
+            }
         }
     }
 }

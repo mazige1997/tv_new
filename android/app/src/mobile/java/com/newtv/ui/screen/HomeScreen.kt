@@ -20,6 +20,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,6 +48,10 @@ fun HomeScreen(
     val history by vm.history.collectAsStateWithLifecycle()
     val activeCategory by vm.activeCategory.collectAsStateWithLifecycle()
     val categoryVideos by vm.categoryVideos.collectAsStateWithLifecycle()
+    val categoryFilters by vm.categoryFilters.collectAsStateWithLifecycle()
+    val selectedFilters by vm.selectedFilters.collectAsStateWithLifecycle()
+    var filterOpen by remember { mutableStateOf(false) }
+    var recOffset by remember { mutableStateOf(0) }
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadHistory() }
 
     when (val state = homeState) {
@@ -81,6 +88,14 @@ fun HomeScreen(
             onOpenHistory = { onMediaClick(Vod(it.id, it.title, it.poster, it.remarks)) },
             activeCategory = activeCategory,
             categoryVideos = categoryVideos,
+            categoryFilters = categoryFilters,
+            selectedFilters = selectedFilters,
+            filterOpen = filterOpen,
+            onToggleFilter = { filterOpen = !filterOpen },
+            onChooseFilter = { g, v -> vm.chooseFilter(g, v) },
+            recOffset = recOffset,
+            onRotate = { recOffset += 3 },
+            onLoadMore = { vm.loadMoreCategory() },
             onSelectCategory = { vm.selectCategory(it) },
             modifier = modifier,
         )
@@ -98,9 +113,18 @@ private fun HomeContent(
     onOpenHistory: (com.newtv.data.MediaItem) -> Unit,
     activeCategory: String,
     categoryVideos: List<Vod>,
+    categoryFilters: String,
+    selectedFilters: Map<String, String>,
+    filterOpen: Boolean,
+    onToggleFilter: () -> Unit,
+    onChooseFilter: (String, String) -> Unit,
+    recOffset: Int,
+    onRotate: () -> Unit,
+    onLoadMore: () -> Unit,
     onSelectCategory: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isRecommend = activeCategory.isEmpty()
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item {
             Text("NewTV · ${sites.size} 个站点", style = MaterialTheme.typography.headlineMedium,
@@ -149,7 +173,9 @@ private fun HomeContent(
         }
         if (home.videos.isNotEmpty()) {
             item {
-                home.videos.firstOrNull()?.let { hero ->
+                val rotated = if (home.videos.isEmpty()) emptyList() else
+                    (0 until home.videos.size).map { i -> home.videos[(i + recOffset) % home.videos.size] }
+                rotated.firstOrNull()?.let { hero ->
                     Card(
                         onClick = { onMediaClick(hero) },
                         modifier = Modifier.fillMaxWidth().padding(16.dp).height(160.dp),
@@ -164,8 +190,16 @@ private fun HomeContent(
             }
         }
         item {
-            Text("最新更新", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
-            MediaRail(home.videos, onMediaClick)
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("最新更新", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = onRotate) { Text("换一换 ↻") }
+            }
+            val rotated = if (home.videos.isEmpty()) emptyList() else
+                (0 until home.videos.size).map { i -> home.videos[(i + recOffset) % home.videos.size] }
+            MediaRail(rotated, onMediaClick)
         }
         if (home.categories.isNotEmpty()) {
             item {
@@ -187,6 +221,17 @@ private fun HomeContent(
                             modifier = Modifier.padding(end = 6.dp),
                         )
                     }
+                    androidx.compose.material3.FilterChip(
+                        selected = filterOpen,
+                        onClick = onToggleFilter,
+                        label = { Text("筛选") },
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
+                }
+            }
+            if (filterOpen && !isRecommend) {
+                item {
+                    MobileFilterPanel(categoryFilters, selectedFilters, onChooseFilter, Modifier.padding(horizontal = 16.dp))
                 }
             }
             if (activeCategory.isNotEmpty()) {
@@ -194,6 +239,42 @@ private fun HomeContent(
                     Text("${home.categories.find { it.id == activeCategory }?.name ?: "分类"} · ${categoryVideos.size} 部",
                         style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
                     MediaRail(categoryVideos, onMediaClick)
+                    androidx.compose.material3.TextButton(
+                        onClick = onLoadMore,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    ) { Text("加载更多") }
+                }
+            }
+        }
+    }
+}
+
+/** 手机条件筛选面板（filters={分组名:{name,values:{显示名:值}}}）。 */
+@Composable
+private fun MobileFilterPanel(
+    filtersJson: String,
+    selected: Map<String, String>,
+    onChoose: (String, String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val obj = remember(filtersJson) {
+        runCatching { org.json.JSONObject(filtersJson) }.getOrDefault(org.json.JSONObject())
+    }
+    Column(modifier = modifier) {
+        obj.keys().asSequence().forEach { group ->
+            val g = obj.optJSONObject(group) ?: return@forEach
+            val values = g.optJSONObject("values") ?: return@forEach
+            Text(g.optString("name", group), style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 6.dp))
+            androidx.compose.foundation.layout.Row {
+                values.keys().asSequence().forEach { label ->
+                    val value = values.optString(label)
+                    androidx.compose.material3.FilterChip(
+                        selected = selected[group] == value,
+                        onClick = { onChoose(group, value) },
+                        label = { Text(label) },
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
                 }
             }
         }

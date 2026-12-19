@@ -31,6 +31,7 @@ import com.newtv.viewmodel.MainViewModel
 @Composable
 fun SettingsScreen(
     vm: MainViewModel,
+    onGoMine: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val config by vm.config.collectAsStateWithLifecycle()
@@ -39,6 +40,7 @@ fun SettingsScreen(
     var dialogEntry by remember { mutableStateOf<SettingEntry?>(null) }
     var textEntry by remember { mutableStateOf<SettingEntry?>(null) }
     var showSiteDialog by remember { mutableStateOf(false) }
+    var infoDialog by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("设置", style = MaterialTheme.typography.headlineMedium)
@@ -55,7 +57,9 @@ fun SettingsScreen(
                     supportingContent = { Text(entry.valueLabel(config)) },
                     modifier = Modifier.fillMaxWidth().clickable {
                         when {
-                            entry.action.isNotEmpty() -> SettingsData.handleAction(entry, vm, { showSiteDialog = true }) { textEntry = it }
+                            entry.action.isNotEmpty() -> SettingsData.handleAction(entry, vm,
+                                { showSiteDialog = true }, { textEntry = it },
+                                { title, content -> infoDialog = title to content }, { onGoMine() })
                             entry.toggle -> SettingsData.toggle(entry.key, config, vm)
                             entry.options.isNotEmpty() -> dialogEntry = entry
                         }
@@ -87,6 +91,16 @@ fun SettingsScreen(
     // 文本输入弹窗
     textEntry?.let { entry ->
         TextInputDialog(entry = entry, config = config, vm = vm, onDismiss = { textEntry = null })
+    }
+
+    // 信息弹窗（诊断日志/版本信息）
+    infoDialog?.let { (title, content) ->
+        AlertDialog(
+            onDismissRequest = { infoDialog = null },
+            title = { Text(title) },
+            text = { Text(content) },
+            confirmButton = { TextButton(onClick = { infoDialog = null }) { Text("关闭") } },
+        )
     }
 
     // 首页站源选择弹窗（借鉴重构前 SourceSheet，用 material3 AlertDialog 实现）

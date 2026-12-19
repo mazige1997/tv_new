@@ -73,12 +73,18 @@ class TvRepository {
         result.copy(videos = videos.map { it.copy(pic = core.imageUrl(it.pic)) })
     }
 
-    /** 分类数据。 */
-    suspend fun category(key: String, tid: String, page: String = "1"): List<Vod> =
+    /** 分类数据。extend 为筛选条件 JSON 对象字符串（对齐重构前 HomePage 的 extend 回传）。 */
+    suspend fun category(key: String, tid: String, page: String = "1", extend: String = "{}"): List<Vod> =
         withContext(Dispatchers.IO) {
-            val raw = core.categoryContent(key, tid, page, false, "{}")
+            val raw = core.categoryContent(key, tid, page, false, extend)
             parseList(raw)
         }
+
+    /** 分类数据的 filters（对齐重构前条件筛选：从 category 原始 JSON 的 filters 解析）。 */
+    suspend fun categoryFilters(key: String, tid: String): String = withContext(Dispatchers.IO) {
+        val raw = core.categoryContent(key, tid, "1", false, "{}")
+        runCatching { JSONObject(raw).optJSONObject("filters") }.getOrDefault(JSONObject()).toString()
+    }
 
     /** 详情（ids 为 JSON 数组字符串），解析出线路/剧集。 */
     suspend fun detail(key: String, ids: String, fallback: Vod): VodDetail? = withContext(Dispatchers.IO) {
@@ -197,6 +203,12 @@ class TvRepository {
         parseLiveGroups(core.fetchLive(url))
     }
 
+    /** 频道节目单（对齐重构前 fetchEpgAsync + currentProgram）。返回 [{title,start,end,now}]。 */
+    suspend fun fetchEpg(address: String, channelName: String): String = withContext(Dispatchers.IO) {
+        val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+        core.fetchEpg(address, channelName, date)
+    }
+
     /**
      * 打开直播播放器（对齐重构前 LivePage.tsx:192-222 playChannel）。
      * itemsJson 每项一台 [{name,urls:[...]}]，供播放器内上/下切台、左右换线。
@@ -211,6 +223,13 @@ class TvRepository {
             }
         }.toString()
         core.openPlayerWithList(url, ch.name, "", "0", true, urlsJson, items, index, "", "", "[]")
+    }
+
+    /** 单站搜索（对齐重构前 SearchPage 的指定站点模式）。 */
+    suspend fun searchSite(key: String, keyword: String): List<Vod> = withContext(Dispatchers.IO) {
+        runCatching {
+            parseList(core.searchContent(key, keyword, false, "1")).map { it.copy(pic = core.imageUrl(it.pic)) }
+        }.getOrDefault(emptyList())
     }
 
     /** 观看历史。 */
@@ -252,6 +271,9 @@ class TvRepository {
     fun openSniffer(url: String) = core.openSniffer(url)
     fun setLogDisk(enabled: Boolean) = core.setLogDisk(enabled)
     fun getLogContent(): String = core.getLogContent()
+    fun getAppVersion(): String = core.getAppVersion()
+    fun getDohProviders(): String = core.getDohProviders()
+    fun importData(json: String): Boolean = core.importData(json)
 
     /** 收起小窗（离开详情页）。 */
     fun hideMini() = core.hideMiniPlayer()
@@ -273,6 +295,7 @@ class TvRepository {
     suspend fun deleteTransferFile(name: String): Boolean = withContext(Dispatchers.IO) { core.deleteTransferFile(name) }
     fun showTransferQr() = core.showTransferQr()
     fun showPushQr() = core.showPushQr()
+    fun showRemoteSearchQr() = core.showRemoteSearchQr()
 
     private fun parseMediaItems(raw: String): List<MediaItem> {
         val arr = runCatching { JSONArray(raw) }.getOrDefault(JSONArray())

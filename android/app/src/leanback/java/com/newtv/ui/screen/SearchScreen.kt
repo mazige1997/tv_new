@@ -14,8 +14,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -44,6 +48,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.newtv.data.toMedia
 import com.newtv.ui.component.MediaRow
+import com.newtv.ui.component.PosterImage
 import com.newtv.ui.data.Media
 import com.newtv.ui.theme.CardShape
 import com.newtv.ui.theme.NewTvTheme
@@ -58,6 +63,10 @@ fun SearchScreen(
     val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
     val searchState by vm.searchResult.collectAsStateWithLifecycle()
     val historyWords by vm.searchWords.collectAsStateWithLifecycle()
+    val searchSource by vm.searchSource.collectAsStateWithLifecycle()
+    val sites by vm.sites.collectAsStateWithLifecycle()
+    val config by vm.config.collectAsStateWithLifecycle()
+    var sourceOpen by remember { mutableStateOf(false) }
     val results: List<Media> = when (val s = searchState) {
         is com.newtv.data.LoadState.Success -> s.data.map { it.toMedia() }
         else -> emptyList()
@@ -73,6 +82,45 @@ fun SearchScreen(
                 androidx.tv.material3.Button(onClick = onBack) { Text("返回") }
                 androidx.tv.material3.Button(onClick = { vm.clearSearchWords() },
                     modifier = Modifier.padding(start = 12.dp)) { Text("清空历史") }
+                androidx.tv.material3.Button(onClick = { vm.showRemoteSearchQr() },
+                    modifier = Modifier.padding(start = 12.dp)) { Text("远程搜索") }
+            }
+        }
+        // 搜索源选择器（对齐重构前 SearchPage:203-250）
+        item {
+            val sourceLabel = when (searchSource) {
+                null -> if (config.fastSearch) "快速 · 全部站点" else "当前站点"
+                "__all__" -> "快速 · 全部站点"
+                else -> sites.firstOrNull { it.key == searchSource }?.name ?: "当前站点"
+            }
+            androidx.compose.foundation.layout.Row {
+                androidx.tv.material3.Button(onClick = { sourceOpen = !sourceOpen }) {
+                    Text("搜索源：$sourceLabel ${if (sourceOpen) "⌃" else "⌄"}")
+                }
+            }
+            if (sourceOpen) {
+                androidx.compose.foundation.layout.Row(modifier = Modifier.padding(top = 8.dp)) {
+                    androidx.tv.material3.Button(onClick = {
+                        vm.selectSearchSource("__all__"); sourceOpen = false
+                    }, modifier = Modifier.padding(end = 8.dp)) { Text("全部站点") }
+                    sites.filter { it.searchable }.forEach { s ->
+                        androidx.tv.material3.Button(onClick = {
+                            vm.selectSearchSource(s.key); sourceOpen = false
+                        }, modifier = Modifier.padding(end = 8.dp)) { Text(s.name) }
+                    }
+                }
+            }
+        }
+        // 未搜索时：热搜榜 + 搜索历史 + 猜你想搜（对齐重构前 SearchPage:253-311）
+        if (searchQuery.isBlank()) {
+            item {
+                Text("搜索发现", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
+                androidx.compose.foundation.layout.Row {
+                    vm.hotWords.take(8).forEach { w ->
+                        androidx.tv.material3.Button(onClick = { vm.setSearchQuery(w); vm.search(w) },
+                            modifier = Modifier.padding(end = 8.dp)) { Text(w) }
+                    }
+                }
             }
         }
         if (historyWords.isNotEmpty()) {
@@ -153,7 +201,28 @@ fun SearchScreen(
         }
         item {
             if (results.isNotEmpty()) {
-                MediaRow(modifier = Modifier.fillMaxSize().padding(top = 16.dp), title = "搜索结果", items = results, onMediaClick = onMediaClick)
+                if (config.searchThumb) {
+                    Text("搜索结果", style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = 16.dp))
+                    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                        columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 140.dp),
+                        modifier = Modifier.fillMaxSize().padding(top = 8.dp),
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(results.size) { i ->
+                            androidx.tv.material3.Card(onClick = { onMediaClick(results[i]) }) {
+                                androidx.compose.foundation.layout.Column {
+                                    PosterImage(results[i], modifier = Modifier.fillMaxWidth().height(190.dp))
+                                    Text(results[i].name, style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.padding(8.dp))
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    MediaRow(modifier = Modifier.fillMaxSize().padding(top = 16.dp), title = "搜索结果", items = results, onMediaClick = onMediaClick)
+                }
             } else if (searchQuery.isNotBlank()) {
                 Text("搜索中或无结果…", style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 16.dp))

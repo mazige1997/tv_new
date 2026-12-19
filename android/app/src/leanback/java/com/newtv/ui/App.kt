@@ -79,7 +79,7 @@ fun App(
                     onOpenMedia = { navController.navigate(Screens.Detail.withArgs(it.id)) },
                 )
             }
-            composable(Screens.Settings()) { SettingsScreen(vm = vm) }
+            composable(Screens.Settings()) { SettingsScreen(vm = vm, onGoMine = { navController.navigate(Screens.Share()) }) }
             composable(Screens.Search()) {
                 SearchScreen(
                     vm = vm,

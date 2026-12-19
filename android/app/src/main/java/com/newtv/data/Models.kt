@@ -30,6 +30,12 @@ data class Vod(
     val name: String,
     val pic: String,
     val remarks: String = "",
+    val desc: String = "",
+    val actor: String = "",
+    val director: String = "",
+    val area: String = "",
+    val year: String = "",
+    val category: String = "",
 ) {
     companion object {
         fun fromJson(json: org.json.JSONObject): Vod = Vod(
@@ -37,6 +43,12 @@ data class Vod(
             name = json.optString("vod_name", "未命名"),
             pic = json.optString("vod_pic", ""),
             remarks = json.optString("vod_remarks", ""),
+            desc = json.optString("vod_content", "").replace(Regex("<[^>]*>"), "").trim(),
+            actor = json.optString("vod_actor", "").replace(Regex("<[^>]*>"), "").trim(),
+            director = json.optString("vod_director", "").replace(Regex("<[^>]*>"), "").trim(),
+            area = json.optString("vod_area", ""),
+            year = json.optString("vod_year", ""),
+            category = json.optString("vod_class", "").ifBlank { json.optString("vod_category", "") },
         )
     }
 }
@@ -214,6 +226,24 @@ fun parseLiveGroups(raw: String?): List<LiveChannel> {
         }
     }
     return out
+}
+
+/** 节目单条目（fetchEpg 返回 [{title,start,end,now}]）。 */
+data class EpgProgram(val title: String, val start: String, val end: String, val now: Boolean) {
+    companion object {
+        fun parse(raw: String): List<EpgProgram> {
+            val arr = runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
+            return (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                EpgProgram(
+                    title = o.optString("title", ""),
+                    start = o.optString("start", ""),
+                    end = o.optString("end", ""),
+                    now = o.optInt("now", 0) == 1,
+                )
+            }
+        }
+    }
 }
 
 /** 数据加载状态（对齐官方 sealed UiState 模式）。 */

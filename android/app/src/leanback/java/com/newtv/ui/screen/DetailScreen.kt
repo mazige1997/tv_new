@@ -23,8 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -64,6 +66,7 @@ fun DetailScreen(
     val lineIndex by vm.lineIndex.collectAsStateWithLifecycle()
     val reversed by vm.reversed.collectAsStateWithLifecycle()
     val favorite by vm.favorite.collectAsStateWithLifecycle()
+    var descOpen by remember { mutableStateOf(false) }
 
     when (val state = detailState) {
         is LoadState.Loading, is LoadState.NeedConfig -> Loading(modifier = modifier.fillMaxSize())
@@ -83,7 +86,22 @@ fun DetailScreen(
                 },
                 contentPadding = PaddingValues(bottom = 135.dp),
             ) {
-                item { DetailHero(title = detail.vod.name, desc = detail.vod.remarks, meta = emptyList()) }
+                item {
+                    val meta = buildList {
+                        if (detail.vod.year.isNotBlank()) add(detail.vod.year)
+                        if (detail.vod.area.isNotBlank()) add(detail.vod.area)
+                        if (detail.vod.category.isNotBlank()) add(detail.vod.category)
+                        if (detail.vod.director.isNotBlank()) add("导演:${detail.vod.director}")
+                        if (detail.vod.actor.isNotBlank()) add("主演:${detail.vod.actor}")
+                    }
+                    DetailHero(
+                        title = detail.vod.name,
+                        desc = detail.vod.desc.ifBlank { detail.vod.remarks.ifBlank { "暂无简介" } },
+                        meta = meta,
+                        descOpen = descOpen,
+                        onToggleDesc = { descOpen = !descOpen },
+                    )
+                }
                 item {
                     Row(modifier = Modifier.padding(horizontal = 48.dp, vertical = 12.dp)) {
                         Button(onClick = { vm.playEpisode(0) }) { Text("▶ 播放第一集") }
@@ -121,7 +139,7 @@ fun DetailScreen(
                             }
                         }
                     }
-                    item { EpisodeGrid(episodes, onPlay = { vm.playEpisode(it) }) }
+                    item { EpisodeGrid(episodes, originEpisodes = line?.episodes ?: emptyList(), onPlay = { vm.playEpisode(it) }) }
                 }
             }
         }
@@ -150,9 +168,14 @@ fun DetailScreen(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DetailHero(title: String, desc: String, meta: List<String>) {
+private fun DetailHero(
+    title: String,
+    desc: String,
+    meta: List<String>,
+    descOpen: Boolean,
+    onToggleDesc: () -> Unit,
+) {
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
-    val scope = rememberCoroutineScope()
     val gradientColor = MaterialTheme.colorScheme.surface
     Box(modifier = Modifier.fillMaxWidth().height(432.dp).bringIntoViewRequester(bringIntoViewRequester)) {
         Box(modifier = Modifier.fillMaxSize().drawWithContent {
@@ -160,28 +183,61 @@ private fun DetailHero(title: String, desc: String, meta: List<String>) {
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, gradientColor), startY = 600f))
             drawRect(Brush.horizontalGradient(listOf(gradientColor, Color.Transparent), startX = 300f, endX = 1000f))
         })
-        Column(modifier = Modifier.fillMaxWidth(0.55f).padding(start = 48.dp, top = 108.dp)) {
+        Column(modifier = Modifier.fillMaxWidth(0.6f).padding(start = 48.dp, top = 96.dp)) {
             Text(title, style = MaterialTheme.typography.displayMedium, maxLines = 1)
-            Column(modifier = Modifier.alpha(0.75f)) {
-                Text(desc, style = MaterialTheme.typography.titleSmall, maxLines = 2, modifier = Modifier.padding(top = 8.dp))
-                Text(meta.joinToString(" · "), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 20.dp))
+            Column(modifier = Modifier.alpha(0.8f)) {
+                // 元信息 chips（对齐重构前 DetailPage:299）
+                if (meta.isNotEmpty()) {
+                    androidx.compose.foundation.layout.Row(modifier = Modifier.padding(top = 12.dp)) {
+                        meta.take(4).forEach { m ->
+                            Text(m, style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(end = 12.dp))
+                        }
+                    }
+                }
+                // 简介：默认折叠，点击"简介›"展开（对齐重构前 DetailPage:295-318）
+                Button(onClick = onToggleDesc, modifier = Modifier.padding(top = 12.dp)) {
+                    Text(if (descOpen) "收起 ⌃" else "简介 ›")
+                }
+                if (descOpen) {
+                    Text(desc, style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 8.dp))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun EpisodeGrid(episodes: List<com.newtv.data.Episode>, onPlay: (Int) -> Unit) {
-    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-        columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 88.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxSize().padding(horizontal = 48.dp),
-    ) {
-        items(episodes.size) { index ->
-            androidx.tv.material3.Card(onClick = { onPlay(index) }) {
-                Text(episodes[index].name, style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(14.dp))
+private fun EpisodeGrid(
+    episodes: List<com.newtv.data.Episode>,
+    originEpisodes: List<com.newtv.data.Episode>,
+    onPlay: (Int) -> Unit,
+) {
+    // 长剧集按每 50 集分组（对齐重构前 DetailPage:366-389 / 旧 EpisodePickerDialog）
+    val groups = episodes.chunked(50)
+    Column(modifier = Modifier.padding(horizontal = 48.dp)) {
+        groups.forEachIndexed { gi, group ->
+            val start = gi * 50
+            Text("${group.first().name} - ${group.last().name}",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+            group.chunked(8).forEach { row ->
+                androidx.compose.foundation.layout.Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.padding(bottom = 10.dp),
+                ) {
+                    row.forEach { ep ->
+                        val index = originEpisodes.indexOf(ep)
+                        androidx.tv.material3.Card(
+                            onClick = { onPlay(index) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(ep.name, style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(14.dp))
+                        }
+                    }
+                }
             }
         }
     }

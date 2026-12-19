@@ -47,12 +47,51 @@ class MainViewModel : ViewModel() {
     private val _categoryVideos = MutableStateFlow<List<Vod>>(emptyList())
     val categoryVideos: StateFlow<List<Vod>> = _categoryVideos.asStateFlow()
 
+    private val _categoryFilters = MutableStateFlow("{}")  // 当前分类的筛选组 JSON
+    val categoryFilters: StateFlow<String> = _categoryFilters.asStateFlow()
+    private val _selectedFilters = MutableStateFlow<Map<String, String>>(emptyMap())
+    val selectedFilters: StateFlow<Map<String, String>> = _selectedFilters.asStateFlow()
+    private val _categoryPage = MutableStateFlow(1)
+    val categoryPage: StateFlow<Int> = _categoryPage.asStateFlow()
+
     fun selectCategory(cid: String) {
         _activeCategory.value = cid
+        _selectedFilters.value = emptyMap()
+        _categoryPage.value = 1
         if (cid.isEmpty()) return   // 空=推荐，首页显示 home state
         viewModelScope.launch {
             val key = _config.value.homeSite.ifBlank { _sites.value.firstOrNull()?.key } ?: return@launch
             _categoryVideos.value = repo.category(key, cid)
+            _categoryFilters.value = repo.categoryFilters(key, cid)
+        }
+    }
+
+    /** 选/取消筛选值（同组单选，再点已选取消），用新 extend 重新加载分类。 */
+    fun chooseFilter(group: String, value: String) {
+        val next = _selectedFilters.value.toMutableMap()
+        if (next[group] == value) next.remove(group) else next[group] = value
+        _selectedFilters.value = next
+        _categoryPage.value = 1
+        val cid = _activeCategory.value
+        if (cid.isEmpty()) return
+        val key = _config.value.homeSite.ifBlank { _sites.value.firstOrNull()?.key } ?: return
+        val extend = org.json.JSONObject(next.mapValues { it.value }).toString()
+        viewModelScope.launch { _categoryVideos.value = repo.category(key, cid, "1", extend) }
+    }
+
+    /** 分类加载更多（追加下一页）。 */
+    fun loadMoreCategory() {
+        val cid = _activeCategory.value
+        if (cid.isEmpty()) return
+        val key = _config.value.homeSite.ifBlank { _sites.value.firstOrNull()?.key } ?: return
+        val page = _categoryPage.value + 1
+        val extend = org.json.JSONObject(_selectedFilters.value.mapValues { it.value }).toString()
+        viewModelScope.launch {
+            val more = repo.category(key, cid, page.toString(), extend)
+            if (more.isNotEmpty()) {
+                _categoryVideos.value = _categoryVideos.value + more
+                _categoryPage.value = page
+            }
         }
     }
 
@@ -63,6 +102,15 @@ class MainViewModel : ViewModel() {
     val searchResult: StateFlow<LoadState<List<Vod>>> = _searchResult.asStateFlow()
     private val _searchWords = MutableStateFlow<List<String>>(emptyList())
     val searchWords: StateFlow<List<String>> = _searchWords.asStateFlow()
+    /** 搜索源：null=跟随配置（fastSearch 则聚合），"__all__"=聚合全部，其它=单站 key。 */
+    private val _searchSource = MutableStateFlow<String?>(null)
+    val searchSource: StateFlow<String?> = _searchSource.asStateFlow()
+
+    /** 内置热搜词（对齐重构前 SearchPage 的推荐热词，无历史时也有内容）。 */
+    val hotWords = listOf("热播剧", "最新电影", "经典老片", "综艺", "动漫", "纪录片")
+
+    fun selectSearchSource(key: String?) { _searchSource.value = key }
+    fun showRemoteSearchQr() = repo.showRemoteSearchQr()
 
     // ---- 详情 + 播放 ----
     private val _detail = MutableStateFlow<LoadState<VodDetail>>(LoadState.Loading)
@@ -101,6 +149,10 @@ class MainViewModel : ViewModel() {
     val liveLoading: StateFlow<Boolean> = _liveLoading.asStateFlow()
     private val _liveMessage = MutableStateFlow<String?>(null)
     val liveMessage: StateFlow<String?> = _liveMessage.asStateFlow()
+    private val _epgList = MutableStateFlow<List<com.newtv.data.EpgProgram>>(emptyList())
+    val epgList: StateFlow<List<com.newtv.data.EpgProgram>> = _epgList.asStateFlow()
+    private val _epgChannel = MutableStateFlow("")
+    val epgChannel: StateFlow<String> = _epgChannel.asStateFlow()
 
     companion object {
         /** 默认直播源（对齐重构前 types.ts DEFAULT_LIVE_URL）。 */
@@ -129,6 +181,16 @@ class MainViewModel : ViewModel() {
             patchConfig { liveLastChannel = name }
         }
         repo.playLive(_liveChannels.value, index)
+    }
+
+    /** 加载当前聚焦频道的节目单（对齐重构前 fetchEpgAsync）。 */
+    fun loadEpg(channelName: String) {
+        val address = _config.value.epgUrl
+        if (address.isBlank()) { _epgList.value = emptyList(); _epgChannel.value = ""; return }
+        _epgChannel.value = channelName
+        viewModelScope.launch {
+            _epgList.value = com.newtv.data.EpgProgram.parse(repo.fetchEpg(address, channelName))
+        }
     }
 
     fun clearLiveMessage() { _liveMessage.value = null }
@@ -238,7 +300,16 @@ class MainViewModel : ViewModel() {
             _searchResult.value = LoadState.Loading
             repo.addSearchWord(keyword)
             refreshSearchWords()
-            val result = repo.search(keyword)
+            val source = _searchSource.value
+            val result = if (source != null && source != "__all__") {
+                repo.searchSite(source, keyword)
+            } else {
+                // 未指定时跟随配置：fastSearch=false 用当前站点，否则聚合
+                if (!_config.value.fastSearch && source == null) {
+                    val key = _config.value.homeSite.ifBlank { _sites.value.firstOrNull()?.key }
+                    if (key != null) repo.searchSite(key, keyword) else repo.search(keyword)
+                } else repo.search(keyword)
+            }
             _searchResult.value = if (result.isEmpty()) LoadState.Error("没有找到结果")
             else LoadState.Success(result)
         }
@@ -335,6 +406,16 @@ class MainViewModel : ViewModel() {
     fun openSniffer() = repo.openSniffer("")
     fun setDoh(url: String) = repo.setDoh(url)
     fun setLogDisk(enabled: Boolean) = repo.setLogDisk(enabled)
+    fun getLogContent(): String = repo.getLogContent()
+    fun getAppVersion(): String = repo.getAppVersion()
+    fun getDohProviders(): String = repo.getDohProviders()
+    fun importData(json: String): Boolean {
+        val ok = repo.importData(json)
+        if (ok) {
+            viewModelScope.launch { _config.value = repo.getConfig() }
+        }
+        return ok
+    }
 
     // ============ 收藏 ============
     fun toggleFavorite() {

@@ -25,6 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -44,6 +47,7 @@ fun DetailScreen(vm: MainViewModel, itemId: String, onBack: () -> Unit, modifier
     val lineIndex by vm.lineIndex.collectAsStateWithLifecycle()
     val reversed by vm.reversed.collectAsStateWithLifecycle()
     val favorite by vm.favorite.collectAsStateWithLifecycle()
+    var descOpen by remember { mutableStateOf(false) }
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(modifier = Modifier.padding(16.dp)) {
@@ -60,11 +64,29 @@ fun DetailScreen(vm: MainViewModel, itemId: String, onBack: () -> Unit, modifier
             }
             is LoadState.Success -> {
                 val detail = s.data
-                Card(modifier = Modifier.fillMaxWidth().height(150.dp).padding(horizontal = 16.dp)) {
+                Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     Column(Modifier.padding(16.dp)) {
                         Text(detail.vod.name, style = MaterialTheme.typography.titleLarge)
-                        Text(detail.vod.remarks, style = MaterialTheme.typography.bodyMedium)
-                        Row {
+                        val meta = buildList {
+                            if (detail.vod.year.isNotBlank()) add(detail.vod.year)
+                            if (detail.vod.area.isNotBlank()) add(detail.vod.area)
+                            if (detail.vod.category.isNotBlank()) add(detail.vod.category)
+                            if (detail.vod.director.isNotBlank()) add("导演:${detail.vod.director}")
+                            if (detail.vod.actor.isNotBlank()) add("主演:${detail.vod.actor}")
+                        }
+                        if (meta.isNotEmpty()) {
+                            Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp))
+                        }
+                        TextButton(onClick = { descOpen = !descOpen }, modifier = Modifier.padding(top = 4.dp)) {
+                            Text(if (descOpen) "收起简介" else "简介 ›")
+                        }
+                        if (descOpen) {
+                            Text(detail.vod.desc.ifBlank { detail.vod.remarks.ifBlank { "暂无简介" } },
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        Row(modifier = Modifier.padding(top = 8.dp)) {
                             Button(onClick = { vm.toggleFavorite() }) {
                                 Text(if (favorite) "★ 已收藏" else "☆ 收藏")
                             }
@@ -99,14 +121,22 @@ fun DetailScreen(vm: MainViewModel, itemId: String, onBack: () -> Unit, modifier
                         Text("选集（${line?.flag ?: ""}）", style = MaterialTheme.typography.titleMedium)
                         TextButton(onClick = { vm.toggleReverse() }) { Text(if (reversed) "正序" else "倒序") }
                     }
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 72.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        itemsIndexed(episodes, key = { _, ep -> ep.url }) { index, ep ->
-                            Card(onClick = { vm.playEpisode(index) }, modifier = Modifier.padding(4.dp)) {
-                                Text(ep.name, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(12.dp))
+                    // 长剧集按每 50 集分组（对齐重构前 DetailPage）
+                    episodes.chunked(50).forEach { group ->
+                        Text("${group.first().name} - ${group.last().name}",
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                        group.chunked(5).forEach { row ->
+                            Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                row.forEach { ep ->
+                                    // 用原始线路索引定位，倒序时也能正确播放（对齐重构前 EpisodeMatcher）
+                                    val originIndex = line?.episodes?.indexOf(ep) ?: 0
+                                    Card(onClick = { vm.playEpisode(originIndex) },
+                                        modifier = Modifier.weight(1f).padding(end = 4.dp)) {
+                                        Text(ep.name, style = MaterialTheme.typography.labelMedium,
+                                            modifier = Modifier.padding(10.dp))
+                                    }
+                                }
                             }
                         }
                     }
