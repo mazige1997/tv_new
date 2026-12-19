@@ -66,6 +66,7 @@ fun App(
                 HomeScreen(
                     vm = vm,
                     onMediaClick = { navController.navigate(Screens.Detail.withArgs(it.id)) },
+                    onGoSettings = { goTab(Screens.Settings) },
                 )
             }
             composable(Screens.Live()) {

@@ -36,7 +36,7 @@ fun TopBar(
                 onClick = { onSelect(screen) },
             ) {
                 Text(
-                    text = screen.name,
+                    text = screen.label.ifEmpty { screen.name },
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )

@@ -34,6 +34,7 @@ fun HomeScreen(
     vm: MainViewModel,
     onMediaClick: (Vod) -> Unit,
     onOpenSearch: () -> Unit,
+    onGoSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val homeState by vm.home.collectAsStateWithLifecycle()
@@ -48,6 +49,9 @@ fun HomeScreen(
                 Text("尚未配置订阅", style = MaterialTheme.typography.titleLarge)
                 Text("请到「设置」输入你的配置地址，加载站点后即可观看。",
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+                androidx.compose.material3.Button(onClick = onGoSettings, modifier = Modifier.padding(top = 16.dp)) {
+                    Text("去设置")
+                }
             }
         }
         is LoadState.Error -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -55,6 +59,9 @@ fun HomeScreen(
                 Text(state.message, style = MaterialTheme.typography.bodyLarge)
                 Text("可到「设置」更换配置地址重试", style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(top = 8.dp))
+                androidx.compose.material3.Button(onClick = onGoSettings, modifier = Modifier.padding(top = 16.dp)) {
+                    Text("去设置")
+                }
             }
         }
         is LoadState.Success -> HomeContent(

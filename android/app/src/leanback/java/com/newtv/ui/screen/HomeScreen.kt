@@ -56,13 +56,14 @@ import com.newtv.viewmodel.MainViewModel
 fun HomeScreen(
     vm: MainViewModel,
     onMediaClick: (Media) -> Unit,
+    onGoSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val homeState by vm.home.collectAsStateWithLifecycle()
     when (val state = homeState) {
         is LoadState.Loading -> Loading(modifier = modifier.fillMaxSize())
-        is LoadState.NeedConfig -> HomeEmpty(modifier = modifier)
-        is LoadState.Error -> HomeEmpty(modifier = modifier, message = state.message)
+        is LoadState.NeedConfig -> HomeEmpty(modifier = modifier, onGoSettings = onGoSettings)
+        is LoadState.Error -> HomeEmpty(modifier = modifier, message = state.message, onGoSettings = onGoSettings)
         is LoadState.Success -> {
             val videos = state.data.videos.map { it.toMedia() }
             LazyColumn(
@@ -90,7 +91,7 @@ fun HomeScreen(
                         }
                     }
                 } else {
-                    item { HomeEmpty(modifier = Modifier.fillMaxSize()) }
+                    item { HomeEmpty(modifier = Modifier.fillMaxSize(), onGoSettings = onGoSettings) }
                 }
             }
         }
@@ -98,12 +99,20 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeEmpty(modifier: Modifier = Modifier, message: String = "尚未配置订阅") {
+private fun HomeEmpty(
+    modifier: Modifier = Modifier,
+    message: String = "尚未配置订阅",
+    onGoSettings: () -> Unit,
+) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(message, style = MaterialTheme.typography.titleLarge)
             Text("请到「设置」输入配置地址，加载站点后即可观看。",
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
+            androidx.tv.material3.Button(
+                onClick = onGoSettings,
+                modifier = Modifier.padding(top = 24.dp),
+            ) { Text("去设置") }
         }
     }
 }
@@ -162,5 +171,5 @@ private fun FeaturedCarousel(
 @Preview(device = Devices.TV_1080p, showBackground = true, name = "TV")
 @Composable
 private fun HomeScreenTvPreview() {
-    NewTvTheme { HomeEmpty() }
+    NewTvTheme { HomeEmpty(onGoSettings = {}) }
 }

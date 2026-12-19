@@ -88,6 +88,7 @@ fun App(
                     vm = vm,
                     onMediaClick = { navController.navigate(Screens.Detail.withArgs(it.id)) },
                     onOpenSearch = { navController.navigate(Screens.Search()) },
+                    onGoSettings = { navController.navigate(Screens.Settings()) },
                 )
             }
             composable(Screens.Live()) { LiveScreen() }
