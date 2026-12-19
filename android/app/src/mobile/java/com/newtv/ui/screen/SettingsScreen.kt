@@ -1,5 +1,6 @@
 package com.newtv.ui.screen
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,7 +29,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.group(title: String, 
     item { Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(16.dp)) }
     rows.forEach { (label, value) ->
         item {
-            ListItem(headlineContent = { Text(label) }, supportingContent = { Text(value) }, onClick = {})
+            // 对齐官方 HelpAndSupportSection.kt:73-77：material3 ListItem 的 headlineContent 重载无 onClick，
+            // 点击用 Modifier.clickable（不是 tv-material 的 onClick 重载）
+            ListItem(
+                modifier = Modifier.clickable {},
+                headlineContent = { Text(label) },
+                supportingContent = { Text(value) },
+            )
             HorizontalDivider()
         }
     }
