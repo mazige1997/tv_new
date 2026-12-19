@@ -167,8 +167,8 @@ fun DetailScreen(vm: MainViewModel, itemId: String, onBack: () -> Unit, modifier
                 // 线路 chips
                 if (detail.lines.size > 1) {
                     Text("线路", style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp, top = 8.dp))
-                    Row(modifier = Modifier.padding(horizontal = 16.dp, top = 8.dp)) {
+                        modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp))
+                    Row(modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp)) {
                         detail.lines.forEachIndexed { i, l ->
                             FilterChip(selected = i == lineIndex,
                                 onClick = { vm.selectLine(i) }, label = { Text(l.flag) },
@@ -190,7 +190,7 @@ fun DetailScreen(vm: MainViewModel, itemId: String, onBack: () -> Unit, modifier
                         Text("${group.first().name} - ${group.last().name}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 16.dp, top = 8.dp))
+                            modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp))
                         LazyVerticalGrid(
                             columns = GridCells.Adaptive(minSize = 56.dp),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
