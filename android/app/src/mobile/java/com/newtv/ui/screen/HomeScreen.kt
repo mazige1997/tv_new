@@ -114,7 +114,7 @@ private fun HomeContent(
         if (continueWatching.isNotEmpty()) {
             item {
                 Text("继续观看", style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, top = 8.dp))
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp))
                 androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
                     items(continueWatching.take(10), key = { it.id }) { h ->
                         androidx.compose.material3.FilterChip(
