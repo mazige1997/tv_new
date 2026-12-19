@@ -94,6 +94,7 @@ fun SettingsScreen(
                     headlineContent = { Text(entry.label, style = MaterialTheme.typography.bodyMedium) },
                     trailingContent = { Text(entry.valueLabel(config), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    selected = false,
                     onClick = {
                         when {
                             entry.action.isNotEmpty() -> handleAction(entry, vm, onGoSites) { textInput = it }
@@ -149,8 +150,11 @@ private fun TextInputDialog(entry: SettingEntry, config: AppConfig, vm: MainView
                 onClick = {},
                 shape = ClickableSurfaceDefaults.shape(MaterialTheme.shapes.extraSmall),
                 border = ClickableSurfaceDefaults.border(
-                    focusedBorder = Border(BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-                        MaterialTheme.shapes.extraSmall)),
+                    focusedBorder = Border(
+                        border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+                        shape = MaterialTheme.shapes.extraSmall,
+                    ),
+                ),
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             ) {
                 BasicTextField(
