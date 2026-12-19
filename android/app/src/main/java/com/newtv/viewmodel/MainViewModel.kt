@@ -177,7 +177,7 @@ class MainViewModel : ViewModel() {
     fun selectSite(site: Site) {
         viewModelScope.launch {
             val next = _config.value.copy().apply { homeSite = site.key }
-            repo.saveConfig(next.toJson())
+            repo.saveConfig(next)
             _config.value = next
             _home.value = LoadState.Loading
             val result = repo.home(site.key)
