@@ -66,23 +66,27 @@ fun App(
     val wpIndex = config.wallpaper.let { if (it < 0) 0 else it % wallpaperColors.size }
     val wallpaperColor = wallpaperColors[wpIndex]
 
+    // 详情页/搜索页为子页，隐藏底部导航（主流 App 做法：子页全屏，返回条回退）
+    val isSubPage = currentRoute == Screens.Detail() || currentRoute == Screens.Search()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = wallpaperColor,
         bottomBar = {
-            NavigationBar {
-                tabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = currentRoute == tab.screen.name,
-                        onClick = {
-                            navController.navigate(tab.screen()) {
-                                popUpTo(Screens.Home()) { inclusive = tab.screen == Screens.Home }
-                                launchSingleTop = true
-                            }
-                        },
-                        icon = { Icon(tab.icon, contentDescription = null) },
-                        label = { Text(tab.label) },
-                    )
+            if (!isSubPage) {
+                NavigationBar {
+                    tabs.forEach { tab ->
+                        NavigationBarItem(
+                            selected = currentRoute == tab.screen.name,
+                            onClick = {
+                                navController.navigate(tab.screen()) {
+                                    popUpTo(Screens.Home()) { inclusive = tab.screen == Screens.Home }
+                                    launchSingleTop = true
+                                }
+                            },
+                            icon = { Icon(tab.icon, contentDescription = null) },
+                            label = { Text(tab.label) },
+                        )
+                    }
                 }
             }
         },

@@ -83,7 +83,8 @@ class TvRepository {
     /** 分类数据的 filters（对齐重构前条件筛选：从 category 原始 JSON 的 filters 解析）。 */
     suspend fun categoryFilters(key: String, tid: String): String = withContext(Dispatchers.IO) {
         val raw = core.categoryContent(key, tid, "1", false, "{}")
-        runCatching { JSONObject(raw).optJSONObject("filters") }.getOrDefault(JSONObject()).toString()
+        // optJSONObject 无 filters 字段时返回 null；getOrDefault 只兜异常不兜 null，必须用 getOrNull ?:
+        (runCatching { JSONObject(raw).optJSONObject("filters") }.getOrNull() ?: JSONObject()).toString()
     }
 
     /** 详情（ids 为 JSON 数组字符串），解析出线路/剧集。 */
