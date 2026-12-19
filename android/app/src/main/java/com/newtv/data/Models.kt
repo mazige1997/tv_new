@@ -36,6 +36,8 @@ data class Vod(
     val area: String = "",
     val year: String = "",
     val category: String = "",
+    /** 来源站点 key；用于详情/播放时准确回到对应站点。 */
+    val siteKey: String = "",
 ) {
     companion object {
         fun fromJson(json: org.json.JSONObject): Vod = Vod(
@@ -126,7 +128,7 @@ data class MediaItem(
 
 /** 把历史/收藏条目转成 UI 卡片 Media。 */
 fun MediaItem.toMedia(): com.newtv.ui.data.Media = com.newtv.ui.data.Media(
-    id = id, posterUri = poster, name = title, remarks = remarks,
+    id = id, posterUri = poster, name = title, remarks = remarks, siteKey = siteKey,
 )
 
 /** 标题归一化比较（对齐前端 isSameTitle: 去空白 + 忽略大小写 + 双向包含）。 */
@@ -150,9 +152,13 @@ fun parseVodDetail(raw: String, fallback: Vod): VodDetail {
     val vodJson = if (arr.length() > 0) runCatching { arr.getJSONObject(0) }.getOrNull() else null
     val vod = vodJson?.let { Vod.fromJson(it) } ?: fallback
 
-    val flags = vodJson?.optString("vod_play_from", "")?.split("\$\$")?.map { it.trim() }
+    // TVBox 标准以 $$$ 分隔线路（部分旧源用 $$），避免把线路名解析出多余 $ 或丢掉首集。
+    val splitGroups: (String) -> List<String> = { raw ->
+        if (raw.contains("\$\$\$")) raw.split("\$\$\$") else raw.split("\$\$")
+    }
+    val flags = vodJson?.optString("vod_play_from", "")?.let(splitGroups)?.map { it.trim() }
         ?.filter { it.isNotEmpty() } ?: emptyList()
-    val groups = vodJson?.optString("vod_play_url", "")?.split("\$\$") ?: emptyList()
+    val groups = vodJson?.optString("vod_play_url", "")?.let(splitGroups) ?: emptyList()
 
     val lines = mutableListOf<PlayLine>()
     val vipFlags = mutableListOf<String>()
@@ -195,6 +201,7 @@ fun Vod.toMedia(): com.newtv.ui.data.Media = com.newtv.ui.data.Media(
     posterUri = pic,
     name = name,
     remarks = remarks,
+    siteKey = siteKey,
 )
 
 /** 直播频道（对齐重构前 types.ts LiveChannel / LivePage.tsx parseLiveGroups）。 */

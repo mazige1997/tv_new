@@ -8,6 +8,8 @@ data class Media(
     val description: String = "",
     val remarks: String = "",
     val year: String = "",
+    /** 来源站点 key；用于详情/播放时准确回到对应站点。 */
+    val siteKey: String = "",
 )
 
 typealias MediaList = List<Media>

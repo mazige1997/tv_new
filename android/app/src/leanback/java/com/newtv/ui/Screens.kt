@@ -15,7 +15,7 @@ enum class Screens(
     Search(isTabItem = true, label = "搜索"),   // 对齐官方示例：Search 是顶部 tab，保证可达
     Settings(isTabItem = true, label = "设置"),
     History(label = "历史"),
-    Detail(listOf("itemId"), label = "详情");
+    Detail(listOf("itemId", "siteKey"), label = "详情");
 
     operator fun invoke(): String {
         val argList = StringBuilder()

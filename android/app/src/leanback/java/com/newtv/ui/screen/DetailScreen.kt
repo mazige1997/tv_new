@@ -55,10 +55,11 @@ fun DetailScreen(
     vm: MainViewModel,
     itemId: String,
     onBack: () -> Unit,
+    siteKey: String = "",
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBack)
-    LaunchedEffect(itemId) { vm.loadDetail(itemId) }
+    LaunchedEffect(itemId, siteKey) { vm.loadDetail(itemId, siteKey.ifBlank { null }) }
     DisposableEffect(Unit) { onDispose { vm.hideMini() } }
 
     val detailState by vm.detail.collectAsStateWithLifecycle()

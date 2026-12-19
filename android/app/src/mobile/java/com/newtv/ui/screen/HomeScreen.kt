@@ -121,7 +121,7 @@ fun HomeScreen(
             continueWatching = if (config.homeRec == "history") history else emptyList(),
             onMediaClick = onMediaClick,
             onOpenSearch = onOpenSearch,
-            onOpenHistory = { onMediaClick(Vod(it.id, it.title, it.poster, it.remarks)) },
+            onOpenHistory = { onMediaClick(Vod(it.id, it.title, it.poster, it.remarks, siteKey = it.siteKey)) },
             activeCategory = activeCategory,
             categoryVideos = categoryVideos,
             categoryFilters = categoryFilters,

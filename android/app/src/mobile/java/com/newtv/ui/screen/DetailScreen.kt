@@ -81,11 +81,17 @@ import com.newtv.viewmodel.MainViewModel
  * 标题/角标/演职员/可展开简介 + 播放主按钮与收藏/换源/复制 + 线路胶囊 + 5 列可倒序选集网格。
  */
 @Composable
-fun DetailScreen(vm: MainViewModel, itemId: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun DetailScreen(
+    vm: MainViewModel,
+    itemId: String,
+    onBack: () -> Unit,
+    siteKey: String = "",
+    modifier: Modifier = Modifier,
+) {
     BackHandler(onBack = onBack)
-    LaunchedEffect(itemId) {
+    LaunchedEffect(itemId, siteKey) {
         vm.clearPlayMessage()
-        vm.loadDetail(itemId)
+        vm.loadDetail(itemId, siteKey.ifBlank { null })
     }
     DisposableEffect(Unit) { onDispose { vm.hideMini() } }
 

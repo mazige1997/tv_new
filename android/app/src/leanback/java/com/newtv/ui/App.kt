@@ -41,6 +41,9 @@ fun App(
     val navController = rememberNavController()
     var currentTab by remember { mutableStateOf(Screens.Home) }
     val config by vm.config.collectAsStateWithLifecycle()
+    // 详情路由带上影片来源站点；缺失时退回当前首页站源（_ 为占位符）。
+    fun detailRoute(id: String, siteKey: String): String =
+        Screens.Detail.withArgs(id, siteKey.ifBlank { config.homeSite }.ifBlank { "_" })
     // 壁纸：6 套背景色，索引来自设置（对齐重构前 app.css wallpaper-0..5）
     val wallpaperColors = listOf(
         Color(0xFF0D1117), Color(0xFF141D2B), Color(0xFF1B1526),
@@ -76,7 +79,7 @@ fun App(
             composable(Screens.Home()) {
                 HomeScreen(
                     vm = vm,
-                    onMediaClick = { navController.navigate(Screens.Detail.withArgs(it.id)) },
+                    onMediaClick = { navController.navigate(detailRoute(it.id, it.siteKey)) },
                     onGoSettings = { goTab(Screens.Settings) },
                     onOpenSearch = { goTab(Screens.Search) },
                 )
@@ -87,7 +90,7 @@ fun App(
             composable(Screens.Share()) {
                 ShareScreen(
                     vm = vm,
-                    onOpenMedia = { navController.navigate(Screens.Detail.withArgs(it.id)) },
+                    onOpenMedia = { navController.navigate(detailRoute(it.id, it.siteKey)) },
                 )
             }
             composable(Screens.Settings()) { SettingsScreen(vm = vm, onGoMine = { navController.navigate(Screens.Share()) }) }
@@ -95,17 +98,22 @@ fun App(
                 SearchScreen(
                     vm = vm,
                     onBack = { navController.navigateUp() },
-                    onMediaClick = { navController.navigate(Screens.Detail.withArgs(it.id)) },
+                    onMediaClick = { navController.navigate(detailRoute(it.id, it.siteKey)) },
                 )
             }
             composable(
                 route = Screens.Detail(),
-                arguments = listOf(navArgument("itemId") { type = NavType.StringType }),
+                arguments = listOf(
+                    navArgument("itemId") { type = NavType.StringType },
+                    navArgument("siteKey") { type = NavType.StringType },
+                ),
             ) { entry ->
+                val rawSiteKey = entry.arguments?.getString("siteKey").orEmpty()
                 DetailScreen(
                     vm = vm,
                     itemId = entry.arguments?.getString("itemId").orEmpty(),
                     onBack = { navController.navigateUp() },
+                    siteKey = if (rawSiteKey == "_") "" else rawSiteKey,
                 )
             }
         }

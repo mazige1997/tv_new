@@ -10,7 +10,7 @@ enum class Screens(
     Share(isTabItem = true),
     Settings(isTabItem = true),
     Search,
-    Detail(listOf("itemId"));
+    Detail(listOf("itemId", "siteKey"));
 
     operator fun invoke(): String {
         val b = StringBuilder(name)

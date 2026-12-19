@@ -71,14 +71,14 @@ class TvRepository {
                 .getOrDefault(JSONObject())
             parseList(vodObj.optJSONArray("list"))
         } else result.videos
-        result.copy(videos = videos.map { it.copy(pic = core.imageUrl(it.pic)) })
+        result.copy(videos = videos.map { it.copy(pic = core.imageUrl(it.pic), siteKey = key) })
     }
 
     /** 分类数据。extend 为筛选条件 JSON 对象字符串（对齐重构前 HomePage 的 extend 回传）。 */
     suspend fun category(key: String, tid: String, page: String = "1", extend: String = "{}"): List<Vod> =
         withContext(Dispatchers.IO) {
             val raw = core.categoryContent(key, tid, page, false, extend)
-            parseList(raw)
+            parseList(raw).map { it.copy(siteKey = key) }
         }
 
     /** 分类数据的 filters（对齐重构前条件筛选：从 category 原始 JSON 的 filters 解析）。 */
@@ -93,7 +93,7 @@ class TvRepository {
         val raw = core.detailContent(key, ids)
         if (raw.isBlank()) return@withContext null
         val parsed = parseVodDetail(raw, fallback)
-        if (parsed.lines.isEmpty()) null else parsed
+        if (parsed.lines.isEmpty()) null else parsed.copy(vod = parsed.vod.copy(siteKey = key))
     }
 
     /** 聚合搜索（遍历所有可搜索站点）。 */
@@ -103,7 +103,7 @@ class TvRepository {
         for (site in sites) {
                     runCatching {
                         val raw = core.searchContent(site.key, keyword, false, "1")
-                        result.addAll(parseList(raw).map { it.copy(pic = core.imageUrl(it.pic)) })
+                        result.addAll(parseList(raw).map { it.copy(pic = core.imageUrl(it.pic), siteKey = site.key) })
                     }
         }
         result
@@ -230,7 +230,8 @@ class TvRepository {
     /** 单站搜索（对齐重构前 SearchPage 的指定站点模式）。 */
     suspend fun searchSite(key: String, keyword: String): List<Vod> = withContext(Dispatchers.IO) {
         runCatching {
-            parseList(core.searchContent(key, keyword, false, "1")).map { it.copy(pic = core.imageUrl(it.pic)) }
+            parseList(core.searchContent(key, keyword, false, "1"))
+                .map { it.copy(pic = core.imageUrl(it.pic), siteKey = key) }
         }.getOrDefault(emptyList())
     }
 

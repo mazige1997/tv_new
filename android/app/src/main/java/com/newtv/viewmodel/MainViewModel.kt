@@ -465,10 +465,12 @@ class MainViewModel : ViewModel() {
     fun loadDetail(id: String, siteKey: String? = null) {
         viewModelScope.launch {
             _detail.value = LoadState.Loading
-            // 优先用传入 siteKey；否则从历史/收藏按 id 找回来源站点；再否则用首个站点
+            // 优先用传入 siteKey；否则从历史/收藏按 id 找回来源站点；
+            // 再否则用当前首页站源（首页影片来自这里），最后才退回首个站点。
             val knownSite = (_history.value + _favorites.value).firstOrNull { it.id == id }?.siteKey
+            val homeSite = _config.value.homeSite.ifBlank { null }
             val key = siteKey?.ifBlank { null } ?: knownSite?.ifBlank { null }
-                ?: _sites.value.firstOrNull()?.key
+                ?: homeSite ?: _sites.value.firstOrNull()?.key
             if (key == null) { _detail.value = LoadState.Error("尚未加载站点"); return@launch }
             val ids = org.json.JSONArray().put(id).toString()
             val fallback = Vod(id = id, name = id, pic = "")
