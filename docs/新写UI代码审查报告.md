@@ -33,6 +33,33 @@
 - 括号平衡：10 个改动文件全部通过
 - 全仓库源码零 Lynx 字样；rust 本轮零改动
 
-## 四、验证边界
+## 四、第二轮交叉审查（CI 修完 leanback/mobile 编译错误后）
 
-本机无 Android SDK/JDK21，**未本地编译**。本轮修复的 3 个运行期 bug（导航 route 不匹配、搜索页不可达、返回键失效）均为可静态推导的逻辑正确性修复，需 CI 编译 + 模拟器实测确认。
+针对 CI 逐轮暴露的编译错误，做全 flavor 交叉审查，结论：**未发现新的确定性 bug**，以下逐条核实均与官方示例一致：
+
+| 核对项 | 结论 |
+|---|---|
+| 导航闭环 `invoke()`/`withArgs()` | 两版均为 `invoke()` 生成 `Detail/{itemId}` 占位符、`withArgs()` 生成 `Detail/c1` 实际值，与官方 `Screens.kt:47-55` 完全一致 |
+| `CarouselSaver` 属性名 | `activeItemIndex` 与官方 `FeaturedMoviesCarousel.kt:78-81` 一致 |
+| Carousel 关键参数 | `itemCount`/`carouselState`/`carouselIndicator`/`contentTransform` 全部对齐示例（仅动画时长 300 vs 1000 的差异） |
+| TopBar 选中态同步 | `DisposableEffect + OnDestinationChangedListener` 与官方 `DashboardScreen.kt:107-117` 一致；Detail 页 route 含 `{itemId}` 不匹配 name 是**正确行为**（保持来源 tab 选中） |
+| 返回键链路 | Navigation Compose 自动处理系统返回键；Detail 页额外 `BackHandler` 与官方 `MovieDetailsScreen.kt:55` 一致 |
+| 函数签名与调用点 | 全部 Composable 的参数签名与调用点匹配 |
+
+### 关键避坑点：material3 与 tv-material 同名组件 API 差异
+
+**这是 CI 报 `ListItem` 重载错误的根因，务必记住：**
+
+| 组件 | tv-material（leanback） | material3（mobile） |
+|---|---|---|
+| `ListItem` | 有 `onClick`/`selected`/`scale`/`colors`/`shape` 参数 | `headlineContent` 重载**无 onClick**；点击用 `Modifier.clickable {}`（官方 `HelpAndSupportSection.kt:73-77`） |
+| `Surface` | `ClickableSurfaceDefaults.colors(shape/border/scale)` | 无此 API，用 `Surface(color=, onClick=)` |
+| `Card` | `Card(onClick=)` | `Card(onClick=)`（1.2+ 支持，示例同款） |
+| `Typography` | `androidx.tv.material3.Typography` | `androidx.compose.material3.Typography` |
+
+**规则**：改任一 flavor 的 UI 时，先看该 flavor 的 import 是 `androidx.tv.material3` 还是 `androidx.compose.material3`，同名组件 API 不可互抄。
+
+## 五、验证边界
+
+本机无 Android SDK/JDK21，**未本地编译**。本轮修复的运行期 bug（导航 route 不匹配、搜索页不可达、返回键失效）和 CI 暴露的编译错误（ListItem 重载等）均为对照官方示例的确定性修复，需 CI 编译 + 模拟器实测确认。
+
