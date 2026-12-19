@@ -47,6 +47,7 @@ import com.newtv.data.LoadState
 import com.newtv.data.toMedia
 import com.newtv.ui.component.Loading
 import com.newtv.ui.component.MediaRow
+import com.newtv.ui.component.Top10Row
 import com.newtv.ui.component.handleDPadKeyEvents
 import com.newtv.ui.data.Media
 import com.newtv.ui.theme.NewTvTheme
@@ -75,19 +76,18 @@ fun HomeScreen(
                         FeaturedCarousel(
                             movies = videos,
                             onOpen = { onMediaClick(it) },
-                            modifier = Modifier.fillMaxWidth().height(240.dp).padding(16.dp),
+                            modifier = Modifier.fillMaxWidth().height(324.dp).padding(16.dp),
                         )
                     }
                     item(contentType = "Latest") {
-                        MediaRow("最新更新", videos, onMediaClick)
+                        MediaRow("🔥 今日热播", videos, onMediaClick)
+                    }
+                    item(contentType = "Top10") {
+                        Top10Row("TOP 10 榜单", videos, onMediaClick)
                     }
                     if (state.data.categories.isNotEmpty()) {
                         item(contentType = "Categories") {
-                            Text(
-                                "分类：" + state.data.categories.joinToString(" · ") { it.name },
-                                style = MaterialTheme.typography.titleSmall,
-                                modifier = Modifier.padding(horizontal = 48.dp, vertical = 12.dp),
-                            )
+                            MediaRow("分类精选", videos, onMediaClick)
                         }
                     }
                 } else {
