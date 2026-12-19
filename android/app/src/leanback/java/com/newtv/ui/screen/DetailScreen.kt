@@ -64,7 +64,8 @@ fun DetailScreen(
             Text(state.message, style = MaterialTheme.typography.bodyLarge)
         }
         is com.newtv.data.LoadState.Success -> {
-            val media = state.data
+            val detail = state.data
+            val episodes = detail.lines.firstOrNull()?.episodes ?: emptyList()
             LazyColumn(
                 modifier = modifier.fillMaxSize().onPreviewKeyEvent {
                     if (it.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_BACK &&
@@ -73,12 +74,21 @@ fun DetailScreen(
                 },
                 contentPadding = PaddingValues(bottom = 135.dp),
             ) {
-                item { DetailHero(title = media.name, desc = media.remarks, meta = emptyList()) }
+                item { DetailHero(title = detail.vod.name, desc = detail.vod.remarks, meta = emptyList()) }
                 item {
-                    Text("选集", style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(horizontal = 48.dp, vertical = 12.dp))
+                    Button(onClick = { vm.playEpisode(0) },
+                        modifier = Modifier.padding(horizontal = 48.dp, vertical = 12.dp)) {
+                        Text("▶ 播放第一集")
+                    }
                 }
-                item { EpisodeGrid() }
+                if (episodes.isNotEmpty()) {
+                    item {
+                        Text("选集（${detail.lines.firstOrNull()?.flag ?: ""}）",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(horizontal = 48.dp, vertical = 12.dp))
+                    }
+                    item { EpisodeGrid(episodes, onPlay = { vm.playEpisode(it) }) }
+                }
             }
         }
     }
@@ -121,16 +131,20 @@ private fun DetailHero(title: String, desc: String, meta: List<String>) {
 }
 
 @Composable
-private fun EpisodeGrid() {
+private fun EpisodeGrid(
+    episodes: List<com.newtv.data.Episode>,
+    onPlay: (Int) -> Unit,
+) {
     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
         columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 88.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize().padding(horizontal = 48.dp),
     ) {
-        items((1..24).toList()) { ep ->
-            androidx.tv.material3.Card(onClick = {}) {
-                Text("第${ep}集", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(14.dp))
+        items(episodes.size) { index ->
+            androidx.tv.material3.Card(onClick = { onPlay(index) }) {
+                Text(episodes[index].name, style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(14.dp))
             }
         }
     }

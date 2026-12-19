@@ -13,6 +13,7 @@ import com.newtv.data.LoadState
 import com.newtv.data.Site
 import com.newtv.data.TvRepository
 import com.newtv.data.Vod
+import com.newtv.data.VodDetail
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,8 +45,12 @@ class MainViewModel : ViewModel() {
     val searchResult: StateFlow<LoadState<List<Vod>>> = _searchResult.asStateFlow()
 
     // ---- 详情 ----
-    private val _detail = MutableStateFlow<LoadState<Vod>>(LoadState.Loading)
-    val detail: StateFlow<LoadState<Vod>> = _detail.asStateFlow()
+    private val _detail = MutableStateFlow<LoadState<VodDetail>>(LoadState.Loading)
+    val detail: StateFlow<LoadState<VodDetail>> = _detail.asStateFlow()
+
+    /** 播放提示（解析中/失败）。 */
+    private val _playMessage = MutableStateFlow<String?>(null)
+    val playMessage: StateFlow<String?> = _playMessage.asStateFlow()
 
     init {
         // 启动时读取已保存的配置地址；有则加载站点与首页，无则显示空态引导
@@ -125,10 +130,29 @@ class MainViewModel : ViewModel() {
                 return@launch
             }
             val ids = org.json.JSONArray().put(id).toString()
-            val vod = repo.detail(key, ids)
-            _detail.value = vod?.let { LoadState.Success(it) }
-                ?: LoadState.Error("详情加载失败")
+            val fallback = Vod(id = id, name = id, pic = "")
+            val detail = repo.detail(key, ids, fallback)
+            _detail.value = detail?.let { LoadState.Success(it) }
+                ?: LoadState.Error("详情加载失败或无播放线路")
         }
+    }
+
+    /** 播放当前详情的第 index 集。 */
+    fun playEpisode(index: Int) {
+        val d = (_detail.value as? LoadState.Success)?.data ?: return
+        val key = _sites.value.firstOrNull()?.key ?: run {
+            _playMessage.value = "尚未加载站点"
+            return
+        }
+        viewModelScope.launch {
+            _playMessage.value = "解析播放地址中…"
+            val ok = repo.play(key, d, index, d.vod.name)
+            _playMessage.value = if (ok) null else "无法解析该集播放地址"
+        }
+    }
+
+    fun clearPlayMessage() {
+        _playMessage.value = null
     }
 
     /** 聚合搜索（经 IO 线程遍历站点）。 */

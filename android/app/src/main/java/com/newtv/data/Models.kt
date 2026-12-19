@@ -44,6 +44,77 @@ data class Category(val id: String, val name: String)
 /** 首页聚合结果：分类 + 影片列表。 */
 data class HomeResult(val categories: List<Category>, val videos: List<Vod>)
 
+/** 一集（name$url）。 */
+data class Episode(val name: String, val url: String)
+
+/** 一条播放线路（vod_play_from 的一项 + 对应剧集）。 */
+data class PlayLine(val flag: String, val episodes: List<Episode>)
+
+/**
+ * 详情解析结果（对齐前端 types.ts 的 parseVodDetail / 旧工程 VodInfo）。
+ * lines 为播放线路，vipFlags 为需第三方解析的线路标记。
+ */
+data class VodDetail(
+    val vod: Vod,
+    val lines: List<PlayLine>,
+    val vipFlags: List<String>,
+) {
+    val firstFlag: String get() = lines.firstOrNull()?.flag ?: ""
+}
+
+/** playerContent 解析结果（playUrl/url + header/headers + parse）。 */
+data class PlayerResult(
+    val url: String,
+    val headers: String,
+    val parse: String,
+)
+
+/** 从 spider detailContent 原始 JSON 解析详情（逐行对齐前端 types.ts:214-250）。 */
+fun parseVodDetail(raw: String, fallback: Vod): VodDetail {
+    val root = runCatching { org.json.JSONObject(raw) }.getOrDefault(org.json.JSONObject())
+    val arr = runCatching { root.getJSONArray("list") }.getOrDefault(org.json.JSONArray())
+    val vodJson = if (arr.length() > 0) runCatching { arr.getJSONObject(0) }.getOrNull() else null
+    val vod = vodJson?.let { Vod.fromJson(it) } ?: fallback
+
+    val flags = vodJson?.optString("vod_play_from", "")?.split("\$\$")?.map { it.trim() }
+        ?.filter { it.isNotEmpty() } ?: emptyList()
+    val groups = vodJson?.optString("vod_play_url", "")?.split("\$\$") ?: emptyList()
+
+    val lines = mutableListOf<PlayLine>()
+    val vipFlags = mutableListOf<String>()
+    for (i in groups.indices) {
+        val flag = flags.getOrNull(i) ?: "线路${i + 1}"
+        val episodes = mutableListOf<Episode>()
+        for (cell in groups[i].split('#')) {
+            val part = cell.trim()
+            if (part.isEmpty()) continue
+            val sep = part.indexOf('$')
+            val name = if (sep >= 0) part.substring(0, sep).trim() else "第${episodes.size + 1}集"
+            val url = (if (sep >= 0) part.substring(sep + 1) else part).trim()
+            if (!url.startsWith("http://", true) && !url.startsWith("https://", true) && !url.startsWith("//")) continue
+            episodes.add(Episode(name.ifEmpty { "第${episodes.size + 1}集" }, url))
+        }
+        if (episodes.isEmpty()) continue
+        if (flag.contains("vip", true)) vipFlags.add(flag)
+        lines.add(PlayLine(flag, episodes))
+    }
+    return VodDetail(vod, lines, vipFlags)
+}
+
+/** 从 playerContent 原始 JSON 解析播放结果（对齐前端 DetailPage.tsx:124-177）。 */
+fun parsePlayerResult(raw: String, fallbackUrl: String): PlayerResult {
+    val obj = runCatching { org.json.JSONObject(raw) }.getOrDefault(org.json.JSONObject())
+    val url = obj.optString("playUrl", "").ifBlank { obj.optString("url", "") }
+        .ifBlank { fallbackUrl }
+    val header = obj.optString("header", "").ifBlank { obj.optString("headers", "") }
+    val parse = when (val p = obj.opt("parse")) {
+        is Number -> p.toString()
+        is String -> p
+        else -> "0"
+    }.ifBlank { "0" }
+    return PlayerResult(url, header, parse)
+}
+
 /** 把数据层 Vod 转成 UI 层 Media（UI 组件沿用既有 Media 类型，避免大改）。 */
 fun Vod.toMedia(): com.newtv.ui.data.Media = com.newtv.ui.data.Media(
     id = id,

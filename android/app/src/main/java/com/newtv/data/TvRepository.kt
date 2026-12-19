@@ -56,15 +56,12 @@ class TvRepository {
             parseList(raw)
         }
 
-    /** 详情（ids 为 JSON 数组字符串）。 */
-    suspend fun detail(key: String, ids: String): Vod? = withContext(Dispatchers.IO) {
+    /** 详情（ids 为 JSON 数组字符串），解析出线路/剧集。 */
+    suspend fun detail(key: String, ids: String, fallback: Vod): VodDetail? = withContext(Dispatchers.IO) {
         val raw = core.detailContent(key, ids)
-        val arr = runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
-        if (arr.length() == 0) {
-            runCatching { Vod.fromJson(JSONObject(raw)) }.getOrNull()
-        } else {
-            runCatching { Vod.fromJson(arr.getJSONObject(0)) }.getOrNull()
-        }
+        if (raw.isBlank()) return@withContext null
+        val parsed = parseVodDetail(raw, fallback)
+        if (parsed.lines.isEmpty()) null else parsed
     }
 
     /** 聚合搜索（遍历所有可搜索站点）。 */
@@ -80,9 +77,54 @@ class TvRepository {
         result
     }
 
-    /** 播放地址解析（返回 playerContent 原始 JSON）。 */
-    suspend fun player(key: String, flag: String, id: String): String = withContext(Dispatchers.IO) {
-        core.playerContent(key, flag, id, "[]")
+    /**
+     * 播放一集：playerContent 解析直链 → openPlayerWithList 全屏播放。
+     * 逐行对齐历史前端 DetailPage.tsx:157-205 的 playEpisode。
+     * @return 是否成功起播
+     */
+    suspend fun play(
+        siteKey: String,
+        detail: VodDetail,
+        episodeIndex: Int,
+        title: String,
+    ): Boolean = withContext(Dispatchers.IO) {
+        val line = detail.lines.firstOrNull() ?: return@withContext false
+        val episode = line.episodes.getOrNull(episodeIndex) ?: return@withContext false
+
+        // playerContent(siteKey, flag, epUrl, vipFlags) -> playUrl/header/parse
+        val vipJson = JSONArray().apply { detail.vipFlags.forEach { put(it) } }.toString()
+        val raw = core.playerContent(siteKey, line.flag, episode.url, vipJson)
+        val result = parsePlayerResult(raw, episode.url)
+        if (result.url.isBlank()) return@withContext false
+
+        // items: 该线路全部剧集 [{name,url}]，供全屏选集/切集
+        val items = JSONArray().apply {
+            line.episodes.forEach { ep ->
+                put(JSONObject().put("name", ep.name).put("url", ep.url))
+            }
+        }.toString()
+
+        // 小窗先切集再收起（对齐前端：避免双播放器 + 返回续播）
+        core.showMiniPlayerWithList(
+            result.url, result.headers, "",
+            items, episodeIndex, siteKey, line.flag, vipJson,
+        )
+        core.hideMiniForExpand()
+        // 全屏播放
+        core.openPlayerWithList(
+            result.url,
+            "$title ${episode.name}",
+            result.headers,
+            result.parse,
+            false,
+            "[]",
+            items,
+            episodeIndex,
+            siteKey,
+            line.flag,
+            vipJson,
+        )
+        true
     }
 
     private fun parseHome(raw: String): HomeResult {
