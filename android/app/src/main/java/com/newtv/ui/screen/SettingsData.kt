@@ -98,4 +98,76 @@ object SettingsData {
             SettingEntry("", "功能状态", { "查看" }, action = "status"),
         )),
     )
+
+    /** 布尔项翻转（两个 flavor 共用）。 */
+    fun toggle(key: String, config: AppConfig, vm: com.newtv.viewmodel.MainViewModel) {
+        when (key) {
+            "autoSwitch" -> vm.patchConfig { autoSwitch = !config.autoSwitch }
+            "purify" -> vm.patchConfig { purify = !config.purify }
+            "edgeCache" -> vm.patchConfig { edgeCache = !config.edgeCache }
+            "screenDisplay" -> vm.patchConfig { screenDisplay = !config.screenDisplay }
+            "defaultLive" -> vm.patchConfig { defaultLive = !config.defaultLive }
+            "danmuOpen" -> vm.patchConfig { danmuOpen = !config.danmuOpen }
+            "subtitle" -> vm.patchConfig { subtitle = !config.subtitle }
+            "homeMultiRow" -> vm.patchConfig { homeMultiRow = !config.homeMultiRow }
+            "searchThumb" -> vm.patchConfig { searchThumb = !config.searchThumb }
+            "fastSearch" -> vm.patchConfig { fastSearch = !config.fastSearch }
+            "historyMerge" -> vm.patchConfig { historyMerge = !config.historyMerge }
+            "logDisk" -> { vm.patchConfig { logDisk = !config.logDisk }; vm.setLogDisk(!config.logDisk) }
+            "debug" -> vm.patchConfig { debug = !config.debug }
+        }
+    }
+
+    /** 选项项应用（两个 flavor 共用）。 */
+    fun applyOption(key: String, value: Any, vm: com.newtv.viewmodel.MainViewModel) {
+        when (key) {
+            "player" -> vm.patchConfig { player = value as Int }
+            "scale" -> vm.patchConfig { scale = value as Int }
+            "ijkCodec" -> vm.patchConfig { ijkCodec = value as Int }
+            "renderType" -> vm.patchConfig { renderType = value as Int }
+            "speed" -> vm.patchConfig { speed = value as Float }
+            "configRefreshMode" -> vm.patchConfig { configRefreshMode = value as Int }
+            "configRefreshHours" -> vm.patchConfig { configRefreshHours = value as Int }
+            "historyNum" -> vm.patchConfig { historyNum = value as Int }
+            "introSkip" -> vm.patchConfig { introSkip = value as Int }
+            "outroSkip" -> vm.patchConfig { outroSkip = value as Int }
+            "liveShowFlags" -> vm.patchConfig { liveShowFlags = value as Int }
+            "danmuAlpha" -> vm.patchConfig { danmuAlpha = value as Int }
+            "danmuSize" -> vm.patchConfig { danmuSize = value as Int }
+            "danmuSpeed" -> vm.patchConfig { danmuSpeed = value as Int }
+            "homeRec" -> vm.patchConfig { homeRec = value as String }
+            "wallpaper" -> vm.patchConfig { wallpaper = value as Int }
+        }
+    }
+
+    /** 文本项保存（两个 flavor 共用）。 */
+    fun saveText(key: String, input: String, vm: com.newtv.viewmodel.MainViewModel) {
+        when (key) {
+            "apiUrl" -> vm.saveApiWithHistory(input)
+            "liveUrl" -> vm.patchConfig { liveUrl = input.trim() }
+            "danmuApi" -> vm.patchConfig { danmuApi = input.trim() }
+            "dohUrl" -> { vm.patchConfig { dohUrl = input.trim() }; vm.setDoh(input.trim()) }
+            "epgUrl" -> vm.patchConfig { epgUrl = input.trim() }
+        }
+    }
+
+    /** 动作项分派（两个 flavor 共用）。 */
+    fun handleAction(
+        entry: SettingEntry,
+        vm: com.newtv.viewmodel.MainViewModel,
+        onGoSites: () -> Unit,
+        onTextInput: (SettingEntry) -> Unit,
+    ) {
+        when (entry.action) {
+            "api", "liveUrl", "danmuApi", "dohUrl", "epgUrl" -> onTextInput(entry)
+            "apiHistory" -> onTextInput(entry.copy(key = "apiUrl"))
+            "homeSite" -> onGoSites()
+            "clearCache" -> vm.clearCache()
+            "clearHistory" -> vm.clearHistory()
+            "export" -> vm.exportData()
+            "sniff" -> vm.openSniffer()
+            "update" -> vm.openReleasePage()
+            "status" -> vm.showToast("功能状态：全部已迁移")
+        }
+    }
 }

@@ -97,8 +97,8 @@ fun SettingsScreen(
                     selected = false,
                     onClick = {
                         when {
-                            entry.action.isNotEmpty() -> handleAction(entry, vm, onGoSites) { textInput = it }
-                            entry.toggle -> toggleSetting(entry.key, config, vm)
+                            entry.action.isNotEmpty() -> SettingsData.handleAction(entry, vm, onGoSites) { textInput = it }
+                            entry.toggle -> SettingsData.toggle(entry.key, config, vm)
                             entry.options.isNotEmpty() -> dialogEntry = entry
                         }
                     },
@@ -117,7 +117,7 @@ fun SettingsScreen(
                 Text(entry.label, style = MaterialTheme.typography.titleLarge)
                 entry.options.forEach { (label, value) ->
                     Button(onClick = {
-                        applyOption(entry.key, value, vm)
+                        SettingsData.applyOption(entry.key, value, vm)
                         dialogEntry = null
                     }, modifier = Modifier.padding(top = 8.dp)) { Text(label) }
                 }
@@ -165,76 +165,12 @@ private fun TextInputDialog(entry: SettingEntry, config: AppConfig, vm: MainView
             }
             Row(modifier = Modifier.padding(top = 16.dp)) {
                 Button(onClick = {
-                    when (entry.key) {
-                        "apiUrl" -> vm.saveApiWithHistory(input)
-                        "liveUrl" -> vm.patchConfig { liveUrl = input.trim() }
-                        "danmuApi" -> vm.patchConfig { danmuApi = input.trim() }
-                        "dohUrl" -> { vm.patchConfig { dohUrl = input.trim() }; vm.setDoh(input.trim()) }
-                        "epgUrl" -> vm.patchConfig { epgUrl = input.trim() }
-                    }
+                    SettingsData.saveText(entry.key, input, vm)
                     onDismiss()
                 }) { Text("保存") }
                 Button(onClick = onDismiss, modifier = Modifier.padding(start = 12.dp)) { Text("取消") }
             }
         }
-    }
-}
-
-private fun toggleSetting(key: String, config: AppConfig, vm: MainViewModel) {
-    when (key) {
-        "autoSwitch" -> vm.patchConfig { autoSwitch = !config.autoSwitch }
-        "purify" -> vm.patchConfig { purify = !config.purify }
-        "edgeCache" -> vm.patchConfig { edgeCache = !config.edgeCache }
-        "screenDisplay" -> vm.patchConfig { screenDisplay = !config.screenDisplay }
-        "defaultLive" -> vm.patchConfig { defaultLive = !config.defaultLive }
-        "danmuOpen" -> vm.patchConfig { danmuOpen = !config.danmuOpen }
-        "subtitle" -> vm.patchConfig { subtitle = !config.subtitle }
-        "homeMultiRow" -> vm.patchConfig { homeMultiRow = !config.homeMultiRow }
-        "searchThumb" -> vm.patchConfig { searchThumb = !config.searchThumb }
-        "fastSearch" -> vm.patchConfig { fastSearch = !config.fastSearch }
-        "historyMerge" -> vm.patchConfig { historyMerge = !config.historyMerge }
-        "logDisk" -> { vm.patchConfig { logDisk = !config.logDisk }; vm.setLogDisk(!config.logDisk) }
-        "debug" -> vm.patchConfig { debug = !config.debug }
-    }
-}
-
-private fun applyOption(key: String, value: Any, vm: MainViewModel) {
-    when (key) {
-        "player" -> vm.patchConfig { player = value as Int }
-        "scale" -> vm.patchConfig { scale = value as Int }
-        "ijkCodec" -> vm.patchConfig { ijkCodec = value as Int }
-        "renderType" -> vm.patchConfig { renderType = value as Int }
-        "speed" -> vm.patchConfig { speed = value as Float }
-        "configRefreshMode" -> vm.patchConfig { configRefreshMode = value as Int }
-        "configRefreshHours" -> vm.patchConfig { configRefreshHours = value as Int }
-        "historyNum" -> vm.patchConfig { historyNum = value as Int }
-        "introSkip" -> vm.patchConfig { introSkip = value as Int }
-        "outroSkip" -> vm.patchConfig { outroSkip = value as Int }
-        "liveShowFlags" -> vm.patchConfig { liveShowFlags = value as Int }
-        "danmuAlpha" -> vm.patchConfig { danmuAlpha = value as Int }
-        "danmuSize" -> vm.patchConfig { danmuSize = value as Int }
-        "danmuSpeed" -> vm.patchConfig { danmuSpeed = value as Int }
-        "homeRec" -> vm.patchConfig { homeRec = value as String }
-        "wallpaper" -> vm.patchConfig { wallpaper = value as Int }
-    }
-}
-
-private fun handleAction(
-    entry: SettingEntry,
-    vm: MainViewModel,
-    onGoSites: () -> Unit,
-    onTextInput: (SettingEntry) -> Unit,
-) {
-    when (entry.action) {
-        "api", "liveUrl", "danmuApi", "dohUrl", "epgUrl" -> onTextInput(entry)
-        "apiHistory" -> onTextInput(entry.copy(key = "apiUrl"))   // 简化：历史也走 apiUrl 输入
-        "homeSite" -> onGoSites()
-        "clearCache" -> vm.clearCache()
-        "clearHistory" -> vm.clearHistory()
-        "export" -> vm.exportData()
-        "sniff" -> vm.openSniffer()
-        "update" -> vm.openReleasePage()
-        "status" -> vm.showToast("功能状态：全部已迁移")
     }
 }
 
