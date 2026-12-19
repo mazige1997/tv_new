@@ -136,13 +136,13 @@ fun SettingsScreen(
             .background(Color(0xFFF7F8FA))
             .verticalScroll(rememberScrollState()),
     ) {
-        // 顶部标题区
+        // 顶部标题区（与直播/首页统一起始边距、字号与字重）
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("设置", color = Ink, fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
+                Text("设置", color = Ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
                 Text(
                     text = "个性化你的观看体验",
                     color = InkTertiary,
@@ -154,7 +154,7 @@ fun SettingsScreen(
         message?.let { msg ->
             Row(
                 modifier = Modifier
-                    .padding(start = 20.dp, end = 20.dp, top = 6.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 6.dp)
                     .clip(RoundedCornerShape(50))
                     .background(BrandBlueSoft)
                     .padding(horizontal = 10.dp, vertical = 5.dp),
@@ -172,7 +172,7 @@ fun SettingsScreen(
                 color = InkTertiary,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 8.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 8.dp),
             )
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -204,7 +204,7 @@ fun SettingsScreen(
                         )
                         if (index < group.entries.size - 1) {
                             HorizontalDivider(
-                                modifier = Modifier.padding(start = 56.dp),
+                                modifier = Modifier.padding(start = 54.dp),
                                 thickness = 0.5.dp,
                                 color = LineGray,
                             )
@@ -217,7 +217,8 @@ fun SettingsScreen(
             text = "NewTV · 基于 TVBox + Compose 重构",
             color = InkTertiary,
             fontSize = 11.sp,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
         )
     }
 

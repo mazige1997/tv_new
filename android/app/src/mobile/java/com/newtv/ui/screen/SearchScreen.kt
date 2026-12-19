@@ -140,7 +140,7 @@ fun SearchScreen(
     Column(modifier = modifier.fillMaxSize().background(Color.White)) {
         // 顶部：返回 + 胶囊搜索框 + 远程搜索
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
@@ -187,7 +187,7 @@ fun SearchScreen(
             }
         }
 
-        // 搜索源选择 + 清空历史
+        // 搜索源选择 + 清空历史（与页面 16dp 左右边距对齐）
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -196,7 +196,7 @@ fun SearchScreen(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .clickable { sourceOpen = !sourceOpen }
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(Icons.Default.Tune, contentDescription = null, tint = InkSecondary, modifier = Modifier.size(14.dp))
@@ -215,7 +215,7 @@ fun SearchScreen(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .clickable { vm.clearSearchWords() }
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                        .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, tint = InkTertiary, modifier = Modifier.size(14.dp))
@@ -332,7 +332,10 @@ private fun DiscoveryList(
         }
         hot.chunked(2).forEachIndexed { rowIdx, row ->
             item(key = "hot_row_$rowIdx") {
-                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
                     row.forEachIndexed { colIdx, word ->
                         val rank = rowIdx * 2 + colIdx + 1
                         Row(
@@ -340,7 +343,7 @@ private fun DiscoveryList(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable { onPick(word) }
-                                .padding(horizontal = 4.dp, vertical = 9.dp),
+                                .padding(vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -420,7 +423,7 @@ private fun SearchResultBody(
         }
         if (thumb) {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
+                columns = GridCells.Adaptive(minSize = 100.dp),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),

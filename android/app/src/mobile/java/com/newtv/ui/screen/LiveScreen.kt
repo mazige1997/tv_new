@@ -218,7 +218,7 @@ fun LiveScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
             else -> {
                 val visible = if (selectedGroup == "全部") channels else channels.filter { it.group == selectedGroup }
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(2),
+                    columns = GridCells.Adaptive(minSize = 150.dp),
                     modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),

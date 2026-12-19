@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed as rowItemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -182,27 +182,50 @@ private fun HomeContent(
             }
         }
         // 固定分类文字 Tab（主流样式：选中加粗+底部短指示条）
-        Row(
-            modifier = Modifier.fillMaxWidth().height(42.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            LazyRow(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(22.dp),
+        // ≤5 个分类时等宽铺满，分类间距与左右边距均匀；超过 5 个时横向滚动。
+        val tabs = buildList {
+            add("" to "推荐")
+            home.categories.forEach { add(it.id to it.name) }
+        }
+        if (tabs.size <= 5) {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                item(key = "recommend") {
-                    CategoryTab("推荐", isRecommend) { onSelectCategory("") }
+                tabs.forEach { tab ->
+                    val id = tab.first
+                    CategoryTab(
+                        label = tab.second,
+                        selected = if (id.isEmpty()) isRecommend else id == activeCategory,
+                        onClick = { onSelectCategory(id) },
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp),
+                    )
                 }
-                rowItemsIndexed(home.categories, key = { i, c -> "${c.id}_$i" }) { _, cat ->
-                    CategoryTab(cat.name, cat.id == activeCategory) { onSelectCategory(cat.id) }
+            }
+        } else {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().height(44.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    val id = tab.first
+                    item(key = if (id.isEmpty()) "recommend" else "${id}_$index") {
+                        CategoryTab(
+                            label = tab.second,
+                            selected = if (id.isEmpty()) isRecommend else id == activeCategory,
+                            onClick = { onSelectCategory(id) },
+                            modifier = Modifier.defaultMinSize(minWidth = 48.dp),
+                        )
+                    }
                 }
             }
         }
 
         LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
+            columns = GridCells.Adaptive(minSize = 100.dp),
             state = gridState,
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
@@ -295,9 +318,17 @@ private fun HomeContent(
 }
 
 @Composable
-private fun CategoryTab(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun CategoryTab(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
-        modifier = Modifier.clickable(onClick = onClick).padding(vertical = 6.dp),
+        modifier = modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -312,7 +343,7 @@ private fun CategoryTab(label: String, selected: Boolean, onClick: () -> Unit) {
         Spacer(Modifier.height(4.dp))
         Box(
             modifier = Modifier
-                .width(18.dp)
+                .width(20.dp)
                 .height(3.dp)
                 .clip(RoundedCornerShape(50))
                 .background(if (selected) BrandBlue else Color.Transparent),

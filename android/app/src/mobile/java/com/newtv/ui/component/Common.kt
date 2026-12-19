@@ -210,7 +210,7 @@ fun SectionHeader(
                 modifier = Modifier
                     .clip(RoundedCornerShape(50))
                     .clickable(onClick = onAction)
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                    .padding(start = 8.dp, top = 5.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (actionIcon != null) {
