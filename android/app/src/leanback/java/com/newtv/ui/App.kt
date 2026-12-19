@@ -29,7 +29,6 @@ import com.newtv.ui.screen.ShareScreen
 
 @Composable
 fun App(
-    onActivityBackPressed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
@@ -63,12 +62,10 @@ fun App(
             composable(Screens.Home()) {
                 HomeScreen(
                     onMediaClick = { navController.navigate(Screens.Detail.withArgs(it.id)) },
-                    onOpenSearch = { goTab(Screens.Search) },
-                    onGoLive = { goTab(Screens.Live) },
                 )
             }
             composable(Screens.Live()) {
-                LiveScreen(onActivityBackPressed = onActivityBackPressed)
+                LiveScreen()
             }
             composable(Screens.Share()) { ShareScreen() }
             composable(Screens.Settings()) { SettingsScreen() }

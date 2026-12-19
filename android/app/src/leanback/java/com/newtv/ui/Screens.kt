@@ -11,8 +11,8 @@ enum class Screens(
     Home(isTabItem = true),
     Live(isTabItem = true),
     Share(isTabItem = true),
+    Search(isTabItem = true),   // 对齐官方示例：Search 是顶部 tab，保证可达
     Settings(isTabItem = true),
-    Search,
     History,
     Detail(listOf("itemId"));
 

@@ -1,11 +1,9 @@
 package com.newtv.app
 
 import android.os.Bundle
-import android.view.KeyEvent
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.ui.Modifier
 import com.newtv.ui.theme.NewTvTheme
 import com.newtv.ui.App
 
@@ -67,7 +65,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             NewTvTheme {
-                App(onActivityBackPressed = { onBackPressedDispatcher.onBackPressed() })
+                App()
             }
         }
 

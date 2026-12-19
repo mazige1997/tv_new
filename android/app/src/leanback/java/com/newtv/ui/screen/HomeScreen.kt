@@ -54,8 +54,6 @@ sealed interface HomeUiState {
 @Composable
 fun HomeScreen(
     onMediaClick: (Media) -> Unit,
-    onOpenSearch: () -> Unit,
-    onGoLive: () -> Unit,
     modifier: Modifier = Modifier,
     uiState: HomeUiState = HomeUiState.Ready(
         featured = PreviewData.home,
@@ -142,11 +140,11 @@ private fun FeaturedCarousel(
 @Preview(device = Devices.TV_1080p, showBackground = true, name = "TV")
 @Composable
 private fun HomeScreenTvPreview() {
-    NewTvTheme { HomeScreen(onMediaClick = {}, onOpenSearch = {}, onGoLive = {}) }
+    NewTvTheme { HomeScreen(onMediaClick = {}) }
 }
 
 @Preview(device = Devices.PHONE, showBackground = true, name = "Phone")
 @Composable
 private fun HomeScreenPhonePreview() {
-    NewTvTheme { HomeScreen(onMediaClick = {}, onOpenSearch = {}, onGoLive = {}) }
+    NewTvTheme { HomeScreen(onMediaClick = {}) }
 }

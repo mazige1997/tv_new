@@ -21,7 +21,6 @@ import com.newtv.ui.theme.NewTvTheme
 
 @Composable
 fun LiveScreen(
-    onActivityBackPressed: () -> Unit,
     modifier: Modifier = Modifier,
     channels: List<String> = listOf(
         "CCTV1 综合", "CCTV2 财经", "CCTV5 体育", "湖南卫视", "浙江卫视", "东方卫视",
@@ -49,5 +48,5 @@ fun LiveScreen(
 @Preview(device = Devices.TV_1080p, showBackground = true, name = "TV")
 @Composable
 private fun LiveScreenPreview() {
-    NewTvTheme { LiveScreen(onActivityBackPressed = {}) }
+    NewTvTheme { LiveScreen() }
 }

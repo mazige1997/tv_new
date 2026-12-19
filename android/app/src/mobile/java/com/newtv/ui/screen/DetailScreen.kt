@@ -1,5 +1,6 @@
 package com.newtv.ui.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import com.newtv.ui.theme.NewTvTheme
 
 @Composable
 fun DetailScreen(itemId: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    BackHandler(onBack = onBack)   // 对齐官方 MovieDetailsScreen.kt:55，系统返回键可退出详情
     val media = PreviewData.category.firstOrNull { it.id == itemId }
         ?: PreviewData.home.firstOrNull { it.id == itemId }
         ?: PreviewData.category.first()

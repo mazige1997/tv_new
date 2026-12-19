@@ -18,7 +18,11 @@ enum class Screens(
         return b.toString()
     }
 
-    fun withArgs(vararg args: Any): String = name + args.joinToString("/") { "$it" }
+    fun withArgs(vararg args: Any): String {
+        val destination = StringBuilder()
+        args.forEach { arg -> destination.append("/$arg") }
+        return name + destination
+    }
 
     companion object {
         val tabScreens: List<Screens> = entries.filter { it.isTabItem }

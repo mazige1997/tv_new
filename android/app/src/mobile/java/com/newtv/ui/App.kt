@@ -49,7 +49,6 @@ private val tabs = listOf(
 
 @Composable
 fun App(
-    onActivityBackPressed: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
