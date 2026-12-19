@@ -99,11 +99,15 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
             elevation = 100f
             translationZ = 100f
         }
+        // 与详情页播放舞台的返回按钮对齐：10dp 边距 + 36dp 圆形按钮（不能写死 px）。
+        val density = resources.displayMetrics.density
+        val backSize = (36f * density).toInt()
+        val backMargin = (10f * density).toInt()
         addView(
             back,
-            LayoutParams(84, 84).apply {
+            LayoutParams(backSize, backSize).apply {
                 gravity = Gravity.TOP or Gravity.START
-                setMargins(14, 14, 0, 0)
+                setMargins(backMargin, backMargin, 0, 0)
             }
         )
 
@@ -117,8 +121,8 @@ class MiniPlayerView(context: Context) : FrameLayout(context) {
         if (event.actionMasked == android.view.MotionEvent.ACTION_UP) {
             val x = event.x
             val y = event.y
-            // 返回热区:左上角 96dp 见方(覆盖箭头 84dp + 边距)。
-            val hit = 96f * resources.displayMetrics.density
+            // 返回热区:左上角 56dp 见方(覆盖 36dp 箭头 + 10dp 边距及少量留白)。
+            val hit = 56f * resources.displayMetrics.density
             if (x <= hit && y <= hit) {
                 onBack?.invoke()
                 return true

@@ -78,14 +78,15 @@ class MainActivity : ComponentActivity() {
             val h = (w * 9f / 16f).toInt()
             val lp = FrameLayout.LayoutParams(w, h)
             lp.gravity = android.view.Gravity.TOP or android.view.Gravity.CENTER_HORIZONTAL
-            val statusBarRes = resources.getIdentifier("status_bar_height", "dimen", "android")
-            val initTop = if (statusBarRes > 0) resources.getDimensionPixelSize(statusBarRes) else 0
-            lp.setMargins(0, initTop, 0, 0)
+            // 注意：addContentView 挂到 android.R.id.content，该容器本身已在状态栏下方
+            // （本应用非 edge-to-edge，实测 content 顶边即状态栏高度），这里不能再加
+            // status_bar_height，否则小窗会二次下移、盖住标题。
+            lp.setMargins(0, 0, 0, 0)
             layoutParams = lp
         }.also { miniPlayer = it }
 
         // 叠加到 Compose 之上。addContentView 传入的 params 会覆盖 view 自身 params，
-        // 必须传回 mini 构造好的 lp（16:9 宽度 + 顶部状态栏 margin），否则小窗布局错乱。
+        // 必须传回 mini 构造好的 lp（宽度通栏、16:9、紧贴状态栏下方），否则小窗布局错乱。
         addContentView(mini, mini.layoutParams)
 
         instance = this

@@ -53,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -137,9 +136,9 @@ fun DetailScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(bottom = 24.dp),
                 ) {
-                    // 1. 顶部 16:9 播放区（与小窗/全屏播放器同尺寸对齐）
+                    // 1. 顶部 16:9 播放区（与小窗/全屏播放器同尺寸对齐；不展示海报封面）
                     item(key = "stage") {
-                        PlayerStage(pic = detail.vod.pic, name = detail.vod.name, onBack = onBack)
+                        PlayerStage(onBack = onBack)
                     }
 
                     // 2. 信息区：标题 / 角标元信息 / 演职员 / 可展开简介 / 操作按钮
@@ -508,20 +507,10 @@ fun DetailScreen(
     }
 }
 
-/** 顶部 16:9 播放区：海报底图 + 深色渐变 + 左上返回；小窗播放器会精确覆盖该区域。 */
+/** 顶部 16:9 播放区：纯黑视频舞台 + 左上返回；小窗播放器会精确覆盖该区域，不展示海报封面。 */
 @Composable
-private fun PlayerStage(pic: String, name: String, onBack: () -> Unit) {
+private fun PlayerStage(onBack: () -> Unit) {
     Box(modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
-        if (pic.isNotBlank()) {
-            PosterImage(pic, name, Modifier.fillMaxSize())
-        }
-        Box(
-            modifier = Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    listOf(Color.Black.copy(alpha = 0.28f), Color.Black.copy(alpha = 0.72f)),
-                ),
-            ),
-        )
         IconButton(
             onClick = onBack,
             modifier = Modifier
