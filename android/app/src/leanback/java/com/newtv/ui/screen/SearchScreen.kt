@@ -112,14 +112,15 @@ fun SearchScreen(
                 }
             }
         }
-        // 未搜索时：热搜榜 + 搜索历史 + 猜你想搜（对齐重构前 SearchPage:253-311）
+        // 未搜索时：热搜榜（带序号）+ 搜索历史（对齐重构前 SearchPage:253-311）
         if (searchQuery.isBlank()) {
             item {
-                Text("搜索发现", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
+                Text("热搜榜", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
                 androidx.compose.foundation.layout.Row {
                     hotWords.take(8).forEach { w ->
+                        val rank = hotWords.take(8).indexOf(w) + 1
                         androidx.tv.material3.Button(onClick = { vm.setSearchQuery(w); vm.search(w) },
-                            modifier = Modifier.padding(end = 8.dp)) { Text(w) }
+                            modifier = Modifier.padding(end = 8.dp)) { Text("$rank. $w") }
                     }
                 }
             }

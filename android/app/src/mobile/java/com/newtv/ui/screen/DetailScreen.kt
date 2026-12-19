@@ -71,6 +71,7 @@ fun DetailScreen(vm: MainViewModel, itemId: String, onBack: () -> Unit, modifier
     val reversed by vm.reversed.collectAsStateWithLifecycle()
     val favorite by vm.favorite.collectAsStateWithLifecycle()
     var descOpen by remember { mutableStateOf(false) }
+    var currentEpIndex by remember { mutableStateOf(0) }  // 当前播放集（选集高亮）
 
     when (val s = state) {
         is LoadState.Loading, is LoadState.NeedConfig -> Box(modifier.fillMaxSize(),
@@ -153,14 +154,18 @@ fun DetailScreen(vm: MainViewModel, itemId: String, onBack: () -> Unit, modifier
                             detail.lines.getOrNull(lineIndex)?.episodes?.firstOrNull()?.url?.let { vm.copyText(it) }
                         }, modifier = Modifier.weight(1f)) { Text("复制地址") }
                     }
-                    // 简介折叠
-                    TextButton(onClick = { descOpen = !descOpen }, modifier = Modifier.padding(top = 4.dp)) {
-                        Text(if (descOpen) "收起简介" else "简介 ›")
-                    }
-                    if (descOpen) {
-                        Text(detail.vod.desc.ifBlank { detail.vod.remarks.ifBlank { "暂无简介" } },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // 简介：默认显示 2 行 + 展开（主流 App 规范，避免大片空白）
+                    val desc = detail.vod.desc.ifBlank { detail.vod.remarks.ifBlank { "暂无简介" } }
+                    Text(desc, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (descOpen) Int.MAX_VALUE else 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp))
+                    if (desc.length > 40) {
+                        TextButton(onClick = { descOpen = !descOpen },
+                            modifier = Modifier.padding(top = 0.dp)) {
+                            Text(if (descOpen) "收起" else "展开 ›")
+                        }
                     }
                 }
 
@@ -200,9 +205,22 @@ fun DetailScreen(vm: MainViewModel, itemId: String, onBack: () -> Unit, modifier
                         ) {
                             itemsIndexed(group) { _, ep ->
                                 val originIndex = line?.episodes?.indexOf(ep) ?: 0
-                                Card(onClick = { vm.playEpisode(originIndex) }) {
-                                    Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.Center) {
+                                val isCurrent = originIndex == currentEpIndex
+                                Card(onClick = {
+                                    currentEpIndex = originIndex
+                                    vm.playEpisode(originIndex)
+                                }) {
+                                    Box(
+                                        Modifier.fillMaxWidth().height(44.dp)
+                                            .background(
+                                                if (isCurrent) MaterialTheme.colorScheme.primaryContainer
+                                                else MaterialTheme.colorScheme.surface,
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
                                         Text(ep.name, style = MaterialTheme.typography.labelMedium,
+                                            color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer
+                                            else MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.padding(4.dp))
                                     }

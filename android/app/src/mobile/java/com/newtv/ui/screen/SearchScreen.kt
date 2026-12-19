@@ -109,15 +109,29 @@ fun SearchScreen(
                 }
             }
         }
-        // 未搜索：热搜 + 历史
+        // 未搜索：热搜榜（带序号，主流 App 规范）+ 历史
         if (query.isBlank()) {
             item {
-                Text("搜索发现", style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    hotWords.take(8).forEach { w ->
-                        FilterChip(selected = false,
-                            onClick = { vm.setSearchQuery(w); vm.search(w) },
-                            label = { Text(w) })
+                Text("热搜榜", style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(bottom = 4.dp))
+                // 两列带序号榜单（腾讯/优酷热搜样式）
+                hotWords.take(8).chunked(2).forEach { row ->
+                    androidx.compose.foundation.layout.Row(modifier = Modifier.fillMaxWidth()) {
+                        row.forEachIndexed { col, w ->
+                            val rank = hotWords.take(8).indexOf(w) + 1
+                            TextButton(
+                                onClick = { vm.setSearchQuery(w); vm.search(w) },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Text(
+                                    "$rank. $w",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = if (rank <= 3) MaterialTheme.colorScheme.primary
+                                    else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                     }
                 }
             }
