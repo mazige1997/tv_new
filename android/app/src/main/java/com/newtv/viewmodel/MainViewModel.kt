@@ -153,6 +153,15 @@ class MainViewModel : ViewModel() {
     val epgList: StateFlow<List<com.newtv.data.EpgProgram>> = _epgList.asStateFlow()
     private val _epgChannel = MutableStateFlow("")
     val epgChannel: StateFlow<String> = _epgChannel.asStateFlow()
+    // 分组密码锁（对齐重构前 LivePage.tsx:67-72 / 162-186）
+    private val _unlocked = MutableStateFlow<Set<String>>(emptySet())
+    val unlocked: StateFlow<Set<String>> = _unlocked.asStateFlow()
+    private val _pendingGroup = MutableStateFlow<String?>(null)
+    val pendingGroup: StateFlow<String?> = _pendingGroup.asStateFlow()
+    private val _passwordDraft = MutableStateFlow("")
+    val passwordDraft: StateFlow<String> = _passwordDraft.asStateFlow()
+    private val _passwordError = MutableStateFlow("")
+    val passwordError: StateFlow<String> = _passwordError.asStateFlow()
 
     companion object {
         /** 默认直播源（对齐重构前 types.ts DEFAULT_LIVE_URL）。 */
@@ -174,14 +183,78 @@ class MainViewModel : ViewModel() {
     }
 
     /** 点频道播放：记忆上次频道 + 切到该频道首线路（对齐重构前 playChannel）。 */
+    /** 点频道：先校验分组密码（对齐重构前 playChannel → requireGroup）。 */
     fun playLive(name: String, group: String) {
-        val index = _liveChannels.value.indexOfFirst { it.name == name && it.group == group }
-        if (index < 0) return
-        if (_config.value.liveLastChannel != name) {
-            patchConfig { liveLastChannel = name }
-        }
-        repo.playLive(_liveChannels.value, index)
+        val ch = _liveChannels.value.firstOrNull { it.name == name && it.group == group } ?: return
+        requireGroup(group) { playLiveUnlocked(ch) }
     }
+
+    /** 已解锁分组的真正播放（播放列表只含无密码+已解锁+当前组，防止切台绕过密码）。 */
+    private fun playLiveUnlocked(ch: LiveChannel) {
+        val groupName = ch.group
+        val playable = _liveChannels.value.filter { c ->
+            c.groupPassword.isBlank() || _unlocked.value.contains(c.group) || c.group == groupName
+        }
+        val index = playable.indexOfFirst { it.name == ch.name && it.group == ch.group }
+        if (index < 0) return
+        if (_config.value.liveLastChannel != ch.name) patchConfig { liveLastChannel = ch.name }
+        repo.playLive(playable, index)
+    }
+
+    /** 进分组/播放前校验密码；有密码未解锁则弹输入框。 */
+    private fun passwordOf(group: String): String =
+        _liveChannels.value.firstOrNull { it.group == group }?.groupPassword ?: ""
+
+    fun isUnlocked(group: String): Boolean = _unlocked.value.contains(group)
+
+    fun requireGroup(group: String, then: () -> Unit) {
+        val pwd = passwordOf(group)
+        if (pwd.isNotBlank() && !isUnlocked(group)) {
+            _pendingGroup.value = group
+            _passwordDraft.value = ""
+            _passwordError.value = ""
+            return
+        }
+        then()
+    }
+
+    fun setPasswordDraft(v: String) { _passwordDraft.value = v; _passwordError.value = "" }
+
+    /** 提交密码：正确则解锁该组并进入，错误提示。 */
+    fun submitPassword() {
+        val group = _pendingGroup.value ?: return
+        if (_passwordDraft.value == passwordOf(group)) {
+            _unlocked.value = _unlocked.value + group
+            _pendingGroup.value = null
+            _passwordDraft.value = ""
+            _passwordError.value = ""
+            showToast("密码正确")
+        } else {
+            _passwordError.value = "密码错误"
+        }
+    }
+
+    fun cancelPassword() {
+        _pendingGroup.value = null
+        _passwordDraft.value = ""
+        _passwordError.value = ""
+    }
+
+    private var liveAutoStarted = false
+
+    /** 进直播页自动起播上次频道或第一个（对齐重构前 LivePage.tsx:224-240）。
+     *  同一页面实例只自动播一次；切走页面由 onLiveDisposed 重置，切回来重新自动播。 */
+    fun autoStartLive() {
+        if (liveAutoStarted) return
+        val channels = _liveChannels.value
+        if (channels.isEmpty()) return
+        liveAutoStarted = true
+        val last = channels.firstOrNull { it.name == _config.value.liveLastChannel }
+        val target = last ?: channels.first()
+        requireGroup(target.group) { playLiveUnlocked(target) }
+    }
+
+    fun onLiveDisposed() { liveAutoStarted = false }
 
     /** 加载当前聚焦频道的节目单（对齐重构前 fetchEpgAsync）。 */
     fun loadEpg(channelName: String) {

@@ -203,7 +203,16 @@ data class LiveChannel(
     val group: String,
     val urls: List<String>,
     val epg: String = "",
+    val groupPassword: String = "",
 )
+
+/** 分组名里的密码约定 `名_密码`（对齐重构前 types.ts:115-122 splitGroupPassword）。 */
+fun splitGroupPassword(rawGroup: String): Pair<String, String> {
+    val name = rawGroup.trim()
+    val idx = name.lastIndexOf('_')
+    return if (idx > 0 && idx < name.length - 1) name.substring(0, idx) to name.substring(idx + 1)
+    else name to ""
+}
 
 /** 解析 fetchLive 返回的 [{group, channels:[{name, urls:[...]}]}]（对齐前端 parseLiveGroups）。 */
 fun parseLiveGroups(raw: String?): List<LiveChannel> {
@@ -212,7 +221,7 @@ fun parseLiveGroups(raw: String?): List<LiveChannel> {
     val out = mutableListOf<LiveChannel>()
     for (i in 0 until groups.length()) {
         val g = groups.optJSONObject(i) ?: continue
-        val groupName = g.optString("group", "直播").ifBlank { "直播" }
+        val (groupName, groupPwd) = splitGroupPassword(g.optString("group", "直播").ifBlank { "直播" })
         val channels = g.optJSONArray("channels") ?: continue
         for (j in 0 until channels.length()) {
             val ch = channels.optJSONObject(j) ?: continue
@@ -222,7 +231,7 @@ fun parseLiveGroups(raw: String?): List<LiveChannel> {
                 urlArr?.optString(k)?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
             }
             if (name.isEmpty() || name.startsWith("更新时间") || urls.isEmpty()) continue
-            out.add(LiveChannel(name, groupName, urls, ch.optString("epg", "")))
+            out.add(LiveChannel(name, groupName, urls, ch.optString("epg", ""), groupPwd))
         }
     }
     return out

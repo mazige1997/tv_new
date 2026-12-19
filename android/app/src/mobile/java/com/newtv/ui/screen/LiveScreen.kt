@@ -12,12 +12,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,9 +45,14 @@ fun LiveScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
     val message by vm.liveMessage.collectAsStateWithLifecycle()
     val epgList by vm.epgList.collectAsStateWithLifecycle()
     val epgChannel by vm.epgChannel.collectAsStateWithLifecycle()
+    val unlocked by vm.unlocked.collectAsStateWithLifecycle()
+    val pendingGroup by vm.pendingGroup.collectAsStateWithLifecycle()
     var selectedGroup by remember { mutableStateOf("全部") }
 
     LaunchedEffect(Unit) { vm.loadLive() }
+    // 频道就绪后自动起播上次频道/第一个（对齐重构前）；离开页面重置自动播标记
+    LaunchedEffect(channels.size) { vm.autoStartLive() }
+    DisposableEffect(Unit) { onDispose { vm.onLiveDisposed() } }
 
     Column(modifier = modifier.fillMaxSize().padding(16.dp)) {
         Text("直播", style = MaterialTheme.typography.headlineMedium)
@@ -56,10 +65,12 @@ fun LiveScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             groups.forEach { g ->
+                val locked = channels.firstOrNull { it.group == g }?.groupPassword?.isNotBlank() == true
+                val lockIcon = if (locked) (if (unlocked.contains(g)) " 🔓" else " 🔒") else ""
                 FilterChip(
                     selected = g == selectedGroup,
-                    onClick = { selectedGroup = g },
-                    label = { Text(g) },
+                    onClick = { vm.requireGroup(g) { selectedGroup = g } },
+                    label = { Text(g + lockIcon) },
                 )
             }
         }
@@ -95,5 +106,32 @@ fun LiveScreen(vm: MainViewModel, modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+
+    // 分组密码输入弹窗（对齐重构前 LivePage.tsx password dialog）
+    pendingGroup?.let { group ->
+        val draft by vm.passwordDraft.collectAsStateWithLifecycle()
+        val error by vm.passwordError.collectAsStateWithLifecycle()
+        AlertDialog(
+            onDismissRequest = { vm.cancelPassword() },
+            title = { Text("分组「$group」需要密码") },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = draft,
+                        onValueChange = { vm.setPasswordDraft(it) },
+                        label = { Text("密码") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (error.isNotBlank()) {
+                        Text(error, color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { vm.submitPassword() }) { Text("确定") } },
+            dismissButton = { TextButton(onClick = { vm.cancelPassword() }) { Text("取消") } },
+        )
     }
 }

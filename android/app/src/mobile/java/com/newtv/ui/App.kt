@@ -10,7 +10,6 @@ package com.newtv.ui
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -24,7 +23,9 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -56,10 +57,18 @@ fun App(
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
+    val config by vm.config.collectAsStateWithLifecycle()
+    // 壁纸：6 套背景色，索引来自设置（对齐重构前 app.css wallpaper-0..5）
+    val wallpaperColors = listOf(
+        Color(0xFF0D1117), Color(0xFF141D2B), Color(0xFF1B1526),
+        Color(0xFF0F201C), Color(0xFF241A12), Color(0xFF1A1A2E),
+    )
+    val wpIndex = config.wallpaper.let { if (it < 0) 0 else it % wallpaperColors.size }
+    val wallpaperColor = wallpaperColors[wpIndex]
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = wallpaperColor,
         bottomBar = {
             NavigationBar {
                 tabs.forEach { tab ->

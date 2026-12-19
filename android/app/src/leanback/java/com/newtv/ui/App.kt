@@ -5,11 +5,14 @@
  */
 package com.newtv.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,6 +40,14 @@ fun App(
 ) {
     val navController = rememberNavController()
     var currentTab by remember { mutableStateOf(Screens.Home) }
+    val config by vm.config.collectAsStateWithLifecycle()
+    // 壁纸：6 套背景色，索引来自设置（对齐重构前 app.css wallpaper-0..5）
+    val wallpaperColors = listOf(
+        Color(0xFF0D1117), Color(0xFF141D2B), Color(0xFF1B1526),
+        Color(0xFF0F201C), Color(0xFF241A12), Color(0xFF1A1A2E),
+    )
+    val wpIndex = config.wallpaper.let { if (it < 0) 0 else it % wallpaperColors.size }
+    val wallpaperColor = wallpaperColors[wpIndex]
 
     // 监听目的页变化，同步顶部 Tab 选中态（对齐 JetStreamCompose DashboardScreen.kt:107-117）。
     DisposableEffect(navController) {
@@ -55,7 +66,7 @@ fun App(
         }
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize().background(wallpaperColor)) {
         TopBar(selected = currentTab, tabs = Screens.tabScreens, onSelect = { goTab(it) })
         NavHost(
             navController = navController,

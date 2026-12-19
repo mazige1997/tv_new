@@ -9,12 +9,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -40,6 +44,7 @@ fun ShareScreen(
     val prefix by vm.pushPrefix.collectAsStateWithLifecycle()
     val running by vm.transferRunning.collectAsStateWithLifecycle()
     val files by vm.transferFiles.collectAsStateWithLifecycle()
+    var section by remember { mutableStateOf("push") }  // push / transfer（对齐重构前 SharePage 分段 Tab）
 
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("我的", style = MaterialTheme.typography.headlineMedium)
@@ -58,33 +63,46 @@ fun ShareScreen(
             MediaRowItem(item, onOpenMedia)
         }
 
-        // 分享传输
+        // 远程推送 / 传输（对齐重构前 SharePage 分段 Tab）
         SectionTitle("远程推送 / 传输", null)
+        Row(modifier = Modifier.padding(top = 4.dp)) {
+            FilterChip(selected = section == "push", onClick = { section = "push" },
+                label = { Text("推送") }, modifier = Modifier.padding(end = 8.dp))
+            FilterChip(selected = section == "transfer", onClick = { section = "transfer" },
+                label = { Text("传输") })
+        }
         Card(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Column(Modifier.padding(16.dp)) {
-                Text("推送前缀：${prefix.ifBlank { "未获取" }}", style = MaterialTheme.typography.bodyMedium)
-                Row(modifier = Modifier.padding(top = 8.dp)) {
-                    Button(onClick = { vm.showPushQr() }) { Text("推送二维码") }
-                    Button(onClick = { vm.copyPrefix() }, modifier = Modifier.padding(start = 8.dp)) { Text("复制前缀") }
-                }
-                Text("传输地址：${address.ifBlank { "未启动" }}", style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 12.dp))
-                Text("服务状态：${if (running) "运行中" else "未运行"}",
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-                Row(modifier = Modifier.padding(top = 8.dp)) {
-                    Button(onClick = { vm.showTransferQr() }) { Text("传输二维码") }
-                    Button(onClick = { vm.copyAddress() }, modifier = Modifier.padding(start = 8.dp)) { Text("复制地址") }
-                }
-                Text("已上传文件（${files.size}）", style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 12.dp))
-                if (files.isEmpty()) {
-                    Text("暂无文件。浏览器打开上面的地址即可上传。", style = MaterialTheme.typography.bodyMedium)
-                }
-                files.forEach { f ->
-                    Row(modifier = Modifier.padding(top = 6.dp)) {
-                        Text("${f.name}（${f.size / 1024} KB）", style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.weight(1f))
-                        TextButton(onClick = { vm.deleteTransferFile(f.name) }) { Text("删除") }
+                if (section == "push") {
+                    Text("推送地址前缀：${prefix.ifBlank { "未获取到地址" }}", style = MaterialTheme.typography.bodyMedium)
+                    Text("在手机浏览器打开下方地址并拼接视频链接，即可推送到本机播放",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(modifier = Modifier.padding(top = 8.dp)) {
+                        Button(onClick = { vm.showPushQr() }) { Text("扫码推送") }
+                        Button(onClick = { vm.copyPrefix() }, modifier = Modifier.padding(start = 8.dp)) { Text("复制前缀") }
+                    }
+                    if (!running) Text("本地服务未启动，推送功能不可用",
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+                } else {
+                    Text("传输访问地址：${address.ifBlank { "未启动" }}", style = MaterialTheme.typography.bodyMedium)
+                    Text("用手机或电脑浏览器访问下方地址上传文件到本机",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(modifier = Modifier.padding(top = 8.dp)) {
+                        Button(onClick = { vm.showTransferQr() }) { Text("扫码传输") }
+                        Button(onClick = { vm.copyAddress() }, modifier = Modifier.padding(start = 8.dp)) { Text("复制地址") }
+                        TextButton(onClick = { vm.loadShareInfo() }) { Text("刷新") }
+                    }
+                    Text("已上传文件（${files.size}）", style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(top = 12.dp))
+                    if (files.isEmpty()) {
+                        Text("暂无文件。浏览器打开上面的地址即可上传。", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    files.forEach { f ->
+                        Row(modifier = Modifier.padding(top = 6.dp)) {
+                            Text("${f.name}（${f.size / 1024} KB）", style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f))
+                            TextButton(onClick = { vm.deleteTransferFile(f.name) }) { Text("删除") }
+                        }
                     }
                 }
             }
