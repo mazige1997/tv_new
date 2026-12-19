@@ -1,6 +1,7 @@
 package com.newtv.ui.screen
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -30,7 +31,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.newtv.data.LoadState
 import com.newtv.data.MediaItem
@@ -65,8 +73,33 @@ fun DetailScreen(vm: MainViewModel, itemId: String, onBack: () -> Unit, modifier
             is LoadState.Success -> {
                 val detail = s.data
                 Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(detail.vod.name, style = MaterialTheme.typography.titleLarge)
+                    Column {
+                        // 顶部海报大图（主流详情页视觉，对齐官方 PosterImage）
+                        Box(
+                            modifier = Modifier.fillMaxWidth().height(180.dp)
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                            contentAlignment = Alignment.BottomStart,
+                        ) {
+                            if (detail.vod.pic.isNotBlank()) {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(LocalContext.current)
+                                        .data(detail.vod.pic).crossfade(true).build(),
+                                    contentDescription = detail.vod.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                            Box(modifier = Modifier.fillMaxSize().background(
+                                Brush.verticalGradient(
+                                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.7f)),
+                                    startY = 80f,
+                                ),
+                            )) {}
+                            Text(detail.vod.name, style = MaterialTheme.typography.titleLarge,
+                                color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(16.dp))
+                        }
+                        Column(Modifier.padding(16.dp)) {
                         val meta = buildList {
                             if (detail.vod.year.isNotBlank()) add(detail.vod.year)
                             if (detail.vod.area.isNotBlank()) add(detail.vod.area)
@@ -95,6 +128,7 @@ fun DetailScreen(vm: MainViewModel, itemId: String, onBack: () -> Unit, modifier
                             }
                             Button(onClick = { detail.lines.getOrNull(lineIndex)?.episodes?.firstOrNull()?.url?.let { vm.copyText(it) } },
                                 modifier = Modifier.padding(start = 8.dp)) { Text("复制地址") }
+                        }
                         }
                     }
                 }

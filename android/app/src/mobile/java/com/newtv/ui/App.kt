@@ -58,10 +58,10 @@ fun App(
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
     val config by vm.config.collectAsStateWithLifecycle()
-    // 壁纸：6 套背景色，索引来自设置（对齐重构前 app.css wallpaper-0..5）
+    // 壁纸：6 套浅色背景（默认浅色主题，对齐主流视频 App）。索引来自设置，对齐重构前 wallpaper-0..5。
     val wallpaperColors = listOf(
-        Color(0xFF0D1117), Color(0xFF141D2B), Color(0xFF1B1526),
-        Color(0xFF0F201C), Color(0xFF241A12), Color(0xFF1A1A2E),
+        Color(0xFFF8FAFC), Color(0xFFEEF2FF), Color(0xFFF5F3FF),
+        Color(0xFFF0FDF4), Color(0xFFFFF7ED), Color(0xFFFDF2F8),
     )
     val wpIndex = config.wallpaper.let { if (it < 0) 0 else it % wallpaperColors.size }
     val wallpaperColor = wallpaperColors[wpIndex]

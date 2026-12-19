@@ -1,6 +1,7 @@
 package com.newtv.ui.screen
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,24 +17,35 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.newtv.data.HomeResult
 import com.newtv.data.LoadState
 import com.newtv.data.Vod
 import com.newtv.viewmodel.MainViewModel
 
-/** 手机首页：顶部搜索入口 + 真实站点数据。未配置时显示空态引导去设置。 */
+/**
+ * 手机首页：对标主流视频 App 布局——置顶搜索栏 + 分类 Tab + 海报 Banner + 海报卡片横滑/网格。
+ * 只显示「首页站源」的数据（站源由设置页选定，homeSite），不展示全部站点切换。
+ * 未配置显示空态引导去设置。组件写法对齐官方 JetStreamCompose（aspectRatio 海报卡片 + PosterImage）。
+ */
 @Composable
 fun HomeScreen(
     vm: MainViewModel,
@@ -43,7 +55,6 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val homeState by vm.home.collectAsStateWithLifecycle()
-    val sites by vm.sites.collectAsStateWithLifecycle()
     val config by vm.config.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
     val activeCategory by vm.activeCategory.collectAsStateWithLifecycle()
@@ -52,27 +63,18 @@ fun HomeScreen(
     val selectedFilters by vm.selectedFilters.collectAsStateWithLifecycle()
     var filterOpen by remember { mutableStateOf(false) }
     var recOffset by remember { mutableStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadHistory() }
+    LaunchedEffect(Unit) { vm.loadHistory() }
 
     when (val state = homeState) {
         is LoadState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
-        is LoadState.NeedConfig -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        is LoadState.NeedConfig, is LoadState.Error -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                Text("尚未配置订阅", style = MaterialTheme.typography.titleLarge)
-                Text("请到「设置」输入你的配置地址，加载站点后即可观看。",
+                Text(if (state is LoadState.Error) state.message else "尚未配置订阅",
+                    style = MaterialTheme.typography.titleLarge)
+                Text("请到「设置」输入配置地址并选择首页站源，加载后即可观看。",
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
-                androidx.compose.material3.Button(onClick = onGoSettings, modifier = Modifier.padding(top = 16.dp)) {
-                    Text("去设置")
-                }
-            }
-        }
-        is LoadState.Error -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                Text(state.message, style = MaterialTheme.typography.bodyLarge)
-                Text("可到「设置」更换配置地址重试", style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 8.dp))
                 androidx.compose.material3.Button(onClick = onGoSettings, modifier = Modifier.padding(top = 16.dp)) {
                     Text("去设置")
                 }
@@ -80,9 +82,8 @@ fun HomeScreen(
         }
         is LoadState.Success -> HomeContent(
             home = state.data,
-            sites = sites,
+            siteName = config.homeSite,
             continueWatching = if (config.homeRec == "history") history else emptyList(),
-            onSelectSite = { vm.selectSite(it) },
             onMediaClick = onMediaClick,
             onOpenSearch = onOpenSearch,
             onOpenHistory = { onMediaClick(Vod(it.id, it.title, it.poster, it.remarks)) },
@@ -105,9 +106,8 @@ fun HomeScreen(
 @Composable
 private fun HomeContent(
     home: HomeResult,
-    sites: List<com.newtv.data.Site>,
+    siteName: String,
     continueWatching: List<com.newtv.data.MediaItem>,
-    onSelectSite: (com.newtv.data.Site) -> Unit,
     onMediaClick: (Vod) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenHistory: (com.newtv.data.MediaItem) -> Unit,
@@ -125,127 +125,186 @@ private fun HomeContent(
     modifier: Modifier = Modifier,
 ) {
     val isRecommend = activeCategory.isEmpty()
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-        item {
-            Text("NewTV · ${sites.size} 个站点", style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(16.dp))
-        }
-        if (sites.size > 1) {
-            item {
-                androidx.compose.foundation.layout.Row {
-                    sites.take(6).forEach { site ->
-                        androidx.compose.material3.FilterChip(
-                            selected = false,
-                            onClick = { onSelectSite(site) },
-                            label = { Text(site.name) },
-                            modifier = Modifier.padding(end = 6.dp),
-                        )
-                    }
-                }
-            }
-        }
-        if (continueWatching.isNotEmpty()) {
-            item {
-                Text("继续观看", style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp).padding(top = 8.dp))
-                androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
-                    items(continueWatching.take(10), key = { it.id }) { h ->
-                        androidx.compose.material3.FilterChip(
-                            selected = false,
-                            onClick = { onOpenHistory(h) },
-                            label = { Text(h.title) },
-                            modifier = Modifier.padding(end = 6.dp),
-                        )
-                    }
-                }
-            }
-        }
+    val rotated = if (home.videos.isEmpty()) emptyList() else
+        (0 until home.videos.size).map { i -> home.videos[(i + recOffset) % home.videos.size] }
+
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        // 1. 置顶搜索栏（主流 App 第一优先级）
         item {
             Card(
                 onClick = onOpenSearch,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(48.dp),
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                    Text("🔍 搜索片名", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text("🔍 搜索片名、演员、导演",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp))
+                }
+            }
+        }
+
+        // 2. 分类 Tab（横向滚动，来自首页站源的 class）
+        if (home.categories.isNotEmpty()) {
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(bottom = 8.dp),
+                ) {
+                    item {
+                        FilterChip(selected = isRecommend, onClick = { onSelectCategory("") },
+                            label = { Text("推荐") })
+                    }
+                    items(home.categories, key = { it.id }) { cat ->
+                        FilterChip(selected = cat.id == activeCategory,
+                            onClick = { onSelectCategory(cat.id) }, label = { Text(cat.name) })
+                    }
+                }
+            }
+        }
+
+        // 3. 推荐页：Banner 轮播（海报大图，对齐官方 Carousel 视觉）+ 继续观看
+        if (isRecommend) {
+            if (rotated.isNotEmpty()) {
+                item {
+                    rotated.firstOrNull()?.let { hero -> HeroBanner(hero, onClick = { onMediaClick(hero) }) }
+                }
+            }
+            if (continueWatching.isNotEmpty()) {
+                item {
+                    SectionTitle("继续观看")
+                    PosterRail(continueWatching.map {
+                        Vod(it.id, it.title, it.poster, it.remarks)
+                    }, onMediaClick)
+                }
+            }
+            if (rotated.isNotEmpty()) {
+                item {
+                    SectionTitle("为你推荐", action = "换一换 ↻" to onRotate)
+                    PosterRail(rotated, onMediaClick)
+                }
+            }
+        } else {
+            // 4. 分类页：筛选 + 海报网格 + 加载更多
+            if (filterOpen) {
+                item { MobileFilterPanel(categoryFilters, selectedFilters, onChooseFilter,
+                    Modifier.padding(horizontal = 16.dp)) }
+            }
+            item {
+                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("${home.categories.find { it.id == activeCategory }?.name ?: "分类"} · ${categoryVideos.size} 部",
+                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onToggleFilter) { Text(if (filterOpen) "收起筛选" else "筛选") }
+                }
+            }
+            if (categoryVideos.isNotEmpty()) {
+                item { PosterGrid(categoryVideos, onMediaClick) }
+                item {
+                    TextButton(onClick = onLoadMore, modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Text("加载更多")
+                    }
+                }
+            } else {
+                item {
+                    Text("该分类暂无内容", style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(16.dp))
                 }
             }
         }
-        if (home.videos.isNotEmpty()) {
-            item {
-                val rotated = if (home.videos.isEmpty()) emptyList() else
-                    (0 until home.videos.size).map { i -> home.videos[(i + recOffset) % home.videos.size] }
-                rotated.firstOrNull()?.let { hero ->
-                    Card(
-                        onClick = { onMediaClick(hero) },
-                        modifier = Modifier.fillMaxWidth().padding(16.dp).height(160.dp),
-                    ) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
-                            Text(hero.name, style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(16.dp),
-                                maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
+    }
+}
+
+@Composable
+private fun SectionTitle(title: String, action: Pair<String, () -> Unit>? = null) {
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        action?.let { TextButton(onClick = it.second) { Text(it.first) } }
+    }
+}
+
+/** 首页 Banner：海报大图 + 底部渐变遮罩 + 标题（主流 App 首屏视觉）。 */
+@Composable
+private fun HeroBanner(vod: Vod, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().height(200.dp).padding(horizontal = 16.dp)) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Poster(vod.pic, vod.name, Modifier.fillMaxSize())
+            // 底部渐变遮罩（提升标题可读性）
+            Box(modifier = Modifier.fillMaxSize().background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    colors = listOf(
+                        androidx.compose.ui.graphics.Color.Transparent,
+                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.75f),
+                    ),
+                    startY = 100f,
+                ),
+            )) {}
+            Text(vod.name, style = MaterialTheme.typography.titleLarge, color = androidx.compose.ui.graphics.Color.White,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp))
+        }
+    }
+}
+
+/** 海报卡片横滑（对齐官方 MovieCard：aspectRatio 2/3 + 海报填充）。 */
+@Composable
+private fun PosterRail(items: List<Vod>, onClick: (Vod) -> Unit) {
+    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(items, key = { it.id }) { vod ->
+            Card(onClick = { onClick(vod) }, modifier = Modifier.width(112.dp)) {
+                PosterCard(vod)
             }
         }
-        item {
-            androidx.compose.foundation.layout.Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("最新更新", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                androidx.compose.material3.TextButton(onClick = onRotate) { Text("换一换 ↻") }
-            }
-            val rotated = if (home.videos.isEmpty()) emptyList() else
-                (0 until home.videos.size).map { i -> home.videos[(i + recOffset) % home.videos.size] }
-            MediaRail(rotated, onMediaClick)
+    }
+}
+
+/** 海报网格（分类页，手机 3 列）。 */
+@Composable
+private fun PosterGrid(items: List<Vod>, onClick: (Vod) -> Unit) {
+    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier.fillMaxWidth().height((((items.size + 2) / 3) * 190 + 16).dp.coerceAtLeast(190.dp)),
+    ) {
+        items(items, key = { it.id }) { vod ->
+            Card(onClick = { onClick(vod) }) { PosterCard(vod) }
         }
-        if (home.categories.isNotEmpty()) {
-            item {
-                androidx.compose.foundation.layout.Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                        .horizontalScroll(androidx.compose.foundation.rememberScrollState()),
-                ) {
-                    androidx.compose.material3.FilterChip(
-                        selected = activeCategory.isEmpty(),
-                        onClick = { onSelectCategory("") },
-                        label = { Text("推荐") },
-                        modifier = Modifier.padding(end = 6.dp),
-                    )
-                    home.categories.forEach { cat ->
-                        androidx.compose.material3.FilterChip(
-                            selected = cat.id == activeCategory,
-                            onClick = { onSelectCategory(cat.id) },
-                            label = { Text(cat.name) },
-                            modifier = Modifier.padding(end = 6.dp),
-                        )
-                    }
-                    androidx.compose.material3.FilterChip(
-                        selected = filterOpen,
-                        onClick = onToggleFilter,
-                        label = { Text("筛选") },
-                        modifier = Modifier.padding(end = 6.dp),
-                    )
-                }
-            }
-            if (filterOpen && !isRecommend) {
-                item {
-                    MobileFilterPanel(categoryFilters, selectedFilters, onChooseFilter, Modifier.padding(horizontal = 16.dp))
-                }
-            }
-            if (activeCategory.isNotEmpty()) {
-                item {
-                    Text("${home.categories.find { it.id == activeCategory }?.name ?: "分类"} · ${categoryVideos.size} 部",
-                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
-                    MediaRail(categoryVideos, onMediaClick)
-                    androidx.compose.material3.TextButton(
-                        onClick = onLoadMore,
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    ) { Text("加载更多") }
-                }
-            }
+    }
+}
+
+/** 单个海报卡片：海报 + 标题（对齐官方 MovieCard 的 aspectRatio 1/1.5）。 */
+@Composable
+private fun PosterCard(vod: Vod) {
+    Column {
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) {
+            Poster(vod.pic, vod.name, Modifier.fillMaxSize())
         }
+        Text(vod.name, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(6.dp))
+    }
+}
+
+/** 海报加载：coil AsyncImage（订阅图片经本地代理），占位显示片名。 */
+@Composable
+private fun Poster(url: String, name: String, modifier: Modifier = Modifier) {
+    if (url.isBlank()) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Text(name, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp))
+        }
+    } else {
+        AsyncImage(
+            model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(true).build(),
+            contentDescription = name,
+            contentScale = ContentScale.Crop,
+            modifier = modifier,
+        )
     }
 }
 
@@ -269,33 +328,9 @@ private fun MobileFilterPanel(
             androidx.compose.foundation.layout.Row {
                 values.keys().asSequence().forEach { label ->
                     val value = values.optString(label)
-                    androidx.compose.material3.FilterChip(
-                        selected = selected[group] == value,
-                        onClick = { onChoose(group, value) },
-                        label = { Text(label) },
-                        modifier = Modifier.padding(end = 6.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MediaRail(items: List<Vod>, onClick: (Vod) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
-        itemsIndexed(items, key = { _, item -> item.id }) { _, media ->
-            Card(
-                onClick = { onClick(media) },
-                modifier = Modifier.padding(end = 12.dp).width(120.dp),
-            ) {
-                Column {
-                    Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f), contentAlignment = Alignment.Center) {
-                        Text(media.name, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(8.dp))
-                    }
-                    Text(media.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(6.dp))
+                    FilterChip(selected = selected[group] == value,
+                        onClick = { onChoose(group, value) }, label = { Text(label) },
+                        modifier = Modifier.padding(end = 6.dp))
                 }
             }
         }

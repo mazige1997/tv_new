@@ -3,12 +3,15 @@ package com.newtv.ui.screen
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -43,6 +46,7 @@ import com.newtv.viewmodel.MainViewModel
  * 手机搜索页：搜索框 + 搜索源选择器 + 热搜/历史 + 结果（缩略图/文字可切）+ 远程搜索。
  * 对齐重构前 SearchPage 的功能，组件用 material3。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SearchScreen(
     vm: MainViewModel,
@@ -95,7 +99,7 @@ fun SearchScreen(
                         onClick = { vm.selectSearchSource("__all__"); sourceOpen = false },
                         label = { Text("全部站点") }, modifier = Modifier.padding(end = 6.dp))
                 }
-                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     sites.filter { it.searchable }.forEach { s ->
                         FilterChip(selected = searchSource == s.key,
                             onClick = { vm.selectSearchSource(s.key); sourceOpen = false },
@@ -108,11 +112,11 @@ fun SearchScreen(
         if (query.isBlank()) {
             item {
                 Text("搜索发现", style = MaterialTheme.typography.titleSmall)
-                androidx.compose.foundation.layout.Row {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     vm.hotWords.take(8).forEach { w ->
                         FilterChip(selected = false,
                             onClick = { vm.setSearchQuery(w); vm.search(w) },
-                            label = { Text(w) }, modifier = Modifier.padding(end = 6.dp))
+                            label = { Text(w) })
                     }
                 }
             }
@@ -120,11 +124,11 @@ fun SearchScreen(
         if (words.isNotEmpty()) {
             item {
                 Text("搜索历史", style = MaterialTheme.typography.titleSmall)
-                androidx.compose.foundation.layout.Row {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     words.take(8).forEach { w ->
                         FilterChip(selected = false,
                             onClick = { vm.setSearchQuery(w); vm.search(w) },
-                            label = { Text(w) }, modifier = Modifier.padding(end = 6.dp))
+                            label = { Text(w) })
                     }
                 }
             }
@@ -168,10 +172,24 @@ fun SearchScreen(
                         }
                     }
                 } else {
+                    // 文字列表模式也带小海报（主流 App 搜索结果惯例）
                     items(state.data, key = { it.id }) { media ->
                         Card(onClick = { onMediaClick(media) }, modifier = Modifier.fillMaxWidth()) {
-                            Text(media.name, style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.padding(16.dp))
+                            androidx.compose.foundation.layout.Row(
+                                modifier = Modifier.padding(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(LocalContext.current)
+                                        .data(media.pic.ifBlank { null }).crossfade(true).build(),
+                                    contentDescription = media.name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.width(56.dp).height(76.dp),
+                                )
+                                Text(media.name, style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(start = 12.dp).weight(1f),
+                                    maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }
