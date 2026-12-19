@@ -16,6 +16,9 @@ class MainActivity : ComponentActivity() {
     companion object {
         private var instance: MainActivity? = null
 
+        /** 当前主 Activity（供原生弹窗/二维码等需要 Activity Context 的场景使用）。 */
+        fun current(): MainActivity? = instance
+
         /** 显示小窗并起播，带完整剧集列表供进全屏选集用。 */
         fun showMini(
             url: String,

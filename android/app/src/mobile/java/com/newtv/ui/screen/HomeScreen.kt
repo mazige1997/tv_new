@@ -196,7 +196,7 @@ private fun HomeContent(
             item {
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("${home.categories.find { it.id == activeCategory }?.name ?: "分类"} · ${categoryVideos.size} 部",
+                    Text(home.categories.find { it.id == activeCategory }?.name ?: "分类",
                         style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     TextButton(onClick = onToggleFilter) { Text(if (filterOpen) "收起筛选" else "筛选") }
                 }

@@ -152,7 +152,7 @@ fun DetailScreen(vm: MainViewModel, itemId: String, onBack: () -> Unit, modifier
                         FilledTonalButton(onClick = { vm.openSources() }, modifier = Modifier.weight(1f)) { Text("换源") }
                         FilledTonalButton(onClick = {
                             detail.lines.getOrNull(lineIndex)?.episodes?.firstOrNull()?.url?.let { vm.copyText(it) }
-                        }, modifier = Modifier.weight(1f)) { Text("复制地址") }
+                        }, modifier = Modifier.weight(1f)) { Text("复制", maxLines = 1) }
                     }
                     // 简介：默认显示 2 行 + 展开（主流 App 规范，避免大片空白）
                     val desc = detail.vod.desc.ifBlank { detail.vod.remarks.ifBlank { "暂无简介" } }

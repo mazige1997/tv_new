@@ -930,6 +930,9 @@ class TvCoreModule(private val mContext: Context) {
 
     /** 从 Context 解析宿主页 Activity。 */
     private fun contextAsActivity(ctx: Context): android.app.Activity? {
+        // mContext 通常是 Application（无 Activity 栈），遍历 ContextWrapper 找不到 Activity。
+        // 优先用 MainActivity 保存的当前实例，保证二维码等原生弹窗能显示。
+        com.newtv.app.MainActivity.current()?.let { return it }
         var c: android.content.Context = ctx
         while (c is android.content.ContextWrapper) {
             if (c is android.app.Activity) return c
