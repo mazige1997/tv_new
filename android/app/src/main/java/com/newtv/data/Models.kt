@@ -64,6 +64,16 @@ data class VodDetail(
     val firstFlag: String get() = lines.firstOrNull()?.flag ?: ""
 }
 
+/** 传输文件（分享页已上传文件列表）。 */
+data class TransferFile(val name: String, val size: Long) {
+    companion object {
+        fun fromJson(json: JSONObject): TransferFile = TransferFile(
+            name = json.optString("name", ""),
+            size = json.optLong("size", 0L),
+        )
+    }
+}
+
 /** 播放地址复制/历史/收藏用的可序列化条目（对齐前端 MediaItem 的核心字段）。 */
 data class MediaItem(
     val id: String,
@@ -100,6 +110,11 @@ data class MediaItem(
         )
     }
 }
+
+/** 把历史/收藏条目转成 UI 卡片 Media。 */
+fun MediaItem.toMedia(): com.newtv.ui.data.Media = com.newtv.ui.data.Media(
+    id = id, posterUri = poster, name = title, remarks = remarks,
+)
 
 /** 标题归一化比较（对齐前端 isSameTitle: 去空白 + 忽略大小写 + 双向包含）。 */
 fun isSameTitle(a: String, b: String): Boolean {

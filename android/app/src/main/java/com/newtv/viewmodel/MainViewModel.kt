@@ -8,6 +8,7 @@ package com.newtv.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.newtv.data.AppConfig
 import com.newtv.data.HomeResult
 import com.newtv.data.LoadState
 import com.newtv.data.MediaItem
@@ -23,7 +24,9 @@ import kotlinx.coroutines.launch
 class MainViewModel : ViewModel() {
     private val repo = TvRepository.instance
 
-    // ---- 配置地址 ----
+    // ---- 配置（完整 app_config）----
+    private val _config = MutableStateFlow(AppConfig())
+    val config: StateFlow<AppConfig> = _config.asStateFlow()
     private val _apiUrl = MutableStateFlow("")
     val apiUrl: StateFlow<String> = _apiUrl.asStateFlow()
     private val _configMessage = MutableStateFlow<String?>(null)
@@ -80,16 +83,41 @@ class MainViewModel : ViewModel() {
     val pushPrefix: StateFlow<String> = _pushPrefix.asStateFlow()
     private val _transferRunning = MutableStateFlow(false)
     val transferRunning: StateFlow<Boolean> = _transferRunning.asStateFlow()
+    private val _transferFiles = MutableStateFlow<List<com.newtv.data.TransferFile>>(emptyList())
+    val transferFiles: StateFlow<List<com.newtv.data.TransferFile>> = _transferFiles.asStateFlow()
 
     private var sourceSeq = 0  // 换源代际，作废过期结果
 
     init {
         viewModelScope.launch {
-            val url = repo.getApiUrl()
-            _apiUrl.value = url
-            if (url.isNotBlank()) loadSites(url) else _home.value = LoadState.NeedConfig
+            val cfg = repo.getConfig()
+            _config.value = cfg
+            _apiUrl.value = cfg.apiUrl
+            if (cfg.apiUrl.isNotBlank()) loadSites(cfg.apiUrl) else _home.value = LoadState.NeedConfig
             refreshSearchWords()
         }
+    }
+
+    /** 修改单个配置项并持久化（对齐前端 persist/patch）。 */
+    fun patchConfig(transform: AppConfig.() -> Unit) {
+        viewModelScope.launch {
+            val next = _config.value.copy().apply(transform)
+            val ok = repo.saveConfig(next)
+            _config.value = next
+            if (next.apiUrl != _apiUrl.value) _apiUrl.value = next.apiUrl
+            _configMessage.value = if (ok) "已保存" else "保存失败"
+        }
+    }
+
+    /** 保存配置地址历史（对齐前端 saveApi）。 */
+    fun saveApiWithHistory(url: String) {
+        val trimmed = url.trim()
+        val history = _config.value.apiHistory
+        val next = if (trimmed.isNotBlank() && !history.contains(trimmed)) {
+            listOf(trimmed) + history.take(11)
+        } else history
+        patchConfig { apiUrl = trimmed; apiHistory = next }
+        saveApiUrl(trimmed)
     }
 
     // ============ 配置 ============
@@ -229,6 +257,18 @@ class MainViewModel : ViewModel() {
     fun showToast(msg: String) = repo.showToast(msg)
     fun copyText(text: String) = repo.copyText(text)
 
+    // ============ 设置动作 ============
+    fun clearCache() {
+        repo.clearCache()
+        showToast("缓存已清空")
+    }
+    fun clearHistory() { viewModelScope.launch { repo.clearHistory(); _history.value = emptyList(); showToast("历史已清空") } }
+    fun exportData() { copyText(repo.exportData()); showToast("备份已复制") }
+    fun openReleasePage() = repo.openExternalUrl("https://github.com/mazige1997/tv_new/releases")
+    fun openSniffer() = repo.openSniffer("")
+    fun setDoh(url: String) = repo.setDoh(url)
+    fun setLogDisk(enabled: Boolean) = repo.setLogDisk(enabled)
+
     // ============ 收藏 ============
     fun toggleFavorite() {
         val d = (_detail.value as? LoadState.Success)?.data ?: return
@@ -289,7 +329,6 @@ class MainViewModel : ViewModel() {
 
     // ============ 历史 ============
     fun loadHistory() { viewModelScope.launch { _history.value = repo.getHistory() } }
-    fun clearHistory() { viewModelScope.launch { repo.clearHistory(); _history.value = emptyList() } }
 
     // ============ 分享/传输 ============
     fun loadShareInfo() {
@@ -297,6 +336,16 @@ class MainViewModel : ViewModel() {
             _transferAddress.value = repo.getTransferAddress()
             _pushPrefix.value = repo.getPushPrefix()
             _transferRunning.value = repo.isTransferRunning()
+            _transferFiles.value = repo.getTransferFiles()
+        }
+    }
+
+    fun deleteTransferFile(name: String) {
+        viewModelScope.launch {
+            if (repo.deleteTransferFile(name)) {
+                _transferFiles.value = repo.getTransferFiles()
+                showToast("已删除")
+            } else showToast("删除失败")
         }
     }
     fun showTransferQr() = repo.showTransferQr()

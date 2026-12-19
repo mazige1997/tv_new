@@ -48,6 +48,7 @@ fun ShareScreen(
     val address by vm.transferAddress.collectAsStateWithLifecycle()
     val prefix by vm.pushPrefix.collectAsStateWithLifecycle()
     val running by vm.transferRunning.collectAsStateWithLifecycle()
+    val files by vm.transferFiles.collectAsStateWithLifecycle()
 
     Column(
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
@@ -81,6 +82,18 @@ fun ShareScreen(
                 Button(onClick = { vm.copyPrefix() }, modifier = Modifier.padding(start = 12.dp)) { Text("复制前缀") }
                 Button(onClick = { vm.showTransferQr() }, modifier = Modifier.padding(start = 12.dp)) { Text("传输二维码") }
                 Button(onClick = { vm.copyAddress() }, modifier = Modifier.padding(start = 12.dp)) { Text("复制地址") }
+            }
+            Text("已上传文件（${files.size}）", style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 12.dp))
+            if (files.isEmpty()) {
+                Text("暂无文件。浏览器打开上面的地址即可上传。", style = MaterialTheme.typography.bodyMedium)
+            }
+            files.forEach { f ->
+                Row(modifier = Modifier.padding(top = 6.dp)) {
+                    Text("${f.name}（${f.size / 1024} KB）", style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f))
+                    Button(onClick = { vm.deleteTransferFile(f.name) }) { Text("删除") }
+                }
             }
         }
     }

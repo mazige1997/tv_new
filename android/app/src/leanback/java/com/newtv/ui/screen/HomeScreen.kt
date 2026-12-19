@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -45,6 +46,7 @@ import androidx.tv.material3.ShapeDefaults
 import androidx.tv.material3.Text
 import com.newtv.data.LoadState
 import com.newtv.data.toMedia
+import com.newtv.data.MediaItem
 import com.newtv.ui.component.Loading
 import com.newtv.ui.component.MediaRow
 import com.newtv.ui.component.Top10Row
@@ -61,6 +63,9 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val homeState by vm.home.collectAsStateWithLifecycle()
+    val config by vm.config.collectAsStateWithLifecycle()
+    val history by vm.history.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.loadHistory() }
     when (val state = homeState) {
         is LoadState.Loading -> Loading(modifier = modifier.fillMaxSize())
         is LoadState.NeedConfig -> HomeEmpty(modifier = modifier, onGoSettings = onGoSettings)
@@ -71,6 +76,11 @@ fun HomeScreen(
                 modifier = modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 108.dp),
             ) {
+                if (config.homeRec == "history" && history.isNotEmpty()) {
+                    item(contentType = "ContinueWatching") {
+                        MediaRow("继续观看", history.map { it.toMedia() }, onMediaClick)
+                    }
+                }
                 if (videos.isNotEmpty()) {
                     item(contentType = "FeaturedCarousel") {
                         FeaturedCarousel(

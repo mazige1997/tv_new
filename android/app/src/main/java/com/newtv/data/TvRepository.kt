@@ -23,6 +23,15 @@ import org.json.JSONObject
 class TvRepository {
     private val core: TvCoreModule by lazy { TvCoreModule(KtApp.instance()) }
 
+    /** 完整应用配置（app_config JSON）。 */
+    suspend fun getConfig(): AppConfig = withContext(Dispatchers.IO) {
+        runCatching { AppConfig.fromJson(JSONObject(core.getAppConfig())) }.getOrDefault(AppConfig())
+    }
+
+    suspend fun saveConfig(config: AppConfig): Boolean = withContext(Dispatchers.IO) {
+        core.saveAppConfig(config.toJson())
+    }
+
     /** 当前配置地址（app_config.apiUrl）。 */
     suspend fun getApiUrl(): String = withContext(Dispatchers.IO) {
         AppPrefs.optString(AppPrefs.read(KtApp.instance()), KEY_API_URL)
@@ -202,6 +211,15 @@ class TvRepository {
 
     suspend fun clearSearchWords() = withContext(Dispatchers.IO) { core.clearSearchWords() }
 
+    /** 设置动作。 */
+    fun setDoh(url: String) = core.setDohUrl(url)
+    fun clearCache() = core.clearAppCache()
+    fun exportData(): String = core.exportData()
+    fun openExternalUrl(url: String) = core.openExternalUrl(url)
+    fun openSniffer(url: String) = core.openSniffer(url)
+    fun setLogDisk(enabled: Boolean) = core.setLogDisk(enabled)
+    fun getLogContent(): String = core.getLogContent()
+
     /** 收起小窗（离开详情页）。 */
     fun hideMini() = core.hideMiniPlayer()
 
@@ -213,7 +231,12 @@ class TvRepository {
     suspend fun getTransferAddress(): String = withContext(Dispatchers.IO) { core.getTransferAddress() }
     suspend fun getPushPrefix(): String = withContext(Dispatchers.IO) { core.getPushAddressPrefix() }
     suspend fun isTransferRunning(): Boolean = withContext(Dispatchers.IO) { core.isTransferServerRunning() }
-    suspend fun getTransferFiles(): String = withContext(Dispatchers.IO) { core.getTransferFiles() }
+    suspend fun getTransferFiles(): List<TransferFile> = withContext(Dispatchers.IO) {
+        val arr = runCatching { JSONArray(core.getTransferFiles()) }.getOrDefault(JSONArray())
+        (0 until arr.length()).mapNotNull { i ->
+            runCatching { TransferFile.fromJson(arr.getJSONObject(i)) }.getOrNull()
+        }
+    }
     suspend fun deleteTransferFile(name: String): Boolean = withContext(Dispatchers.IO) { core.deleteTransferFile(name) }
     fun showTransferQr() = core.showTransferQr()
     fun showPushQr() = core.showPushQr()

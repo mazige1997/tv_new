@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,6 +40,9 @@ fun HomeScreen(
 ) {
     val homeState by vm.home.collectAsStateWithLifecycle()
     val sites by vm.sites.collectAsStateWithLifecycle()
+    val config by vm.config.collectAsStateWithLifecycle()
+    val history by vm.history.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.loadHistory() }
 
     when (val state = homeState) {
         is LoadState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -67,9 +71,11 @@ fun HomeScreen(
         is LoadState.Success -> HomeContent(
             home = state.data,
             sites = sites,
+            continueWatching = if (config.homeRec == "history") history else emptyList(),
             onSelectSite = { vm.selectSite(it) },
             onMediaClick = onMediaClick,
             onOpenSearch = onOpenSearch,
+            onOpenHistory = { onMediaClick(Vod(it.id, it.title, it.poster, it.remarks)) },
             modifier = modifier,
         )
     }
@@ -79,9 +85,11 @@ fun HomeScreen(
 private fun HomeContent(
     home: HomeResult,
     sites: List<com.newtv.data.Site>,
+    continueWatching: List<com.newtv.data.MediaItem>,
     onSelectSite: (com.newtv.data.Site) -> Unit,
     onMediaClick: (Vod) -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenHistory: (com.newtv.data.MediaItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -97,6 +105,22 @@ private fun HomeContent(
                             selected = false,
                             onClick = { onSelectSite(site) },
                             label = { Text(site.name) },
+                            modifier = Modifier.padding(end = 6.dp),
+                        )
+                    }
+                }
+            }
+        }
+        if (continueWatching.isNotEmpty()) {
+            item {
+                Text("继续观看", style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(horizontal = 16.dp, top = 8.dp))
+                androidx.compose.foundation.lazy.LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
+                    items(continueWatching.take(10), key = { it.id }) { h ->
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { onOpenHistory(h) },
+                            label = { Text(h.title) },
                             modifier = Modifier.padding(end = 6.dp),
                         )
                     }
