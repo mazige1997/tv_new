@@ -35,31 +35,36 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import com.newtv.data.toMedia
 import com.newtv.ui.component.MediaRow
 import com.newtv.ui.data.Media
-import com.newtv.ui.preview.PreviewData
 import com.newtv.ui.theme.CardShape
 import com.newtv.ui.theme.NewTvTheme
 
 @Composable
 fun SearchScreen(
+    vm: com.newtv.viewmodel.MainViewModel,
     onBack: () -> Unit,
     onMediaClick: (Media) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var searchQuery by remember { mutableStateOf("") }
+    val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
+    val searchState by vm.searchResult.collectAsStateWithLifecycle()
+    val results: List<Media> = when (val s = searchState) {
+        is com.newtv.data.LoadState.Success -> s.data.map { it.toMedia() }
+        else -> emptyList()
+    }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-    val results = if (searchQuery.isBlank()) PreviewData.category
-    else PreviewData.category.filter { it.name.contains(searchQuery, ignoreCase = true) }
 
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
         item {
@@ -91,7 +96,7 @@ fun SearchScreen(
             ) {
                 BasicTextField(
                     value = searchQuery,
-                    onValueChange = { searchQuery = it },
+                    onValueChange = { vm.setSearchQuery(it); vm.search(it) },
                     decorationBox = { inner ->
                         Box(Modifier.padding(vertical = 16.dp).padding(start = 20.dp)) {
                             inner()
@@ -128,7 +133,12 @@ fun SearchScreen(
             }
         }
         item {
-            MediaRow(modifier = Modifier.fillMaxSize().padding(top = 16.dp), title = "搜索结果", items = results, onMediaClick = onMediaClick)
+            if (results.isNotEmpty()) {
+                MediaRow(modifier = Modifier.fillMaxSize().padding(top = 16.dp), title = "搜索结果", items = results, onMediaClick = onMediaClick)
+            } else if (searchQuery.isNotBlank()) {
+                Text("搜索中或无结果…", style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 16.dp))
+            }
         }
     }
 }
@@ -136,5 +146,5 @@ fun SearchScreen(
 @Preview(device = Devices.TV_1080p, showBackground = true, name = "TV")
 @Composable
 private fun SearchScreenPreview() {
-    NewTvTheme { SearchScreen(onBack = {}, onMediaClick = {}) }
+    NewTvTheme { Text("搜索预览") }
 }

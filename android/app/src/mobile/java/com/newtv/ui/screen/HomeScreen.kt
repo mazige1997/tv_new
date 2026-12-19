@@ -11,38 +11,74 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.newtv.ui.data.Media
-import com.newtv.ui.preview.PreviewData
-import com.newtv.ui.theme.NewTvTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.newtv.data.HomeResult
+import com.newtv.data.LoadState
+import com.newtv.data.Vod
+import com.newtv.viewmodel.MainViewModel
 
-/** 手机首页：顶部搜索入口 + 焦点 Banner + 横向推荐行（对标主流视频 App）。 */
+/** 手机首页：顶部搜索入口 + 真实站点数据。未配置时显示空态引导去设置。 */
 @Composable
 fun HomeScreen(
-    onMediaClick: (Media) -> Unit,
+    vm: MainViewModel,
+    onMediaClick: (Vod) -> Unit,
     onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 16.dp),
-    ) {
+    val homeState by vm.home.collectAsStateWithLifecycle()
+    val sites by vm.sites.collectAsStateWithLifecycle()
+
+    when (val state = homeState) {
+        is LoadState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        is LoadState.NeedConfig -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                Text("尚未配置订阅", style = MaterialTheme.typography.titleLarge)
+                Text("请到「设置」输入你的配置地址，加载站点后即可观看。",
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        is LoadState.Error -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                Text(state.message, style = MaterialTheme.typography.bodyLarge)
+                Text("可到「设置」更换配置地址重试", style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        is LoadState.Success -> HomeContent(
+            home = state.data,
+            siteCount = sites.size,
+            onMediaClick = onMediaClick,
+            onOpenSearch = onOpenSearch,
+            modifier = modifier,
+        )
+    }
+}
+
+@Composable
+private fun HomeContent(
+    home: HomeResult,
+    siteCount: Int,
+    onMediaClick: (Vod) -> Unit,
+    onOpenSearch: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item {
-            Text(
-                "NewTV",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(16.dp),
-            )
+            Text("NewTV · $siteCount 个站点", style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(16.dp))
         }
         item {
             Card(
@@ -50,62 +86,58 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp),
             ) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                    Text("🔍 搜索片名", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp))
+                    Text("🔍 搜索片名", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp))
+                }
+            }
+        }
+        if (home.videos.isNotEmpty()) {
+            item {
+                home.videos.firstOrNull()?.let { hero ->
+                    Card(
+                        onClick = { onMediaClick(hero) },
+                        modifier = Modifier.fillMaxWidth().padding(16.dp).height(160.dp),
+                    ) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
+                            Text(hero.name, style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(16.dp),
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
                 }
             }
         }
         item {
-            Card(
-                onClick = { PreviewData.home.firstOrNull()?.let(onMediaClick) },
-                modifier = Modifier.fillMaxWidth().padding(16.dp).height(160.dp),
-            ) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
-                    Text(
-                        PreviewData.home.firstOrNull()?.name ?: "推荐",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(16.dp),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+            Text("最新更新", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+            MediaRail(home.videos, onMediaClick)
+        }
+        if (home.categories.isNotEmpty()) {
+            item {
+                Text("分类", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
+                Text(home.categories.joinToString(" · ") { it.name },
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 16.dp))
             }
-        }
-        item {
-            Text("今日推荐", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
-            MediaRail(PreviewData.home, onMediaClick)
-        }
-        item {
-            Text("分类精选", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp))
-            MediaRail(PreviewData.category, onMediaClick)
         }
     }
 }
 
 @Composable
-private fun MediaRail(items: List<Media>, onClick: (Media) -> Unit) {
+private fun MediaRail(items: List<Vod>, onClick: (Vod) -> Unit) {
     LazyRow(contentPadding = PaddingValues(horizontal = 16.dp)) {
-        items(items, key = { it.id }) { media ->
+        itemsIndexed(items, key = { _, item -> item.id }) { _, media ->
             Card(
                 onClick = { onClick(media) },
                 modifier = Modifier.padding(end = 12.dp).width(120.dp),
             ) {
                 Column {
-                    Box(
-                        Modifier.fillMaxWidth().aspectRatio(2f / 3f),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(media.name, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(8.dp))
+                    Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f), contentAlignment = Alignment.Center) {
+                        Text(media.name, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(8.dp))
                     }
-                    Text(media.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(6.dp))
+                    Text(media.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(6.dp))
                 }
             }
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun HomePreview() {
-    NewTvTheme { HomeScreen(onMediaClick = {}, onOpenSearch = {}) }
 }

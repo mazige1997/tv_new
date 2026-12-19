@@ -1,6 +1,7 @@
 /*
  * 结构对齐 tv-samples/JetStreamCompose 的 presentation/App.kt + DashboardScreen.kt：
  * rememberNavController + NavHost(startDestination=Home) + 顶部 TabRow 导航。
+ * 数据层：创建共享 MainViewModel（对齐官方示例的 ViewModel 持有方式），注入各页面。
  */
 package com.newtv.ui
 
@@ -13,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -26,16 +28,17 @@ import com.newtv.ui.screen.LiveScreen
 import com.newtv.ui.screen.SearchScreen
 import com.newtv.ui.screen.SettingsScreen
 import com.newtv.ui.screen.ShareScreen
+import com.newtv.viewmodel.MainViewModel
 
 @Composable
 fun App(
     modifier: Modifier = Modifier,
+    vm: MainViewModel = viewModel(),
 ) {
     val navController = rememberNavController()
     var currentTab by remember { mutableStateOf(Screens.Home) }
 
     // 监听目的页变化，同步顶部 Tab 选中态（对齐 JetStreamCompose DashboardScreen.kt:107-117）。
-    // 用 DisposableEffect 保证离开时移除监听器，避免重组/重建重复注册泄漏。
     DisposableEffect(navController) {
         val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
             Screens.entries.firstOrNull { it.name == destination.route }?.let { currentTab = it }
@@ -61,6 +64,7 @@ fun App(
         ) {
             composable(Screens.Home()) {
                 HomeScreen(
+                    vm = vm,
                     onMediaClick = { navController.navigate(Screens.Detail.withArgs(it.id)) },
                 )
             }
@@ -68,9 +72,10 @@ fun App(
                 LiveScreen()
             }
             composable(Screens.Share()) { ShareScreen() }
-            composable(Screens.Settings()) { SettingsScreen() }
+            composable(Screens.Settings()) { SettingsScreen(vm = vm) }
             composable(Screens.Search()) {
                 SearchScreen(
+                    vm = vm,
                     onBack = { navController.navigateUp() },
                     onMediaClick = { navController.navigate(Screens.Detail.withArgs(it.id)) },
                 )
@@ -80,6 +85,7 @@ fun App(
                 arguments = listOf(navArgument("itemId") { type = NavType.StringType }),
             ) { entry ->
                 DetailScreen(
+                    vm = vm,
                     itemId = entry.arguments?.getString("itemId").orEmpty(),
                     onBack = { navController.navigateUp() },
                 )

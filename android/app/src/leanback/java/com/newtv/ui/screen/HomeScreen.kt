@@ -1,17 +1,20 @@
 /*
- * 逐行对齐 tv-samples/JetStreamCompose 的 presentation/screens/home/HomeScreen.kt:46-154
+ * 结构对齐 tv-samples/JetStreamCompose 的 presentation/screens/home/HomeScreen.kt:46-154
  * + FeaturedMoviesCarousel.kt:77-143：
  * sealed UiState + LazyColumn{item(contentType){Carousel} item{MediaRow}} +
  * Carousel(CarouselState/IndicatorRow/handleDPadKeyEvents(onEnter)) + @Preview。
+ *
+ * 数据来源：MainViewModel（真实站点订阅），未配置时显示空态引导去设置。
  */
 package com.newtv.ui.screen
 
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +35,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Carousel
 import androidx.tv.material3.CarouselDefaults
 import androidx.tv.material3.CarouselState
@@ -39,49 +43,67 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.ShapeDefaults
 import androidx.tv.material3.Text
+import com.newtv.data.LoadState
+import com.newtv.data.toMedia
 import com.newtv.ui.component.Loading
 import com.newtv.ui.component.MediaRow
 import com.newtv.ui.component.handleDPadKeyEvents
 import com.newtv.ui.data.Media
-import com.newtv.ui.preview.PreviewData
 import com.newtv.ui.theme.NewTvTheme
-
-sealed interface HomeUiState {
-    data object Loading : HomeUiState
-    data class Ready(val featured: List<Media>, val trending: List<Media>, val categories: List<Media>) : HomeUiState
-}
+import com.newtv.viewmodel.MainViewModel
 
 @Composable
 fun HomeScreen(
+    vm: MainViewModel,
     onMediaClick: (Media) -> Unit,
     modifier: Modifier = Modifier,
-    uiState: HomeUiState = HomeUiState.Ready(
-        featured = PreviewData.home,
-        trending = PreviewData.home,
-        categories = PreviewData.category,
-    ),
 ) {
-    when (val state = uiState) {
-        is HomeUiState.Loading -> Loading(modifier = Modifier.fillMaxSize())
-        is HomeUiState.Ready -> {
+    val homeState by vm.home.collectAsStateWithLifecycle()
+    when (val state = homeState) {
+        is LoadState.Loading -> Loading(modifier = modifier.fillMaxSize())
+        is LoadState.NeedConfig -> HomeEmpty(modifier = modifier)
+        is LoadState.Error -> HomeEmpty(modifier = modifier, message = state.message)
+        is LoadState.Success -> {
+            val videos = state.data.videos.map { it.toMedia() }
             LazyColumn(
                 modifier = modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 108.dp),
             ) {
-                item(contentType = "FeaturedCarousel") {
-                    FeaturedCarousel(
-                        movies = state.featured,
-                        onOpen = { onMediaClick(it) },
-                        modifier = Modifier.fillMaxWidth().height(240.dp).padding(16.dp),
-                    )
-                }
-                item(contentType = "Trending") {
-                    MediaRow("今日推荐", state.trending, onMediaClick)
-                }
-                item(contentType = "Categories") {
-                    MediaRow("分类精选", state.categories, onMediaClick)
+                if (videos.isNotEmpty()) {
+                    item(contentType = "FeaturedCarousel") {
+                        FeaturedCarousel(
+                            movies = videos,
+                            onOpen = { onMediaClick(it) },
+                            modifier = Modifier.fillMaxWidth().height(240.dp).padding(16.dp),
+                        )
+                    }
+                    item(contentType = "Latest") {
+                        MediaRow("最新更新", videos, onMediaClick)
+                    }
+                    if (state.data.categories.isNotEmpty()) {
+                        item(contentType = "Categories") {
+                            Text(
+                                "分类：" + state.data.categories.joinToString(" · ") { it.name },
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.padding(horizontal = 48.dp, vertical = 12.dp),
+                            )
+                        }
+                    }
+                } else {
+                    item { HomeEmpty(modifier = Modifier.fillMaxSize()) }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun HomeEmpty(modifier: Modifier = Modifier, message: String = "尚未配置订阅") {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(message, style = MaterialTheme.typography.titleLarge)
+            Text("请到「设置」输入配置地址，加载站点后即可观看。",
+                style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 12.dp))
         }
     }
 }
@@ -140,11 +162,5 @@ private fun FeaturedCarousel(
 @Preview(device = Devices.TV_1080p, showBackground = true, name = "TV")
 @Composable
 private fun HomeScreenTvPreview() {
-    NewTvTheme { HomeScreen(onMediaClick = {}) }
-}
-
-@Preview(device = Devices.PHONE, showBackground = true, name = "Phone")
-@Composable
-private fun HomeScreenPhonePreview() {
-    NewTvTheme { HomeScreen(onMediaClick = {}) }
+    NewTvTheme { HomeEmpty() }
 }

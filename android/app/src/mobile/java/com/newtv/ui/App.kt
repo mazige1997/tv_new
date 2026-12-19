@@ -2,6 +2,8 @@
  * 手机形态：Material3 Scaffold + NavigationBar（底部 tab）+ NavHost。
  * 结构对齐 performance-samples/JankStatsScaffold 的 Scaffold+NavigationBar，
  * 触摸/鼠标点击友好（onClick），不依赖 tv-material 焦点。
+ *
+ * 数据层：创建共享 MainViewModel（对齐官方示例的 ViewModel 持有方式），注入各页面。
  */
 package com.newtv.ui
 
@@ -21,11 +23,9 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -38,6 +38,7 @@ import com.newtv.ui.screen.LiveScreen
 import com.newtv.ui.screen.SearchScreen
 import com.newtv.ui.screen.SettingsScreen
 import com.newtv.ui.screen.ShareScreen
+import com.newtv.viewmodel.MainViewModel
 
 private data class TabItem(val screen: Screens, val label: String, val icon: ImageVector)
 private val tabs = listOf(
@@ -50,6 +51,7 @@ private val tabs = listOf(
 @Composable
 fun App(
     modifier: Modifier = Modifier,
+    vm: MainViewModel = viewModel(),
 ) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
@@ -83,21 +85,23 @@ fun App(
         ) {
             composable(Screens.Home()) {
                 HomeScreen(
+                    vm = vm,
                     onMediaClick = { navController.navigate(Screens.Detail.withArgs(it.id)) },
                     onOpenSearch = { navController.navigate(Screens.Search()) },
                 )
             }
             composable(Screens.Live()) { LiveScreen() }
             composable(Screens.Share()) { ShareScreen() }
-            composable(Screens.Settings()) { SettingsScreen() }
+            composable(Screens.Settings()) { SettingsScreen(vm = vm) }
             composable(Screens.Search()) {
                 SearchScreen(
+                    vm = vm,
                     onBack = { navController.navigateUp() },
                     onMediaClick = { navController.navigate(Screens.Detail.withArgs(it.id)) },
                 )
             }
             composable(Screens.Detail(), arguments = listOf(navArgument("itemId") { type = NavType.StringType })) { entry ->
-                DetailScreen(itemId = entry.arguments?.getString("itemId").orEmpty(), onBack = { navController.navigateUp() })
+                DetailScreen(vm = vm, itemId = entry.arguments?.getString("itemId").orEmpty(), onBack = { navController.navigateUp() })
             }
         }
     }

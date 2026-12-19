@@ -33,11 +33,11 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.newtv.ui.preview.PreviewData
 import com.newtv.ui.theme.NewTvTheme
 import kotlinx.coroutines.launch
 
@@ -48,29 +48,39 @@ sealed interface DetailUiState {
 
 @Composable
 fun DetailScreen(
+    vm: com.newtv.viewmodel.MainViewModel,
     itemId: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBack)
-    val media = PreviewData.category.firstOrNull { it.id == itemId }
-        ?: PreviewData.home.firstOrNull { it.id == itemId }
-        ?: PreviewData.category.first()
+    androidx.compose.runtime.LaunchedEffect(itemId) { vm.loadDetail(itemId) }
+    val detailState by vm.detail.collectAsStateWithLifecycle()
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize().onPreviewKeyEvent {
-            if (it.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_BACK &&
-                it.nativeKeyEvent.action == KeyEvent.ACTION_UP
-            ) { onBack(); true } else false
-        },
-        contentPadding = PaddingValues(bottom = 135.dp),
-    ) {
-        item { DetailHero(title = media.name, desc = media.description, meta = listOf(media.year, media.remarks)) }
-        item {
-            Text("选集", style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(horizontal = 48.dp, vertical = 12.dp))
+    when (val state = detailState) {
+        is com.newtv.data.LoadState.Loading,
+        is com.newtv.data.LoadState.NeedConfig -> com.newtv.ui.component.Loading(modifier = modifier.fillMaxSize())
+        is com.newtv.data.LoadState.Error -> Box(modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            Text(state.message, style = MaterialTheme.typography.bodyLarge)
         }
-        item { EpisodeGrid() }
+        is com.newtv.data.LoadState.Success -> {
+            val media = state.data
+            LazyColumn(
+                modifier = modifier.fillMaxSize().onPreviewKeyEvent {
+                    if (it.nativeKeyEvent.keyCode == KeyEvent.KEYCODE_BACK &&
+                        it.nativeKeyEvent.action == KeyEvent.ACTION_UP
+                    ) { onBack(); true } else false
+                },
+                contentPadding = PaddingValues(bottom = 135.dp),
+            ) {
+                item { DetailHero(title = media.name, desc = media.remarks, meta = emptyList()) }
+                item {
+                    Text("选集", style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = 48.dp, vertical = 12.dp))
+                }
+                item { EpisodeGrid() }
+            }
+        }
     }
 }
 
@@ -129,5 +139,5 @@ private fun EpisodeGrid() {
 @Preview(device = Devices.TV_1080p, showBackground = true, name = "TV")
 @Composable
 private fun DetailScreenPreview() {
-    NewTvTheme { DetailScreen(itemId = "c1", onBack = {}) }
+    NewTvTheme { Text("详情预览") }
 }
