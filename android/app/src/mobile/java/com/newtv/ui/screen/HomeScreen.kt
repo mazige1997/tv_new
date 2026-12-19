@@ -1,27 +1,43 @@
 package com.newtv.ui.screen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.lazy.itemsIndexed as rowItemsIndexed
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,22 +46,38 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.newtv.data.HomeResult
 import com.newtv.data.LoadState
+import com.newtv.data.MediaItem
 import com.newtv.data.Vod
+import com.newtv.ui.component.EmptyState
+import com.newtv.ui.component.LoadingView
+import com.newtv.ui.component.PosterCard
+import com.newtv.ui.component.PosterImage
+import com.newtv.ui.component.SectionHeader
+import com.newtv.ui.component.TagChip
+import com.newtv.ui.component.vodGridItems
+import com.newtv.ui.theme.BrandBlue
+import com.newtv.ui.theme.FillGray
+import com.newtv.ui.theme.Ink
+import com.newtv.ui.theme.InkSecondary
+import com.newtv.ui.theme.InkTertiary
 import com.newtv.viewmodel.MainViewModel
+import kotlinx.coroutines.delay
+
+private data class FilterGroup(val key: String, val name: String, val options: List<Pair<String, String>>)
 
 /**
- * 手机首页：对标主流视频 App 布局——置顶搜索栏 + 分类 Tab + 海报 Banner + 海报卡片横滑/网格。
- * 只显示「首页站源」的数据（站源由设置页选定，homeSite），不展示全部站点切换。
- * 未配置显示空态引导去设置。组件写法对齐官方 JetStreamCompose（aspectRatio 海报卡片 + PosterImage）。
+ * 手机首页：对标主流视频 App —— 固定顶部搜索胶囊 + 分类文字 Tab + 轮播 Hero + 3 列海报流。
+ * 数据只来自首页站源（设置页 homeSite）；未配置/失败给空态与重试。
  */
 @Composable
 fun HomeScreen(
@@ -67,23 +99,25 @@ fun HomeScreen(
     LaunchedEffect(Unit) { vm.loadHistory() }
 
     when (val state = homeState) {
-        is LoadState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
-        is LoadState.NeedConfig, is LoadState.Error -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                Text(if (state is LoadState.Error) state.message else "尚未配置订阅",
-                    style = MaterialTheme.typography.titleLarge)
-                Text("请到「设置」输入配置地址并选择首页站源，加载后即可观看。",
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
-                androidx.compose.material3.Button(onClick = onGoSettings, modifier = Modifier.padding(top = 16.dp)) {
-                    Text("去设置")
-                }
-            }
-        }
+        is LoadState.Loading -> LoadingView("正在加载首页…", modifier.fillMaxSize())
+        is LoadState.NeedConfig -> EmptyState(
+            icon = Icons.Default.LiveTv,
+            title = "尚未配置订阅",
+            subtitle = "请到「设置」输入配置地址并选择首页站源，加载后即可观看。",
+            actionText = "去设置",
+            onAction = onGoSettings,
+            modifier = modifier.fillMaxSize(),
+        )
+        is LoadState.Error -> EmptyState(
+            icon = Icons.Default.ErrorOutline,
+            title = state.message,
+            subtitle = "请检查网络，或在「设置」中更新配置地址。",
+            actionText = "重试",
+            onAction = { vm.reloadHome() },
+            modifier = modifier.fillMaxSize(),
+        )
         is LoadState.Success -> HomeContent(
             home = state.data,
-            siteName = config.homeSite,
             continueWatching = if (config.homeRec == "history") history else emptyList(),
             onMediaClick = onMediaClick,
             onOpenSearch = onOpenSearch,
@@ -98,7 +132,7 @@ fun HomeScreen(
             recOffset = recOffset,
             onRotate = { recOffset += 3 },
             onLoadMore = { vm.loadMoreCategory() },
-            onSelectCategory = { vm.selectCategory(it) },
+            onSelectCategory = { filterOpen = false; vm.selectCategory(it) },
             modifier = modifier,
         )
     }
@@ -107,11 +141,10 @@ fun HomeScreen(
 @Composable
 private fun HomeContent(
     home: HomeResult,
-    siteName: String,
-    continueWatching: List<com.newtv.data.MediaItem>,
+    continueWatching: List<MediaItem>,
     onMediaClick: (Vod) -> Unit,
     onOpenSearch: () -> Unit,
-    onOpenHistory: (com.newtv.data.MediaItem) -> Unit,
+    onOpenHistory: (MediaItem) -> Unit,
     activeCategory: String,
     categoryVideos: List<Vod>,
     categoryFilters: String,
@@ -128,90 +161,133 @@ private fun HomeContent(
     val isRecommend = activeCategory.isEmpty()
     val rotated = if (home.videos.isEmpty()) emptyList() else
         (0 until home.videos.size).map { i -> home.videos[(i + recOffset) % home.videos.size] }
+    val gridState = rememberLazyGridState()
+    LaunchedEffect(activeCategory) { gridState.scrollToItem(0) }
 
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-        // 1. 置顶搜索栏（主流 App 第一优先级）
-        item {
-            Card(
-                onClick = onOpenSearch,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).height(48.dp),
+    Column(modifier = modifier.fillMaxSize()) {
+        // 固定顶部：搜索胶囊（点击进入搜索页）
+        Surface(
+            onClick = onOpenSearch,
+            shape = RoundedCornerShape(50),
+            color = FillGray,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(40.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                    Text("🔍 搜索片名、演员、导演",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 16.dp))
+                Icon(Icons.Default.Search, contentDescription = null, tint = InkTertiary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("搜索片名、演员、导演", color = InkTertiary, fontSize = 14.sp)
+            }
+        }
+        // 固定分类文字 Tab（主流样式：选中加粗+底部短指示条）
+        Row(
+            modifier = Modifier.fillMaxWidth().height(42.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LazyRow(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(22.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                item(key = "recommend") {
+                    CategoryTab("推荐", isRecommend) { onSelectCategory("") }
+                }
+                rowItemsIndexed(home.categories, key = { i, c -> "${c.id}_$i" }) { _, cat ->
+                    CategoryTab(cat.name, cat.id == activeCategory) { onSelectCategory(cat.id) }
                 }
             }
         }
 
-        // 2. 分类 Tab（横向滚动，来自首页站源的 class）
-        if (home.categories.isNotEmpty()) {
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(bottom = 8.dp),
-                ) {
-                    item {
-                        FilterChip(selected = isRecommend, onClick = { onSelectCategory("") },
-                            label = { Text("推荐") })
-                    }
-                    items(home.categories, key = { it.id }) { cat ->
-                        FilterChip(selected = cat.id == activeCategory,
-                            onClick = { onSelectCategory(cat.id) }, label = { Text(cat.name) })
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            state = gridState,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (isRecommend) {
+                if (rotated.isNotEmpty()) {
+                    item(key = "hero", span = { GridItemSpan(maxLineSpan) }) {
+                        HeroCarousel(rotated, onMediaClick)
                     }
                 }
-            }
-        }
-
-        // 3. 推荐页：Banner 轮播（海报大图，对齐官方 Carousel 视觉）+ 继续观看
-        if (isRecommend) {
-            if (rotated.isNotEmpty()) {
-                item {
-                    rotated.firstOrNull()?.let { hero -> HeroBanner(hero, onClick = { onMediaClick(hero) }) }
-                }
-            }
-            if (continueWatching.isNotEmpty()) {
-                item {
-                    SectionTitle("继续观看")
-                    PosterRail(continueWatching.map {
-                        Vod(it.id, it.title, it.poster, it.remarks)
-                    }, onMediaClick)
-                }
-            }
-            if (rotated.isNotEmpty()) {
-                item {
-                    SectionTitle("为你推荐", action = "换一换 ↻" to onRotate)
-                }
-                // 主流视频 App 首页推荐：2 列大卡片瀑布流（腾讯/爱奇艺同款），带集数角标
-                item { PosterGrid(rotated, onMediaClick, columns = 2) }
-            }
-        } else {
-            // 4. 分类页：筛选 + 海报网格 + 加载更多
-            if (filterOpen) {
-                item { MobileFilterPanel(categoryFilters, selectedFilters, onChooseFilter,
-                    Modifier.padding(horizontal = 16.dp)) }
-            }
-            item {
-                Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(home.categories.find { it.id == activeCategory }?.name ?: "分类",
-                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = onToggleFilter) { Text(if (filterOpen) "收起筛选" else "筛选") }
-                }
-            }
-            if (categoryVideos.isNotEmpty()) {
-                item { PosterGrid(categoryVideos, onMediaClick) }
-                item {
-                    TextButton(onClick = onLoadMore, modifier = Modifier.padding(horizontal = 16.dp)) {
-                        Text("加载更多")
+                if (continueWatching.isNotEmpty()) {
+                    item(key = "history", span = { GridItemSpan(maxLineSpan) }) {
+                        Column {
+                            SectionHeader(title = "继续观看")
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                items(
+                                    count = continueWatching.size,
+                                    key = { i -> "h_${continueWatching[i].siteKey}_${continueWatching[i].id}_$i" },
+                                ) { i ->
+                                    val item = continueWatching[i]
+                                    PosterCard(
+                                        name = item.title,
+                                        pic = item.poster,
+                                        remarks = item.remarks,
+                                        onClick = { onOpenHistory(item) },
+                                        modifier = Modifier.width(96.dp),
+                                    )
+                                }
+                            }
+                        }
                     }
+                }
+                if (rotated.isNotEmpty()) {
+                    item(key = "rec_header", span = { GridItemSpan(maxLineSpan) }) {
+                        SectionHeader(
+                            title = "为你推荐",
+                            actionText = "换一换",
+                            actionIcon = Icons.Default.Refresh,
+                            onAction = onRotate,
+                        )
+                    }
+                    vodGridItems(rotated, onMediaClick)
                 }
             } else {
-                item {
-                    Text("该分类暂无内容", style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(16.dp))
+                val categoryName = home.categories.firstOrNull { it.id == activeCategory }?.name ?: "分类"
+                if (filterOpen && categoryFilters.length > 2) {
+                    item(key = "filter", span = { GridItemSpan(maxLineSpan) }) {
+                        MobileFilterPanel(categoryFilters, selectedFilters, onChooseFilter)
+                    }
+                }
+                val hasFilters = categoryFilters.length > 2
+                item(key = "cat_header", span = { GridItemSpan(maxLineSpan) }) {
+                    SectionHeader(
+                        title = categoryName,
+                        subtitle = if (categoryVideos.isNotEmpty()) "共 ${categoryVideos.size} 部" else null,
+                        actionText = if (hasFilters) (if (filterOpen) "收起筛选" else "筛选") else null,
+                        actionIcon = if (hasFilters) Icons.Default.Tune else null,
+                        onAction = if (hasFilters) onToggleFilter else null,
+                    )
+                }
+                if (categoryVideos.isNotEmpty()) {
+                    vodGridItems(categoryVideos, onMediaClick)
+                    item(key = "load_more", span = { GridItemSpan(maxLineSpan) }) {
+                        Box(Modifier.fillMaxWidth().padding(top = 6.dp), contentAlignment = Alignment.Center) {
+                            FilledTonalButton(
+                                onClick = onLoadMore,
+                                shape = RoundedCornerShape(50),
+                                contentPadding = PaddingValues(horizontal = 26.dp, vertical = 0.dp),
+                                modifier = Modifier.height(38.dp),
+                            ) {
+                                Text("加载更多", fontSize = 13.sp)
+                            }
+                        }
+                    }
+                } else {
+                    item(key = "cat_empty", span = { GridItemSpan(maxLineSpan) }) {
+                        EmptyState(
+                            icon = Icons.Default.Movie,
+                            title = "该分类暂无内容",
+                            subtitle = "试试切换其他分类或调整筛选条件",
+                            modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                        )
+                    }
                 }
             }
         }
@@ -219,117 +295,120 @@ private fun HomeContent(
 }
 
 @Composable
-private fun SectionTitle(title: String, action: Pair<String, () -> Unit>? = null) {
-    androidx.compose.foundation.layout.Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun CategoryTab(label: String, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.clickable(onClick = onClick).padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        action?.let { TextButton(onClick = it.second) { Text(it.first) } }
-    }
-}
-
-/** 首页 Banner：海报大图 + 底部渐变遮罩 + 标题（主流 App 首屏视觉）。 */
-@Composable
-private fun HeroBanner(vod: Vod, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth().height(200.dp).padding(horizontal = 16.dp)) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Poster(vod.pic, vod.name, Modifier.fillMaxSize())
-            // 底部渐变遮罩（提升标题可读性）
-            Box(modifier = Modifier.fillMaxSize().background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    colors = listOf(
-                        androidx.compose.ui.graphics.Color.Transparent,
-                        androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.75f),
-                    ),
-                    startY = 100f,
-                ),
-            )) {}
-            Text(vod.name, style = MaterialTheme.typography.titleLarge, color = androidx.compose.ui.graphics.Color.White,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp))
-        }
-    }
-}
-
-/** 海报卡片横滑（对齐官方 MovieCard：aspectRatio 2/3 + 海报填充）。 */
-@Composable
-private fun PosterRail(items: List<Vod>, onClick: (Vod) -> Unit) {
-    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        items(items, key = { it.id }) { vod ->
-            Card(onClick = { onClick(vod) }, modifier = Modifier.width(112.dp)) {
-                PosterCard(vod)
-            }
-        }
-    }
-}
-
-/** 海报网格（推荐页 2 列大卡片 / 分类页 3 列，主流视频 App 布局）。 */
-@Composable
-private fun PosterGrid(items: List<Vod>, onClick: (Vod) -> Unit, columns: Int = 3) {
-    val cardH = if (columns == 2) 260 else 190
-    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(columns),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxWidth().height(
-            (((items.size + columns - 1) / columns) * cardH + 16).dp.coerceAtLeast(cardH.dp)),
-    ) {
-        items(items, key = { it.id }) { vod ->
-            Card(onClick = { onClick(vod) }) { PosterCard(vod, showBadge = columns == 2) }
-        }
-    }
-}
-
-/** 单个海报卡片：海报 + 集数角标 + 标题（对齐官方 MovieCard aspectRatio + 主流 App 元信息）。 */
-@Composable
-private fun PosterCard(vod: Vod, showBadge: Boolean = true) {
-    Column {
-        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) {
-            Poster(vod.pic, vod.name, Modifier.fillMaxSize())
-            // 集数/状态角标（如"全47集"、"更新至24集"），主流 App 卡片右下角标配
-            if (showBadge && vod.remarks.isNotBlank()) {
-                Text(
-                    vod.remarks,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = androidx.compose.ui.graphics.Color.White,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(4.dp)
-                        .background(
-                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f),
-                            androidx.compose.foundation.shape.RoundedCornerShape(3.dp),
-                        )
-                        .padding(horizontal = 5.dp, vertical = 2.dp),
-                )
-            }
-        }
-        Text(vod.name, style = MaterialTheme.typography.labelMedium, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(6.dp))
-    }
-}
-
-/** 海报加载：coil AsyncImage（订阅图片经本地代理），占位显示片名。 */
-@Composable
-private fun Poster(url: String, name: String, modifier: Modifier = Modifier) {
-    if (url.isBlank()) {
-        Box(modifier, contentAlignment = Alignment.Center) {
-            Text(name, style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(8.dp))
-        }
-    } else {
-        AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current).data(url).crossfade(true).build(),
-            contentDescription = name,
-            contentScale = ContentScale.Crop,
-            modifier = modifier,
+        Text(
+            text = label,
+            fontSize = if (selected) 16.sp else 15.sp,
+            lineHeight = 20.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) Ink else InkSecondary,
+            maxLines = 1,
+        )
+        Spacer(Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .width(18.dp)
+                .height(3.dp)
+                .clip(RoundedCornerShape(50))
+                .background(if (selected) BrandBlue else Color.Transparent),
         )
     }
 }
 
-/** 手机条件筛选面板（filters={分组名:{name,values:{显示名:值}}}）。 */
+/** 首页轮播 Hero：16:9 大图 + 渐变遮罩 + 标题角标，4 秒自动轮播 + 圆点指示。 */
+@Composable
+private fun HeroCarousel(items: List<Vod>, onClick: (Vod) -> Unit) {
+    val pages = remember(items) { items.take(5) }
+    if (pages.isEmpty()) return
+    val pagerState = rememberPagerState(pageCount = { pages.size })
+    LaunchedEffect(pages) {
+        if (pages.size > 1) {
+            while (true) {
+                delay(4000)
+                pagerState.animateScrollToPage((pagerState.currentPage + 1) % pages.size)
+            }
+        }
+    }
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth()) { page ->
+            val vod = pages[page]
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { onClick(vod) },
+            ) {
+                PosterImage(vod.pic, vod.name, Modifier.fillMaxSize())
+                Box(
+                    modifier = Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)),
+                            startY = 140f,
+                        ),
+                    ),
+                )
+                Column(modifier = Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+                    val meta = listOf(vod.year, vod.area, vod.category).filter { it.isNotBlank() }.joinToString(" · ")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (vod.remarks.isNotBlank()) {
+                            Text(
+                                text = vod.remarks,
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier
+                                    .background(BrandBlue, RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        if (meta.isNotBlank()) {
+                            Text(meta, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, maxLines = 1)
+                        }
+                    }
+                    Text(
+                        text = vod.name,
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        lineHeight = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+        }
+        if (pages.size > 1) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                repeat(pages.size) { i ->
+                    val active = i == pagerState.currentPage
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 3.dp)
+                            .height(4.dp)
+                            .width(if (active) 16.dp else 4.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (active) BrandBlue else Color(0xFFD5D9E0)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 条件筛选面板：filters={分组名:{name,values:{显示名:值}}}，FlowRow 自适应换行。 */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MobileFilterPanel(
     filtersJson: String,
@@ -337,21 +416,53 @@ private fun MobileFilterPanel(
     onChoose: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val obj = remember(filtersJson) {
-        runCatching { org.json.JSONObject(filtersJson) }.getOrDefault(org.json.JSONObject())
+    val groups = remember(filtersJson) {
+        val out = mutableListOf<FilterGroup>()
+        runCatching {
+            val obj = org.json.JSONObject(filtersJson)
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val group = keys.next()
+                val g = obj.optJSONObject(group) ?: continue
+                val values = g.optJSONObject("values") ?: continue
+                val opts = mutableListOf<Pair<String, String>>()
+                val valueKeys = values.keys()
+                while (valueKeys.hasNext()) {
+                    val label = valueKeys.next()
+                    opts.add(label to values.optString(label))
+                }
+                if (opts.isNotEmpty()) out.add(FilterGroup(group, g.optString("name", group), opts))
+            }
+        }
+        out
     }
-    Column(modifier = modifier) {
-        obj.keys().asSequence().forEach { group ->
-            val g = obj.optJSONObject(group) ?: return@forEach
-            val values = g.optJSONObject("values") ?: return@forEach
-            Text(g.optString("name", group), style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(top = 6.dp))
-            androidx.compose.foundation.layout.Row {
-                values.keys().asSequence().forEach { label ->
-                    val value = values.optString(label)
-                    FilterChip(selected = selected[group] == value,
-                        onClick = { onChoose(group, value) }, label = { Text(label) },
-                        modifier = Modifier.padding(end = 6.dp))
+    if (groups.isEmpty()) return
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = FillGray,
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            groups.forEachIndexed { index, group ->
+                if (index > 0) Spacer(Modifier.height(10.dp))
+                Text(
+                    text = group.name,
+                    color = InkSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    group.options.forEach { (label, value) ->
+                        TagChip(
+                            text = label,
+                            selected = selected[group.key] == value,
+                            onClick = { onChoose(group.key, value) },
+                        )
+                    }
                 }
             }
         }

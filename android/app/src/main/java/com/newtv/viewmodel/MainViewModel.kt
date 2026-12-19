@@ -225,34 +225,43 @@ class MainViewModel : ViewModel() {
 
     fun isUnlocked(group: String): Boolean = _unlocked.value.contains(group)
 
+    // 待密码校验通过后要继续执行的动作（如切分组/起播），修掉"输对密码却不进入"的问题。
+    private var pendingGroupAction: (() -> Unit)? = null
+
     fun requireGroup(group: String, then: () -> Unit) {
         val pwd = passwordOf(group)
         if (pwd.isNotBlank() && !isUnlocked(group)) {
             _pendingGroup.value = group
+            pendingGroupAction = then
             _passwordDraft.value = ""
             _passwordError.value = ""
             return
         }
+        pendingGroupAction = null
         then()
     }
 
     fun setPasswordDraft(v: String) { _passwordDraft.value = v; _passwordError.value = "" }
 
-    /** 提交密码：正确则解锁该组并进入，错误提示。 */
+    /** 提交密码：正确则解锁该组并继续原动作，错误提示。 */
     fun submitPassword() {
         val group = _pendingGroup.value ?: return
         if (_passwordDraft.value == passwordOf(group)) {
             _unlocked.value = _unlocked.value + group
+            val action = pendingGroupAction
+            pendingGroupAction = null
             _pendingGroup.value = null
             _passwordDraft.value = ""
             _passwordError.value = ""
             showToast("密码正确")
+            action?.invoke()
         } else {
             _passwordError.value = "密码错误"
         }
     }
 
     fun cancelPassword() {
+        pendingGroupAction = null
         _pendingGroup.value = null
         _passwordDraft.value = ""
         _passwordError.value = ""
@@ -356,6 +365,19 @@ class MainViewModel : ViewModel() {
 
     fun clearConfigMessage() { _configMessage.value = null }
 
+    /** 首页加载失败后的重试入口（重新装载站点并拉取首页）。 */
+    fun reloadHome() {
+        viewModelScope.launch {
+            _home.value = LoadState.Loading
+            val url = _config.value.apiUrl
+            if (url.isBlank() && _sites.value.isEmpty()) {
+                _home.value = LoadState.NeedConfig
+                return@launch
+            }
+            loadSites(url)
+        }
+    }
+
     private suspend fun loadSites(url: String) {
         var loaded = repo.getSites()
         // 关键：站点是内存态，App 重启后进程被 kill 会清空。配置里已存 apiUrl 但站点为空时，
@@ -366,7 +388,10 @@ class MainViewModel : ViewModel() {
             loaded = repo.getSites()
         }
         _sites.value = loaded
-        if (loaded.isEmpty()) { _home.value = LoadState.NeedConfig; return }
+        if (loaded.isEmpty()) {
+            _home.value = if (url.isNotBlank()) LoadState.Error("配置加载失败") else LoadState.NeedConfig
+            return
+        }
         _home.value = LoadState.Loading
         // 优先用配置里选定的首页源 homeSite（对齐重构前 switchSite 落盘逻辑）
         val homeSite = _config.value.homeSite
@@ -393,27 +418,41 @@ class MainViewModel : ViewModel() {
     }
 
     // ============ 搜索 ============
+    private var searchSeq = 0  // 搜索代际：输入防抖/快速切换时作废过期结果
+
     fun setSearchQuery(query: String) { _searchQuery.value = query }
 
-    fun search(keyword: String) {
-        if (keyword.isBlank()) { _searchResult.value = LoadState.NeedConfig; return }
+    fun search(keyword: String, recordHistory: Boolean = true) {
+        val kw = keyword.trim()
+        if (kw.isBlank()) { _searchResult.value = LoadState.NeedConfig; return }
+        val seq = ++searchSeq
         viewModelScope.launch {
             _searchResult.value = LoadState.Loading
-            repo.addSearchWord(keyword)
-            refreshSearchWords()
+            if (recordHistory) {
+                repo.addSearchWord(kw)
+                refreshSearchWords()
+            }
             val source = _searchSource.value
             val result = if (source != null && source != "__all__") {
-                repo.searchSite(source, keyword)
+                repo.searchSite(source, kw)
             } else {
                 // 未指定时跟随配置：fastSearch=false 用当前站点，否则聚合
                 if (!_config.value.fastSearch && source == null) {
                     val key = _config.value.homeSite.ifBlank { _sites.value.firstOrNull()?.key }
-                    if (key != null) repo.searchSite(key, keyword) else repo.search(keyword)
-                } else repo.search(keyword)
+                    if (key != null) repo.searchSite(key, kw) else repo.search(kw)
+                } else repo.search(kw)
             }
+            if (seq != searchSeq) return@launch  // 已有更新的搜索请求，丢弃旧结果
             _searchResult.value = if (result.isEmpty()) LoadState.Error("没有找到结果")
             else LoadState.Success(result)
         }
+    }
+
+    /** 清空输入框并回到搜索发现页。 */
+    fun resetSearch() {
+        searchSeq++
+        _searchQuery.value = ""
+        _searchResult.value = LoadState.NeedConfig
     }
 
     private suspend fun refreshSearchWords() { _searchWords.value = repo.getSearchWords() }

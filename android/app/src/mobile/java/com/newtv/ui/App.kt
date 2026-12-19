@@ -1,32 +1,49 @@
 /*
- * 手机形态：Material3 Scaffold + NavigationBar（底部 tab）+ NavHost。
- * 结构对齐 performance-samples/JankStatsScaffold 的 Scaffold+NavigationBar，
- * 触摸/鼠标点击友好（onClick），不依赖 tv-material 焦点。
- *
- * 数据层：创建共享 MainViewModel（对齐官方示例的 ViewModel 持有方式），注入各页面。
+ * 手机形态：Material3 Scaffold + 自定义底部导航（主流视频 App 样式）+ NavHost。
+ * 结构对齐 performance-samples/JankStatsScaffold 的 Scaffold，底部栏改用自绘 Row：
+ * 去除 Material3 默认大号胶囊指示器与紫灰底色，选中态为品牌蓝图标+文字。
  */
 package com.newtv.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LiveTv
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -39,15 +56,33 @@ import com.newtv.ui.screen.LiveScreen
 import com.newtv.ui.screen.SearchScreen
 import com.newtv.ui.screen.SettingsScreen
 import com.newtv.ui.screen.ShareScreen
+import com.newtv.ui.theme.BrandBlue
+import com.newtv.ui.theme.LineGray
 import com.newtv.viewmodel.MainViewModel
 
-private data class TabItem(val screen: Screens, val label: String, val icon: ImageVector)
-private val tabs = listOf(
-    TabItem(Screens.Home, "首页", Icons.Default.Home),
-    TabItem(Screens.Live, "直播", Icons.Default.List),
-    TabItem(Screens.Share, "我的", Icons.Default.Person),
-    TabItem(Screens.Settings, "设置", Icons.Default.Settings),
+private data class TabItem(
+    val screen: Screens,
+    val label: String,
+    val iconSelected: ImageVector,
+    val iconUnselected: ImageVector,
 )
+
+private val tabs = listOf(
+    TabItem(Screens.Home, "首页", Icons.Filled.Home, Icons.Outlined.Home),
+    TabItem(Screens.Live, "直播", Icons.Filled.LiveTv, Icons.Outlined.LiveTv),
+    TabItem(Screens.Share, "我的", Icons.Filled.Person, Icons.Outlined.Person),
+    TabItem(Screens.Settings, "设置", Icons.Filled.Settings, Icons.Outlined.Settings),
+)
+
+private fun selectTab(navController: NavHostController, screen: Screens) {
+    navController.navigate(screen()) {
+        popUpTo(navController.graph.findStartDestination().id) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
 
 @Composable
 fun App(
@@ -66,28 +101,17 @@ fun App(
     val wpIndex = config.wallpaper.let { if (it < 0) 0 else it % wallpaperColors.size }
     val wallpaperColor = wallpaperColors[wpIndex]
 
-    // 详情页/搜索页为子页，隐藏底部导航（主流 App 做法：子页全屏，返回条回退）
+    // 详情页/搜索页为子页，隐藏底部导航（主流 App 做法：子页全屏，返回键回退）
     val isSubPage = currentRoute == Screens.Detail() || currentRoute == Screens.Search()
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = wallpaperColor,
         bottomBar = {
             if (!isSubPage) {
-                NavigationBar {
-                    tabs.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentRoute == tab.screen.name,
-                            onClick = {
-                                navController.navigate(tab.screen()) {
-                                    popUpTo(Screens.Home()) { inclusive = tab.screen == Screens.Home }
-                                    launchSingleTop = true
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) },
-                        )
-                    }
-                }
+                BottomNavBar(
+                    currentRoute = currentRoute,
+                    onSelect = { tab -> selectTab(navController, tab) },
+                )
             }
         },
     ) { padding ->
@@ -100,8 +124,11 @@ fun App(
                 HomeScreen(
                     vm = vm,
                     onMediaClick = { navController.navigate(Screens.Detail.withArgs(it.id)) },
-                    onOpenSearch = { navController.navigate(Screens.Search()) },
-                    onGoSettings = { navController.navigate(Screens.Settings()) },
+                    onOpenSearch = {
+                        vm.resetSearch()
+                        navController.navigate(Screens.Search())
+                    },
+                    onGoSettings = { selectTab(navController, Screens.Settings) },
                 )
             }
             composable(Screens.Live()) { LiveScreen(vm = vm) }
@@ -109,9 +136,12 @@ fun App(
                 ShareScreen(
                     vm = vm,
                     onOpenMedia = { navController.navigate(Screens.Detail.withArgs(it.id)) },
+                    onGoSettings = { selectTab(navController, Screens.Settings) },
                 )
             }
-            composable(Screens.Settings()) { SettingsScreen(vm = vm, onGoMine = { navController.navigate(Screens.Share()) }) }
+            composable(Screens.Settings()) {
+                SettingsScreen(vm = vm, onGoMine = { selectTab(navController, Screens.Share) })
+            }
             composable(Screens.Search()) {
                 SearchScreen(
                     vm = vm,
@@ -120,7 +150,58 @@ fun App(
                 )
             }
             composable(Screens.Detail(), arguments = listOf(navArgument("itemId") { type = NavType.StringType })) { entry ->
-                DetailScreen(vm = vm, itemId = entry.arguments?.getString("itemId").orEmpty(), onBack = { navController.navigateUp() })
+                DetailScreen(
+                    vm = vm,
+                    itemId = entry.arguments?.getString("itemId").orEmpty(),
+                    onBack = { navController.navigateUp() },
+                )
+            }
+        }
+    }
+}
+
+/** 主流视频 App 底部导航：白底 + 顶部细分割线，选中品牌蓝/未选灰。 */
+@Composable
+private fun BottomNavBar(currentRoute: String?, onSelect: (Screens) -> Unit) {
+    Surface(color = Color.White, shadowElevation = 0.dp) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(thickness = 0.5.dp, color = LineGray)
+            Row(
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().height(56.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEach { tab ->
+                    val selected = currentRoute == tab.screen.name
+                    val tint = if (selected) BrandBlue else Color(0xFF8A9099)
+                    val interaction = remember { MutableInteractionSource() }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = null,
+                                onClick = { onSelect(tab.screen) },
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (selected) tab.iconSelected else tab.iconUnselected,
+                            contentDescription = tab.label,
+                            tint = tint,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Text(
+                            text = tab.label,
+                            color = tint,
+                            fontSize = 11.sp,
+                            lineHeight = 14.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
             }
         }
     }
