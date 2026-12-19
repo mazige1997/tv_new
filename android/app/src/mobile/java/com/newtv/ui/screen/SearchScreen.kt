@@ -201,7 +201,9 @@ fun SearchScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                items(state.data, key = { it.id }) { vod -> SearchVodCard(vod, onMediaClick) }
+                                items(state.data, key = { it.id }) { vod ->
+                                    SearchVodCard(vod, onClick = { onMediaClick(vod) })
+                                }
                             }
                         }
                     } else {
