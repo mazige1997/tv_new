@@ -241,7 +241,8 @@ dependencies {
     // ViewModel in Compose
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose")
     implementation("androidx.lifecycle:lifecycle-runtime-compose")
-    implementation("androidx.navigation:navigation-compose")
+    // navigation-compose 不由 compose-bom 管理，须显式版本（锚点：官方 JetStreamCompose 示例 libs.versions.toml:20）
+    implementation("androidx.navigation:navigation-compose:2.8.8")
     // AppEventBus 用 SharedFlow（版本锚点来自官方样例）。
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     // 图片加载（JetStreamCompose 用 coil）
