@@ -110,10 +110,21 @@ class MainViewModel : ViewModel() {
     private val _hotWords = MutableStateFlow(listOf("热门", "电影", "电视剧", "综艺"))
     val hotWords: StateFlow<List<String>> = _hotWords.asStateFlow()
 
-    /** 用首页影片名刷新热词（对齐重构前"搜索发现"用真实内容）。 */
+    /** 用首页影片名刷新热词（豆瓣热搜失败时的兜底）。 */
     private fun refreshHotWords(videos: List<com.newtv.data.Vod>) {
         val names = videos.map { it.name }.filter { it.isNotBlank() }.distinct().take(8)
-        if (names.isNotEmpty()) _hotWords.value = names
+        if (names.isNotEmpty() && !doubanHotLoaded) _hotWords.value = names
+    }
+
+    private var doubanHotLoaded = false
+
+    /** 加载豆瓣实时热搜（电影+电视剧榜），作为搜索页热搜榜数据源。失败则保留首页派生热词。 */
+    private suspend fun loadDoubanHotWords() {
+        val hot = repo.loadDoubanHot()
+        if (hot.isNotEmpty()) {
+            doubanHotLoaded = true
+            _hotWords.value = hot.take(8).map { it.second }
+        }
     }
 
     fun selectSearchSource(key: String?) { _searchSource.value = key }
@@ -295,6 +306,8 @@ class MainViewModel : ViewModel() {
             if (cfg.apiUrl.isNotBlank()) loadSites(cfg.apiUrl) else _home.value = LoadState.NeedConfig
             refreshSearchWords()
         }
+        // 豆瓣热搜独立加载，不阻塞首页；失败时保留首页派生热词
+        viewModelScope.launch { loadDoubanHotWords() }
     }
 
     /** 修改单个配置项并持久化（对齐前端 persist/patch）。 */

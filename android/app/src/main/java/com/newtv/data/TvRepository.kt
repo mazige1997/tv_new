@@ -12,6 +12,7 @@ package com.newtv.data
 import com.newtv.app.AppPrefs
 import com.newtv.app.TvCoreModule
 import com.github.tvbox.kt.KtApp
+import com.github.tvbox.kt.core.net.OkHttp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -231,6 +232,39 @@ class TvRepository {
         runCatching {
             parseList(core.searchContent(key, keyword, false, "1")).map { it.copy(pic = core.imageUrl(it.pic)) }
         }.getOrDefault(emptyList())
+    }
+
+    /**
+     * 豆瓣实时热门榜（电影+电视剧），作为搜索页热搜词。
+     * 对齐主流 App 热搜用真实平台数据的做法；豆瓣接口需带 Referer，否则返回 403。
+     * 返回 (排名, 片名) 列表，按排名排序、去重。
+     */
+    suspend fun loadDoubanHot(): List<Pair<Int, String>> = withContext(Dispatchers.IO) {
+        val headers = mapOf(
+            "Referer" to "https://m.douban.com/",
+            "User-Agent" to "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15",
+        )
+        val urls = listOf(
+            "https://m.douban.com/rexxar/api/v2/subject_collection/movie_real_time_hotest/items?start=0&count=10",      // 电影实时热门
+            "https://m.douban.com/rexxar/api/v2/subject_collection/tv_real_time_hotest/items?start=0&count=10",        // 剧集实时热门（含综艺）
+            "https://m.douban.com/rexxar/api/v2/subject_collection/show_chinese_best_weekly/items?start=0&count=10",  // 一周口碑综艺榜
+        )
+        val out = mutableListOf<Pair<Int, String>>()
+        val seen = mutableSetOf<String>()
+        urls.forEach { url ->
+            runCatching {
+                val raw = OkHttp.string(url, headers)
+                val root = JSONObject(raw)
+                val arr = root.optJSONArray("subject_collection_items") ?: return@runCatching
+                for (i in 0 until arr.length()) {
+                    val item = arr.optJSONObject(i) ?: continue
+                    val title = item.optString("title", "").trim()
+                    val rank = item.optInt("rank", i + 1)
+                    if (title.isNotBlank() && seen.add(title)) out.add(rank to title)
+                }
+            }
+        }
+        out.sortedBy { it.first }
     }
 
     /** 观看历史。 */
