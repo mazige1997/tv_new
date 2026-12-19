@@ -71,7 +71,12 @@ fun App(
             composable(Screens.Live()) {
                 LiveScreen()
             }
-            composable(Screens.Share()) { ShareScreen() }
+            composable(Screens.Share()) {
+                ShareScreen(
+                    vm = vm,
+                    onOpenMedia = { navController.navigate(Screens.Detail.withArgs(it.id)) },
+                )
+            }
             composable(Screens.Settings()) { SettingsScreen(vm = vm) }
             composable(Screens.Search()) {
                 SearchScreen(

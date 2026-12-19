@@ -57,6 +57,7 @@ fun SearchScreen(
 ) {
     val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
     val searchState by vm.searchResult.collectAsStateWithLifecycle()
+    val historyWords by vm.searchWords.collectAsStateWithLifecycle()
     val results: List<Media> = when (val s = searchState) {
         is com.newtv.data.LoadState.Success -> s.data.map { it.toMedia() }
         else -> emptyList()
@@ -68,7 +69,25 @@ fun SearchScreen(
 
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
         item {
-            androidx.tv.material3.Button(onClick = onBack) { Text("返回") }
+            androidx.compose.foundation.layout.Row {
+                androidx.tv.material3.Button(onClick = onBack) { Text("返回") }
+                androidx.tv.material3.Button(onClick = { vm.clearSearchWords() },
+                    modifier = Modifier.padding(start = 12.dp)) { Text("清空历史") }
+            }
+        }
+        if (historyWords.isNotEmpty()) {
+            item {
+                Text("搜索历史", style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 8.dp))
+                androidx.compose.foundation.layout.Row {
+                    historyWords.take(6).forEach { w ->
+                        androidx.tv.material3.Button(
+                            onClick = { vm.setSearchQuery(w); vm.search(w) },
+                            modifier = Modifier.padding(end = 8.dp),
+                        ) { Text(w) }
+                    }
+                }
+            }
         }
         item {
             Surface(

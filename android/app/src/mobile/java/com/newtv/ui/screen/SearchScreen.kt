@@ -33,6 +33,7 @@ fun SearchScreen(
 ) {
     val query by vm.searchQuery.collectAsStateWithLifecycle()
     val result by vm.searchResult.collectAsStateWithLifecycle()
+    val words by vm.searchWords.collectAsStateWithLifecycle()
 
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -46,7 +47,27 @@ fun SearchScreen(
                 trailingIcon = { Button(onClick = { vm.search(query) }) { Text("搜索") } },
             )
         }
-        item { Button(onClick = onBack) { Text("返回") } }
+        item {
+            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = onBack) { Text("返回") }
+                androidx.compose.material3.TextButton(onClick = { vm.clearSearchWords() }) { Text("清空历史") }
+            }
+        }
+        if (words.isNotEmpty()) {
+            item {
+                Text("搜索历史", style = MaterialTheme.typography.titleSmall)
+                androidx.compose.foundation.layout.Row {
+                    words.take(8).forEach { w ->
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { vm.setSearchQuery(w); vm.search(w) },
+                            label = { Text(w) },
+                            modifier = Modifier.padding(end = 6.dp),
+                        )
+                    }
+                }
+            }
+        }
         when (val state = result) {
             is LoadState.Loading -> item { Box(Modifier.fillMaxWidth().padding(24.dp),
                 contentAlignment = Alignment.Center) { CircularProgressIndicator() } }

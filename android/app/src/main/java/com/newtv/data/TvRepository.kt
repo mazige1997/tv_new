@@ -13,6 +13,9 @@ import com.newtv.app.AppPrefs
 import com.newtv.app.TvCoreModule
 import com.github.tvbox.kt.KtApp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -87,8 +90,11 @@ class TvRepository {
         detail: VodDetail,
         episodeIndex: Int,
         title: String,
+        fullScreen: Boolean = true,
+        lineIndex: Int = 0,
     ): Boolean = withContext(Dispatchers.IO) {
-        val line = detail.lines.firstOrNull() ?: return@withContext false
+        val line = detail.lines.getOrNull(lineIndex) ?: detail.lines.firstOrNull()
+            ?: return@withContext false
         val episode = line.episodes.getOrNull(episodeIndex) ?: return@withContext false
 
         // playerContent(siteKey, flag, epUrl, vipFlags) -> playUrl/header/parse
@@ -104,27 +110,123 @@ class TvRepository {
             }
         }.toString()
 
-        // 小窗先切集再收起（对齐前端：避免双播放器 + 返回续播）
+        // 小窗起播（对齐前端：详情页自动播首集 / 点剧集切集）
         core.showMiniPlayerWithList(
             result.url, result.headers, "",
             items, episodeIndex, siteKey, line.flag, vipJson,
         )
-        core.hideMiniForExpand()
-        // 全屏播放
-        core.openPlayerWithList(
-            result.url,
-            "$title ${episode.name}",
-            result.headers,
-            result.parse,
-            false,
-            "[]",
-            items,
-            episodeIndex,
-            siteKey,
-            line.flag,
-            vipJson,
-        )
+        if (fullScreen) {
+            // 小窗收起保留状态 → 全屏播放（对齐前端：避免双播放器 + 返回续播）
+            core.hideMiniForExpand()
+            core.openPlayerWithList(
+                result.url,
+                "$title ${episode.name}",
+                result.headers,
+                result.parse,
+                false,
+                "[]",
+                items,
+                episodeIndex,
+                siteKey,
+                line.flag,
+                vipJson,
+            )
+        }
         true
+    }
+
+    /**
+     * 换源候选搜索（对齐前端 DetailPage.tsx:214-254 openSources）：
+     * 遍历其他可换源站点搜片名，取同名结果。并发池限 4（对齐前端 MAX_CONCURRENT）。
+     */
+    suspend fun searchSources(title: String, excludeKey: String): List<MediaItem> =
+        withContext(Dispatchers.IO) {
+            val candidates = getSites().filter { it.key != excludeKey && it.searchable }
+            val merged = java.util.Collections.synchronizedList(mutableListOf<MediaItem>())
+            coroutineScope {
+                candidates.chunked(4).forEach { batch ->
+                    batch.map { site ->
+                        async(Dispatchers.IO) {
+                            runCatching {
+                                val raw = core.searchContent(site.key, title, false, "1")
+                                val root = runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
+                                val list = runCatching { root.getJSONArray("list") }.getOrDefault(JSONArray())
+                                for (i in 0 until list.length()) {
+                                    val vod = list.optJSONObject(i) ?: continue
+                                    val found = MediaItem(
+                                        id = vod.optString("vod_id", ""),
+                                        title = vod.optString("vod_name", ""),
+                                        poster = vod.optString("vod_pic", ""),
+                                        siteKey = site.key,
+                                        siteName = site.name,
+                                    )
+                                    if (found.id.isNotBlank() && isSameTitle(found.title, title)) merged.add(found)
+                                }
+                            }
+                        }
+                    }.awaitAll()
+                }
+            }
+            merged
+        }
+
+    /** 观看历史。 */
+    suspend fun getHistory(): List<MediaItem> = withContext(Dispatchers.IO) {
+        parseMediaItems(core.getHistory())
+    }
+
+    suspend fun addHistory(item: MediaItem) = withContext(Dispatchers.IO) {
+        core.addHistory(item.toJson())
+    }
+
+    suspend fun clearHistory() = withContext(Dispatchers.IO) { core.clearHistory() }
+
+    /** 收藏。 */
+    suspend fun getFavorites(): List<MediaItem> = withContext(Dispatchers.IO) {
+        parseMediaItems(core.getFavorites())
+    }
+
+    suspend fun isFavorite(id: String): Boolean = withContext(Dispatchers.IO) { core.isFavorite(id) }
+
+    suspend fun toggleFavorite(item: MediaItem) = withContext(Dispatchers.IO) {
+        core.toggleFavorite(item.toJson())
+    }
+
+    /** 搜索历史词。 */
+    suspend fun getSearchWords(): List<String> = withContext(Dispatchers.IO) {
+        parseStringList(core.getSearchWords())
+    }
+
+    suspend fun addSearchWord(word: String) = withContext(Dispatchers.IO) { core.addSearchWord(word) }
+
+    suspend fun clearSearchWords() = withContext(Dispatchers.IO) { core.clearSearchWords() }
+
+    /** 收起小窗（离开详情页）。 */
+    fun hideMini() = core.hideMiniPlayer()
+
+    /** 复制文本 / Toast（分享页用）。 */
+    fun copyText(text: String) = core.copyText(text)
+    fun showToast(message: String) = core.showToast(message)
+
+    /** 分享/传输服务状态。 */
+    suspend fun getTransferAddress(): String = withContext(Dispatchers.IO) { core.getTransferAddress() }
+    suspend fun getPushPrefix(): String = withContext(Dispatchers.IO) { core.getPushAddressPrefix() }
+    suspend fun isTransferRunning(): Boolean = withContext(Dispatchers.IO) { core.isTransferServerRunning() }
+    suspend fun getTransferFiles(): String = withContext(Dispatchers.IO) { core.getTransferFiles() }
+    suspend fun deleteTransferFile(name: String): Boolean = withContext(Dispatchers.IO) { core.deleteTransferFile(name) }
+    fun showTransferQr() = core.showTransferQr()
+    fun showPushQr() = core.showPushQr()
+
+    private fun parseMediaItems(raw: String): List<MediaItem> {
+        val arr = runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
+        return (0 until arr.length()).mapNotNull { i ->
+            runCatching { MediaItem.fromJson(arr.getJSONObject(i)) }.getOrNull()
+        }
+    }
+
+    private fun parseStringList(raw: String): List<String> {
+        val arr = runCatching { JSONArray(raw) }.getOrDefault(JSONArray())
+        return (0 until arr.length()).mapNotNull { i -> runCatching { arr.getString(i) }.getOrNull() }
     }
 
     private fun parseHome(raw: String): HomeResult {

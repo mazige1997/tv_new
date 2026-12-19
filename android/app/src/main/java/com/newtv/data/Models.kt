@@ -4,6 +4,8 @@
  */
 package com.newtv.data
 
+import org.json.JSONObject
+
 /** 订阅站点（配置 sites[] 中的一项）。 */
 data class Site(
     val key: String,
@@ -60,6 +62,50 @@ data class VodDetail(
     val vipFlags: List<String>,
 ) {
     val firstFlag: String get() = lines.firstOrNull()?.flag ?: ""
+}
+
+/** 播放地址复制/历史/收藏用的可序列化条目（对齐前端 MediaItem 的核心字段）。 */
+data class MediaItem(
+    val id: String,
+    val title: String,
+    val poster: String = "",
+    val remarks: String = "",
+    val siteKey: String = "",
+    val siteName: String = "",
+    val playUrl: String = "",
+    val playFrom: String = "",
+) {
+    /** 转成 TvCoreModule 历史/收藏所需 JSON（字段 id/title/... 对齐前端 shown 对象）。 */
+    fun toJson(): String = JSONObject().apply {
+        put("id", id)
+        put("title", title)
+        put("poster", poster)
+        put("remarks", remarks)
+        put("siteKey", siteKey)
+        put("siteName", siteName)
+        put("playUrl", playUrl)
+        put("playFrom", playFrom)
+    }.toString()
+
+    companion object {
+        fun fromJson(json: JSONObject): MediaItem = MediaItem(
+            id = json.optString("id", ""),
+            title = json.optString("title", ""),
+            poster = json.optString("poster", ""),
+            remarks = json.optString("remarks", ""),
+            siteKey = json.optString("siteKey", ""),
+            siteName = json.optString("siteName", ""),
+            playUrl = json.optString("playUrl", ""),
+            playFrom = json.optString("playFrom", ""),
+        )
+    }
+}
+
+/** 标题归一化比较（对齐前端 isSameTitle: 去空白 + 忽略大小写 + 双向包含）。 */
+fun isSameTitle(a: String, b: String): Boolean {
+    val na = a.replace(Regex("\\s+"), "").lowercase()
+    val nb = b.replace(Regex("\\s+"), "").lowercase()
+    return na == nb || na.contains(nb) || nb.contains(na)
 }
 
 /** playerContent 解析结果（playUrl/url + header/headers + parse）。 */

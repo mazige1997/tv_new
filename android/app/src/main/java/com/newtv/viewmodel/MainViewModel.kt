@@ -1,5 +1,5 @@
 /*
- * 主 ViewModel：管理配置地址、站点、首页、搜索。
+ * 主 ViewModel：管理配置、站点、首页、搜索、详情、播放、换源、历史、收藏、分享。
  * 对齐官方 Jetcaster DiscoverScreenViewModel：
  * MutableStateFlow + StateFlow + viewModelScope.launch + sealed UiState。
  * 两个 flavor（leanback/mobile）共用这一个 ViewModel（位于 main sourceSet）。
@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.newtv.data.HomeResult
 import com.newtv.data.LoadState
+import com.newtv.data.MediaItem
 import com.newtv.data.Site
 import com.newtv.data.TvRepository
 import com.newtv.data.Vod
@@ -25,7 +26,6 @@ class MainViewModel : ViewModel() {
     // ---- 配置地址 ----
     private val _apiUrl = MutableStateFlow("")
     val apiUrl: StateFlow<String> = _apiUrl.asStateFlow()
-
     private val _configMessage = MutableStateFlow<String?>(null)
     val configMessage: StateFlow<String?> = _configMessage.asStateFlow()
 
@@ -40,32 +40,59 @@ class MainViewModel : ViewModel() {
     // ---- 搜索 ----
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
-
     private val _searchResult = MutableStateFlow<LoadState<List<Vod>>>(LoadState.NeedConfig)
     val searchResult: StateFlow<LoadState<List<Vod>>> = _searchResult.asStateFlow()
+    private val _searchWords = MutableStateFlow<List<String>>(emptyList())
+    val searchWords: StateFlow<List<String>> = _searchWords.asStateFlow()
 
-    // ---- 详情 ----
+    // ---- 详情 + 播放 ----
     private val _detail = MutableStateFlow<LoadState<VodDetail>>(LoadState.Loading)
     val detail: StateFlow<LoadState<VodDetail>> = _detail.asStateFlow()
-
-    /** 播放提示（解析中/失败）。 */
+    private val _detailSiteKey = MutableStateFlow("")
+    val detailSiteKey: StateFlow<String> = _detailSiteKey.asStateFlow()
+    private val _lineIndex = MutableStateFlow(0)
+    val lineIndex: StateFlow<Int> = _lineIndex.asStateFlow()
+    private val _reversed = MutableStateFlow(false)
+    val reversed: StateFlow<Boolean> = _reversed.asStateFlow()
     private val _playMessage = MutableStateFlow<String?>(null)
     val playMessage: StateFlow<String?> = _playMessage.asStateFlow()
+    private val _miniStarted = MutableStateFlow("")
+    val favorite = MutableStateFlow(false)
+
+    // ---- 换源 ----
+    private val _sourceOpen = MutableStateFlow(false)
+    val sourceOpen: StateFlow<Boolean> = _sourceOpen.asStateFlow()
+    private val _sourceCandidates = MutableStateFlow<List<MediaItem>>(emptyList())
+    val sourceCandidates: StateFlow<List<MediaItem>> = _sourceCandidates.asStateFlow()
+    private val _sourceSearching = MutableStateFlow(false)
+    val sourceSearching: StateFlow<Boolean> = _sourceSearching.asStateFlow()
+
+    // ---- 历史 / 收藏 ----
+    private val _history = MutableStateFlow<List<MediaItem>>(emptyList())
+    val history: StateFlow<List<MediaItem>> = _history.asStateFlow()
+    private val _favorites = MutableStateFlow<List<MediaItem>>(emptyList())
+    val favorites: StateFlow<List<MediaItem>> = _favorites.asStateFlow()
+
+    // ---- 分享/传输 ----
+    private val _transferAddress = MutableStateFlow("")
+    val transferAddress: StateFlow<String> = _transferAddress.asStateFlow()
+    private val _pushPrefix = MutableStateFlow("")
+    val pushPrefix: StateFlow<String> = _pushPrefix.asStateFlow()
+    private val _transferRunning = MutableStateFlow(false)
+    val transferRunning: StateFlow<Boolean> = _transferRunning.asStateFlow()
+
+    private var sourceSeq = 0  // 换源代际，作废过期结果
 
     init {
-        // 启动时读取已保存的配置地址；有则加载站点与首页，无则显示空态引导
         viewModelScope.launch {
             val url = repo.getApiUrl()
             _apiUrl.value = url
-            if (url.isNotBlank()) {
-                loadSites(url)
-            } else {
-                _home.value = LoadState.NeedConfig
-            }
+            if (url.isNotBlank()) loadSites(url) else _home.value = LoadState.NeedConfig
+            refreshSearchWords()
         }
     }
 
-    /** 保存配置地址并重新加载站点。 */
+    // ============ 配置 ============
     fun saveApiUrl(url: String) {
         val trimmed = url.trim()
         if (trimmed.isEmpty()) {
@@ -87,88 +114,193 @@ class MainViewModel : ViewModel() {
         }
     }
 
-    fun clearConfigMessage() {
-        _configMessage.value = null
-    }
+    fun clearConfigMessage() { _configMessage.value = null }
 
     private suspend fun loadSites(url: String) {
         val loaded = repo.getSites()
         _sites.value = loaded
-        if (loaded.isEmpty()) {
-            _home.value = LoadState.NeedConfig
-            return
-        }
+        if (loaded.isEmpty()) { _home.value = LoadState.NeedConfig; return }
         _home.value = LoadState.Loading
         val result = repo.home(loaded.first().key)
         _home.value = if (result.videos.isEmpty() && result.categories.isEmpty()) {
             LoadState.Error("站点首页暂无数据")
-        } else {
-            LoadState.Success(result)
-        }
+        } else LoadState.Success(result)
     }
 
-    /** 切换首页站源。 */
     fun selectSite(site: Site) {
         viewModelScope.launch {
             _home.value = LoadState.Loading
-            val result = repo.home(site.key)
-            _home.value = LoadState.Success(result)
+            _home.value = LoadState.Success(repo.home(site.key))
         }
     }
 
-    fun setSearchQuery(query: String) {
-        _searchQuery.value = query
+    // ============ 搜索 ============
+    fun setSearchQuery(query: String) { _searchQuery.value = query }
+
+    fun search(keyword: String) {
+        if (keyword.isBlank()) { _searchResult.value = LoadState.NeedConfig; return }
+        viewModelScope.launch {
+            _searchResult.value = LoadState.Loading
+            repo.addSearchWord(keyword)
+            refreshSearchWords()
+            val result = repo.search(keyword)
+            _searchResult.value = if (result.isEmpty()) LoadState.Error("没有找到结果")
+            else LoadState.Success(result)
+        }
     }
 
-    /** 加载详情：ids 为 JSON 数组字符串（spider detailContent 约定）。 */
+    private suspend fun refreshSearchWords() { _searchWords.value = repo.getSearchWords() }
+
+    fun clearSearchWords() {
+        viewModelScope.launch { repo.clearSearchWords(); refreshSearchWords() }
+    }
+
+    // ============ 详情 ============
     fun loadDetail(id: String, siteKey: String? = null) {
         viewModelScope.launch {
             _detail.value = LoadState.Loading
-            val key = siteKey ?: _sites.value.firstOrNull()?.key
-            if (key == null) {
-                _detail.value = LoadState.Error("尚未加载站点")
-                return@launch
-            }
+            // 优先用传入 siteKey；否则从历史/收藏按 id 找回来源站点；再否则用首个站点
+            val knownSite = (_history.value + _favorites.value).firstOrNull { it.id == id }?.siteKey
+            val key = siteKey?.ifBlank { null } ?: knownSite?.ifBlank { null }
+                ?: _sites.value.firstOrNull()?.key
+            if (key == null) { _detail.value = LoadState.Error("尚未加载站点"); return@launch }
             val ids = org.json.JSONArray().put(id).toString()
             val fallback = Vod(id = id, name = id, pic = "")
             val detail = repo.detail(key, ids, fallback)
+            _detailSiteKey.value = key
             _detail.value = detail?.let { LoadState.Success(it) }
                 ?: LoadState.Error("详情加载失败或无播放线路")
-        }
-    }
-
-    /** 播放当前详情的第 index 集。 */
-    fun playEpisode(index: Int) {
-        val d = (_detail.value as? LoadState.Success)?.data ?: return
-        val key = _sites.value.firstOrNull()?.key ?: run {
-            _playMessage.value = "尚未加载站点"
-            return
-        }
-        viewModelScope.launch {
-            _playMessage.value = "解析播放地址中…"
-            val ok = repo.play(key, d, index, d.vod.name)
-            _playMessage.value = if (ok) null else "无法解析该集播放地址"
-        }
-    }
-
-    fun clearPlayMessage() {
-        _playMessage.value = null
-    }
-
-    /** 聚合搜索（经 IO 线程遍历站点）。 */
-    fun search(keyword: String) {
-        if (keyword.isBlank()) {
-            _searchResult.value = LoadState.NeedConfig
-            return
-        }
-        viewModelScope.launch {
-            _searchResult.value = LoadState.Loading
-            val result = repo.search(keyword)
-            _searchResult.value = if (result.isEmpty()) {
-                LoadState.Error("没有找到结果")
-            } else {
-                LoadState.Success(result)
+            if (detail != null) {
+                _lineIndex.value = 0
+                _reversed.value = false
+                favorite.value = repo.isFavorite(id)
+                // 小窗自动起播首集（对齐前端 useEffect firstUrl 变化）
+                autoStartMini(detail, key)
             }
         }
     }
+
+    /** 小窗自动起播首集：只在换片/换源时触发（signature 去重）。 */
+    private suspend fun autoStartMini(detail: VodDetail, key: String) {
+        val flag = detail.lines.firstOrNull()?.flag ?: return
+        val firstUrl = detail.lines.firstOrNull()?.episodes?.firstOrNull()?.url ?: return
+        val sig = "$key:$firstUrl"
+        if (_miniStarted.value == sig) return
+        _miniStarted.value = sig
+        repo.play(key, detail, 0, detail.vod.name, fullScreen = false)
+    }
+
+    fun selectLine(index: Int) {
+        _lineIndex.value = index
+        // 换线后重新小窗起播该线首集
+        val d = (_detail.value as? LoadState.Success)?.data ?: return
+        viewModelScope.launch {
+            repo.play(_detailSiteKey.value, d, 0, d.vod.name, fullScreen = false, lineIndex = index)
+        }
+    }
+
+    fun toggleReverse() { _reversed.value = !_reversed.value }
+
+    /** 播放指定集（全屏）。 */
+    fun playEpisode(index: Int) {
+        val d = (_detail.value as? LoadState.Success)?.data ?: return
+        val key = _detailSiteKey.value.ifBlank { _sites.value.firstOrNull()?.key } ?: run {
+            _playMessage.value = "尚未加载站点"; return
+        }
+        viewModelScope.launch {
+            _playMessage.value = "解析播放地址中…"
+            val ok = repo.play(key, d, index, d.vod.name, fullScreen = true, lineIndex = _lineIndex.value)
+            val ep = d.lines.getOrNull(_lineIndex.value)?.episodes?.getOrNull(index)
+            if (ok) {
+                _playMessage.value = null
+                repo.addHistory(MediaItem(
+                    id = d.vod.id, title = d.vod.name, poster = d.vod.pic,
+                    remarks = d.vod.remarks, siteKey = key, playFrom = d.lines.getOrNull(_lineIndex.value)?.flag ?: "",
+                ))
+            } else _playMessage.value = "无法解析该集播放地址"
+        }
+    }
+
+    fun clearPlayMessage() { _playMessage.value = null }
+
+    /** 离开详情页收起小窗。 */
+    fun hideMini() { repo.hideMini() }
+
+    fun showToast(msg: String) = repo.showToast(msg)
+    fun copyText(text: String) = repo.copyText(text)
+
+    // ============ 收藏 ============
+    fun toggleFavorite() {
+        val d = (_detail.value as? LoadState.Success)?.data ?: return
+        viewModelScope.launch {
+            val item = MediaItem(
+                id = d.vod.id, title = d.vod.name, poster = d.vod.pic,
+                remarks = d.vod.remarks, siteKey = _detailSiteKey.value,
+            )
+            repo.toggleFavorite(item)
+            favorite.value = repo.isFavorite(d.vod.id)
+            refreshFavorites()
+        }
+    }
+
+    private suspend fun refreshFavorites() { _favorites.value = repo.getFavorites() }
+
+    fun loadFavorites() { viewModelScope.launch { refreshFavorites() } }
+
+    // ============ 换源 ============
+    fun openSources() {
+        val d = (_detail.value as? LoadState.Success)?.data ?: return
+        val seq = ++sourceSeq
+        _sourceOpen.value = true
+        val candidates = _sites.value.filter { it.key != _detailSiteKey.value && it.searchable }
+        if (candidates.isEmpty()) { _sourceCandidates.value = emptyList(); return }
+        viewModelScope.launch {
+            _sourceSearching.value = true
+            val found = repo.searchSources(d.vod.name, _detailSiteKey.value)
+            if (seq != sourceSeq) return@launch
+            _sourceCandidates.value = found
+            _sourceSearching.value = false
+        }
+    }
+
+    fun closeSources() { _sourceOpen.value = false }
+
+    /** 应用换源候选：切到该站点详情。 */
+    fun applySource(candidate: MediaItem) {
+        val seq = ++sourceSeq
+        viewModelScope.launch {
+            _sourceSearching.value = true
+            val ids = org.json.JSONArray().put(candidate.id).toString()
+            val fallback = Vod(candidate.id, candidate.title, candidate.poster)
+            val detail = repo.detail(candidate.siteKey, ids, fallback)
+            if (seq != sourceSeq) return@launch
+            if (detail != null) {
+                _detail.value = LoadState.Success(detail)
+                _detailSiteKey.value = candidate.siteKey
+                _lineIndex.value = 0
+                _reversed.value = false
+                _sourceOpen.value = false
+                favorite.value = repo.isFavorite(candidate.id)
+                autoStartMini(detail, candidate.siteKey)
+            }
+            _sourceSearching.value = false
+        }
+    }
+
+    // ============ 历史 ============
+    fun loadHistory() { viewModelScope.launch { _history.value = repo.getHistory() } }
+    fun clearHistory() { viewModelScope.launch { repo.clearHistory(); _history.value = emptyList() } }
+
+    // ============ 分享/传输 ============
+    fun loadShareInfo() {
+        viewModelScope.launch {
+            _transferAddress.value = repo.getTransferAddress()
+            _pushPrefix.value = repo.getPushPrefix()
+            _transferRunning.value = repo.isTransferRunning()
+        }
+    }
+    fun showTransferQr() = repo.showTransferQr()
+    fun showPushQr() = repo.showPushQr()
+    fun copyAddress() { repo.copyText(_transferAddress.value); repo.showToast("地址已复制") }
+    fun copyPrefix() { repo.copyText(_pushPrefix.value); repo.showToast("前缀已复制") }
 }

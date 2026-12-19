@@ -59,7 +59,8 @@ fun HomeScreen(
         }
         is LoadState.Success -> HomeContent(
             home = state.data,
-            siteCount = sites.size,
+            sites = sites,
+            onSelectSite = { vm.selectSite(it) },
             onMediaClick = onMediaClick,
             onOpenSearch = onOpenSearch,
             modifier = modifier,
@@ -70,15 +71,30 @@ fun HomeScreen(
 @Composable
 private fun HomeContent(
     home: HomeResult,
-    siteCount: Int,
+    sites: List<com.newtv.data.Site>,
+    onSelectSite: (com.newtv.data.Site) -> Unit,
     onMediaClick: (Vod) -> Unit,
     onOpenSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
         item {
-            Text("NewTV · $siteCount 个站点", style = MaterialTheme.typography.headlineMedium,
+            Text("NewTV · ${sites.size} 个站点", style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(16.dp))
+        }
+        if (sites.size > 1) {
+            item {
+                androidx.compose.foundation.layout.Row {
+                    sites.take(6).forEach { site ->
+                        androidx.compose.material3.FilterChip(
+                            selected = false,
+                            onClick = { onSelectSite(site) },
+                            label = { Text(site.name) },
+                            modifier = Modifier.padding(end = 6.dp),
+                        )
+                    }
+                }
+            }
         }
         item {
             Card(
