@@ -344,7 +344,14 @@ class MainViewModel : ViewModel() {
     fun clearConfigMessage() { _configMessage.value = null }
 
     private suspend fun loadSites(url: String) {
-        val loaded = repo.getSites()
+        var loaded = repo.getSites()
+        // 关键：站点是内存态，App 重启后进程被 kill 会清空。配置里已存 apiUrl 但站点为空时，
+        // 必须用 apiUrl 重新拉取订阅并装载 spider（对齐重构前 App.tsx boot 的 loadSitesAsync 兜底）。
+        // 否则重启后表现为"明明配置了地址却提示尚未配置订阅"。
+        if (loaded.isEmpty() && url.isNotBlank()) {
+            repo.saveApiUrlAndLoad(url)
+            loaded = repo.getSites()
+        }
         _sites.value = loaded
         if (loaded.isEmpty()) { _home.value = LoadState.NeedConfig; return }
         _home.value = LoadState.Loading

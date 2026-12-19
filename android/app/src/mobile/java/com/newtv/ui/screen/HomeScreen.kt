@@ -183,8 +183,9 @@ private fun HomeContent(
             if (rotated.isNotEmpty()) {
                 item {
                     SectionTitle("为你推荐", action = "换一换 ↻" to onRotate)
-                    PosterRail(rotated, onMediaClick)
                 }
+                // 主流视频 App 首页推荐：2 列大卡片瀑布流（腾讯/爱奇艺同款），带集数角标
+                item { PosterGrid(rotated, onMediaClick, columns = 2) }
             }
         } else {
             // 4. 分类页：筛选 + 海报网格 + 加载更多
@@ -263,28 +264,47 @@ private fun PosterRail(items: List<Vod>, onClick: (Vod) -> Unit) {
     }
 }
 
-/** 海报网格（分类页，手机 3 列）。 */
+/** 海报网格（推荐页 2 列大卡片 / 分类页 3 列，主流视频 App 布局）。 */
 @Composable
-private fun PosterGrid(items: List<Vod>, onClick: (Vod) -> Unit) {
+private fun PosterGrid(items: List<Vod>, onClick: (Vod) -> Unit, columns: Int = 3) {
+    val cardH = if (columns == 2) 260 else 190
     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(columns),
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxWidth().height((((items.size + 2) / 3) * 190 + 16).dp.coerceAtLeast(190.dp)),
+        modifier = Modifier.fillMaxWidth().height(
+            (((items.size + columns - 1) / columns) * cardH + 16).dp.coerceAtLeast(cardH.dp)),
     ) {
         items(items, key = { it.id }) { vod ->
-            Card(onClick = { onClick(vod) }) { PosterCard(vod) }
+            Card(onClick = { onClick(vod) }) { PosterCard(vod, showBadge = columns == 2) }
         }
     }
 }
 
-/** 单个海报卡片：海报 + 标题（对齐官方 MovieCard 的 aspectRatio 1/1.5）。 */
+/** 单个海报卡片：海报 + 集数角标 + 标题（对齐官方 MovieCard aspectRatio + 主流 App 元信息）。 */
 @Composable
-private fun PosterCard(vod: Vod) {
+private fun PosterCard(vod: Vod, showBadge: Boolean = true) {
     Column {
         Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f)) {
             Poster(vod.pic, vod.name, Modifier.fillMaxSize())
+            // 集数/状态角标（如"全47集"、"更新至24集"），主流 App 卡片右下角标配
+            if (showBadge && vod.remarks.isNotBlank()) {
+                Text(
+                    vod.remarks,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = androidx.compose.ui.graphics.Color.White,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                        .background(
+                            androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f),
+                            androidx.compose.foundation.shape.RoundedCornerShape(3.dp),
+                        )
+                        .padding(horizontal = 5.dp, vertical = 2.dp),
+                )
+            }
         }
         Text(vod.name, style = MaterialTheme.typography.labelMedium, maxLines = 1,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(6.dp))
