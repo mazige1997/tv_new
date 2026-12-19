@@ -79,6 +79,8 @@ fun DetailScreen(
 private fun DetailHero(title: String, desc: String, meta: List<String>) {
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
+    // drawWithContent 的 lambda 非 composable，颜色须在 composable 上下文先取好（对齐官方 MovieImageWithGradients）
+    val gradientColor = MaterialTheme.colorScheme.surface
     Box(
         modifier = Modifier.fillMaxWidth().height(432.dp).bringIntoViewRequester(bringIntoViewRequester),
     ) {
@@ -86,8 +88,8 @@ private fun DetailHero(title: String, desc: String, meta: List<String>) {
         Box(
             modifier = Modifier.fillMaxSize().drawWithContent {
                 drawContent()
-                drawRect(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.surface), startY = 600f))
-                drawRect(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.surface, Color.Transparent), startX = 300f, endX = 1000f))
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, gradientColor), startY = 600f))
+                drawRect(Brush.horizontalGradient(listOf(gradientColor, Color.Transparent), startX = 300f, endX = 1000f))
             },
         )
         Column(modifier = Modifier.fillMaxWidth(0.55f).padding(start = 48.dp, top = 108.dp)) {

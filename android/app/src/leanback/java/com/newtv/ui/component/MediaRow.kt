@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -83,6 +84,4 @@ fun MediaRow(
 }
 
 /** 占位海报的圆角裁剪（真实海报由 coil AsyncImage 填充时替换）。 */
-private fun Modifier.clipCard(): Modifier = this.then(
-    androidx.compose.ui.draw.clip(androidx.tv.material3.ShapeDefaults.Medium)
-)
+private fun Modifier.clipCard(): Modifier = this.clip(androidx.tv.material3.ShapeDefaults.Medium)
