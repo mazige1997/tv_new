@@ -46,10 +46,11 @@ class TvRepository {
 
     suspend fun hasSites(): Boolean = withContext(Dispatchers.IO) { core.hasSites() }
 
-    /** 首页数据（首个站点）。 */
+    /** 首页数据（首个站点）。海报经本地代理（带 UA）以便 coil 加载。 */
     suspend fun home(key: String): HomeResult = withContext(Dispatchers.IO) {
         val raw = core.homeContent(key, false)
-        parseHome(raw)
+        val result = parseHome(raw)
+        result.copy(videos = result.videos.map { it.copy(pic = core.imageUrl(it.pic)) })
     }
 
     /** 分类数据。 */
@@ -72,10 +73,10 @@ class TvRepository {
         val result = mutableListOf<Vod>()
         val sites = getSites().filter { it.searchable }
         for (site in sites) {
-            runCatching {
-                val raw = core.searchContent(site.key, keyword, false, "1")
-                result.addAll(parseList(raw))
-            }
+                    runCatching {
+                        val raw = core.searchContent(site.key, keyword, false, "1")
+                        result.addAll(parseList(raw).map { it.copy(pic = core.imageUrl(it.pic)) })
+                    }
         }
         result
     }
